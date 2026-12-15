@@ -1,6 +1,6 @@
 {
   "name": "edmiit-vivo",
-  "version": "16.0.0",
+  "version": "17.0.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -9,10 +9,10 @@
   "scripts": {
     "dev": "node preview.mjs",
     "start": "node preview.mjs",
-    "check": "node --check server.mjs && node --check static/app.js && node --check build-live.mjs && node --check portal-transport.js && node --check < apps-script/Code.gs && node --check < apps-script/Directory.gs && node --check preview.mjs && node --check verify-live.mjs && node --check verify-browser.mjs",
+    "check": "node --check server.mjs && node --check static/app.js && node --check build-live.mjs && node --check portal-transport.js && node --check < apps-script/Code.gs && node --check < apps-script/Directory.gs && node --check preview.mjs && node --check verify-live.mjs && node --check verify-browser.mjs && node --check university-assets.mjs && node --check test-media.mjs && node --check tools/test-media-browser.mjs",
     "assets": "node assets.mjs",
     "test": "node test.mjs",
-    "postinstall": "node assets.mjs && node university-assets.mjs --seed-only",
+    "postinstall": "node assets.mjs",
     "assets:universities": "node university-assets.mjs",
     "test:apps": "node test-gas.mjs",
     "build:pages": "node build-live.mjs",
@@ -20,6 +20,8 @@
     "verify:apps": "node verify-live.mjs",
     "build:gas": "node build-live.mjs",
     "test:gas": "node test-gas.mjs",
-    "verify:browser": "node verify-browser.mjs"
+    "verify:browser": "node verify-browser.mjs",
+    "test:media": "node test-media.mjs",
+    "test:media:browser": "node tools/test-media-browser.mjs"
   }
 }

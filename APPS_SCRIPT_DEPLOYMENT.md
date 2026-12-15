@@ -1,3 +1,7 @@
+# V17 compatibility notice
+
+V17 retains the byte-identical V16 Apps Script backend and deployment URL. Do not redeploy or reinitialize an already-working V16 backend for this frontend/media release. The following V16 instructions are retained for disaster recovery only.
+
 # EDMIIT V16 JSON-only backend — deploy first
 
 Production website: https://www.edmiit.in/

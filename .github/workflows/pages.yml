@@ -1,4 +1,4 @@
-name: EDMIIT V16 Live OTP Pages
+name: EDMIIT V17 Live OTP and Media Pages
 on:
   push:
     branches: [main]
@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -35,11 +35,32 @@ jobs:
       - name: Install browser for live API acceptance
         if: github.event_name != 'pull_request'
         run: |
-          npm install --no-save --package-lock=false --ignore-scripts playwright@1.51.1
-          npx playwright install --with-deps chromium
+          npm install --no-save --package-lock=false --ignore-scripts playwright@1.66.0
+          npx --no-install playwright install --with-deps chromium
+      - name: Test university asset decoding in browser
+        if: github.event_name != 'pull_request'
+        run: npm run test:media:browser
       - name: Verify browser CORS from production domain
         if: github.event_name != 'pull_request'
         run: npm run verify:browser
+      - name: Collect university media from institutional sources
+        if: github.event_name != 'pull_request'
+        run: npm run assets:universities
+      - name: Verify local university asset mapping
+        run: npm run test:media
+      - name: University media review report
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: university-media-review
+          path: |
+            university-media-report.json
+            university-media-cache.json
+            university-media-candidates.json
+            static/university-media.js
+            static/university-*-logo.webp
+            static/university-*-photo.webp
+          if-no-files-found: error
       - name: Build public site
         env:
           EDMIIT_PAGES_URL: https://www.edmiit.in/
@@ -53,7 +74,7 @@ jobs:
   deploy:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       pages: write
       id-token: write
