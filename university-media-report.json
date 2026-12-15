@@ -108,9 +108,7 @@
     "photoSource": "",
     "logoStatus": "not retrieved",
     "photoStatus": "not retrieved",
-    "errors": [
-      "https://www.sunderland.ac.uk/student-life/campus-life: The operation was aborted due to timeout"
-    ]
+    "errors": []
   },
   {
     "id": 9,
@@ -249,9 +247,7 @@
     "photoSource": "https://www.port.ac.uk/london-campus",
     "logoStatus": "cached source candidate; identity and reuse review pending",
     "photoStatus": "cached source candidate; identity and reuse review pending",
-    "errors": [
-      "photo https://www.port.ac.uk/sites/default/files/styles/mini_card_mobile/public/media/images/Open-Day-July-5th-2025-96_1.jpg?itok=M1jmfrmx: page.evaluate: Error: Image size unsuitable\n    at eval (eval at evaluate (:377:30), <anonymous>:1:197)\n    at async <anonymous>:388:23"
-    ]
+    "errors": []
   },
   {
     "id": 19,
@@ -617,7 +613,7 @@
     "logoStatus": "not retrieved",
     "photoStatus": "not retrieved",
     "errors": [
-      "https://www.berlinsbi.com/france/paris: Official domain redirect requires review"
+      "https://www.berlinsbi.com/france/paris: HTTP 403"
     ]
   },
   {
@@ -897,9 +893,7 @@
     "photoSource": "https://alexandercollege.ca/",
     "logoStatus": "cached source candidate; identity and reuse review pending",
     "photoStatus": "cached source candidate; identity and reuse review pending",
-    "errors": [
-      "photo https://alexandercollege.ca/web-2024/wp-content/uploads/2024/01/alexander-college-burnaby-campus-entrace-1.png: page.evaluate: Error: Image size unsuitable\n    at eval (eval at evaluate (:377:30), <anonymous>:1:197)\n    at async <anonymous>:388:23"
-    ]
+    "errors": []
   },
   {
     "id": 67,
@@ -1338,7 +1332,6 @@
     "logoStatus": "not retrieved",
     "photoStatus": "not retrieved",
     "errors": [
-      "https://www.wintec.ac.nz/study-at-wintec/campus-tours: The operation was aborted due to timeout",
       "logo https://www.wintec.ac.nz/ResourcePackages/WintecPublicWebsite/assets/dist/images/brand/logo-wintec.svg?v=1.0.9843.38829: page.evaluate: Error: Blank or white-only image\n    at eval (eval at evaluate (:377:30), <anonymous>:1:728)\n    at async <anonymous>:388:23"
     ]
   },

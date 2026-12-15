@@ -1,4 +1,4 @@
-name: EDMIIT V17 Live OTP and Media Pages
+name: EDMIIT V18 Premium Pages
 on:
   push:
     branches: [main]

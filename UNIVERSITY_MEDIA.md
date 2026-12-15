@@ -1,8 +1,8 @@
-# University media — V17
+# University media — V18
 
 Directory: `static/universities.json` (112 campus/institution records). All IDs and country assignments retained.
 
-Collection: `npm run assets:universities` (requires Playwright installed and Chromium downloaded). On the local deployment machine, `Deploy-V17.ps1` installs those tools and performs collection automatically before copying to Git. GitHub Actions repeats collection to fill remaining gaps; the generated public Pages artifact contains actual local WebP assets, not external logo/photo hotlinks. Local deployment collection is committed to Git; CI-only additions are included in the deployment artifact and downloadable `university-media-review` artifact, not automatically committed to Git.
+Collection: `npm run assets:universities` (requires Playwright installed and Chromium downloaded). On the local deployment machine, `Deploy-V18.ps1` installs those tools and performs collection automatically before copying to Git. GitHub Actions repeats collection to fill remaining gaps; the generated public Pages artifact contains actual local WebP assets, not external logo/photo hotlinks. Local deployment collection is committed to Git; CI-only additions are included in the deployment artifact and downloadable `university-media-review` artifact, not automatically committed to Git.
 
 Files:
 - `university-media-seed.json`: previously sourced institutional references; no claim of reuse permission. Existing candidate-only seed URLs are not automatically selected.

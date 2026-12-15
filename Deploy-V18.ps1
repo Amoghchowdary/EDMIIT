@@ -10,15 +10,7 @@ npm test; Check 'V13 regression'
 npm run test:gas; Check 'OTP and Sheets simulation'
 npm run test:pages; Check 'GitHub Pages build'
 npm run test:media; Check 'Local university media manifest'
-npm run verify:apps; Check 'Live Apps Script health (V16 protocol)'
-# Collect public university media on this PC before staging repository files.
-npm install --no-save --package-lock=false --ignore-scripts playwright@1.66.0; Check 'Install compatible browser tooling'
-npx --no-install playwright install chromium; Check 'Install Chromium'
-npm run test:media:browser; Check 'Browser media decoding'
-npm run assets:universities; Check 'University media collection (see report for unresolved entries)'
-npm run test:media; Check 'Downloaded media integrity'
-# Verify both project and canonical-domain builds with downloaded assets included.
-npm run test:pages; Check 'Pages build with local media'
+npm run verify:apps; Check 'Live Apps Script health (V18 account modes, V16 protocol)'
 Set-Location $Repo
 $origin = git remote get-url origin; Check 'Origin lookup'
 if ($origin -notin @('https://github.com/Amoghchowdary/EDMIIT.git','https://github.com/Amoghchowdary/EDMIIT','git@github.com:Amoghchowdary/EDMIIT.git')) { throw 'Unexpected repository origin.' }
@@ -35,14 +27,34 @@ if ($remote) {
 } else {
   git symbolic-ref HEAD refs/heads/main; Check 'Initial branch'
 }
+# Carry forward already downloaded media rather than overwriting it with the empty ZIP cache.
+# Source directory is a separate release; restore exact existing reviewed mapping and binaries if present.
+if (Test-Path "$Repo\university-media-cache.json") {
+  foreach ($File in @('university-media-cache.json','university-media-approved.json','university-media-report.json','static\university-media.js')) {
+    if (Test-Path "$Repo\$File") { Copy-Item "$Repo\$File" "$Source\$File" -Force }
+  }
+  Get-ChildItem "$Repo\static" -File -Filter 'university-*.webp' | Copy-Item -Destination "$Source\static" -Force
+  Set-Location $Source
+  npm run test:media; Check 'Preserved university assets and mapping'
+}
+Set-Location $Source
+# Collect public university media on this PC before staging repository files.
+npm install --no-save --package-lock=false --ignore-scripts playwright@1.66.0; Check 'Install compatible browser tooling'
+npx --no-install playwright install chromium; Check 'Install Chromium'
+npm run test:media:browser; Check 'Browser media decoding'
+npm run assets:universities; Check 'University media collection (see report for unresolved entries)'
+npm run test:media; Check 'Downloaded media integrity'
+# Verify both project and canonical-domain builds with downloaded assets included.
+npm run test:pages; Check 'Pages build with local media'
+Set-Location $Repo
 robocopy $Source $Repo /E /XD .git node_modules data dist /XF .env .env.* *.sqlite* *.key *.enc .clasp.json .clasprc.json
 if ($LASTEXITCODE -ge 8) { throw 'Copy failed.' }
-@('Prepare-Cloud-Config.ps1','Deploy-GitHub.ps1','build-pages.mjs','test-pages.mjs','verify-apps.mjs','test-cloud.mjs','.env.example','Deploy-V14.ps1','Deploy-V15.ps1','Deploy-V16.ps1','apps-script/Portal.html') | ForEach-Object { if (Test-Path $_) { Remove-Item -LiteralPath $_ -Force } }
+@('Prepare-Cloud-Config.ps1','Deploy-GitHub.ps1','build-pages.mjs','test-pages.mjs','verify-apps.mjs','test-cloud.mjs','.env.example','Deploy-V14.ps1','Deploy-V15.ps1','Deploy-V16.ps1','Deploy-V17.ps1','apps-script/Portal.html') | ForEach-Object { if (Test-Path $_) { Remove-Item -LiteralPath $_ -Force } }
 git add -A; Check 'Stage source'
 $staged = git diff --cached --name-only --diff-filter=ACMR; Check 'Inspect staged files'
 $unsafe = $staged | Where-Object { $_ -match '(^|/)(\.env($|\.)|node_modules/|dist/|\.clasp(rc)?\.json$)' -or $_ -match '\.(sqlite[^/]*|key|enc)$' -or ($_ -match '^data/' -and $_ -ne 'data/.gitkeep') }
 if ($unsafe) { throw 'Sensitive file detected in staging. Do not push.' }
 git diff --cached --quiet
-if ($LASTEXITCODE -eq 1) { git commit -m 'EDMIIT V17 - compatible browser runner and local university media'; Check 'Commit' } elseif ($LASTEXITCODE -ne 0) { throw 'Unable to inspect commit diff' }
+if ($LASTEXITCODE -eq 1) { git commit -m 'EDMIIT V18 - distinct account flows, premium finishing and SEO'; Check 'Commit' } elseif ($LASTEXITCODE -ne 0) { throw 'Unable to inspect commit diff' }
 git push -u origin main; Check 'Git push'
 Write-Host 'Git upload verified. GitHub Actions deployment and live OTP acceptance remain to be verified.' -ForegroundColor Yellow
