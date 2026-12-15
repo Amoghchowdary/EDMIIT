@@ -8,7 +8,16 @@
     "photoHeight": 500,
     "photoReviewed": false,
     "photoCandidate": true,
-    "photoEvidence": "previously curated source reference"
+    "photoEvidence": "previously curated source reference",
+    "logo": "/static/university-1-logo.webp",
+    "logoSource": "https://www.uea.ac.uk/",
+    "logoOriginal": "https://www.uea.ac.uk/",
+    "logoSha256": "2de4539f35d9a7441a02290391d37725bc626a389a2a8efb336fcde8e0b6c0a3",
+    "logoWidth": 300,
+    "logoHeight": 80,
+    "logoReviewed": false,
+    "logoCandidate": true,
+    "logoEvidence": "official masthead inline SVG with matching institutional identity"
   },
   "2": {
     "logo": "/static/university-2-logo.webp",
@@ -47,7 +56,26 @@
     "logoCandidate": true,
     "logoEvidence": "named official organization structured data"
   },
-  "7": {},
+  "7": {
+    "logo": "/static/university-7-logo.webp",
+    "logoSource": "https://www.wlv.ac.uk/university-life/our-campuses",
+    "logoOriginal": "https://www.wlv.ac.uk/university-life/our-campuses",
+    "logoSha256": "31218fdc3104b4d9e9d00200c39ad91d582b2db16f38defe49c5455009018f74",
+    "logoWidth": 324,
+    "logoHeight": 64,
+    "logoReviewed": false,
+    "logoCandidate": true,
+    "logoEvidence": "official masthead inline SVG with matching institutional identity",
+    "photo": "/static/university-7-photo.webp",
+    "photoSource": "https://www.wlv.ac.uk/university-life/accommodation/where-can-i-live/telford-campus/",
+    "photoOriginal": "https://cdn-wlvacuk.terminalfour.net/media/departments/accommodation-services/images/1076946_594948653881664_1612546153_o-823x548.jpg",
+    "photoSha256": "e858bf84b0fe1ea95e37818e514972307d9101cf0e4e18233d410c3384342af9",
+    "photoWidth": 821,
+    "photoHeight": 548,
+    "photoReviewed": false,
+    "photoCandidate": true,
+    "photoEvidence": "official campus image with matching caption or location"
+  },
   "8": {},
   "9": {},
   "10": {},
@@ -180,8 +208,28 @@
     "logoEvidence": "official masthead with matching institutional identity"
   },
   "25": {},
-  "26": {},
-  "27": {},
+  "26": {
+    "logo": "/static/university-26-logo.webp",
+    "logoSource": "https://www.uws.ac.uk/",
+    "logoOriginal": "https://www.uws.ac.uk/",
+    "logoSha256": "6ad4e2c97a44b1e6d25a0b7154d499440a5f31d61f152304df3decd428073f93",
+    "logoWidth": 140,
+    "logoHeight": 95,
+    "logoReviewed": false,
+    "logoCandidate": true,
+    "logoEvidence": "official masthead inline SVG with matching institutional identity"
+  },
+  "27": {
+    "logo": "/static/university-27-logo.webp",
+    "logoSource": "https://www.uws.ac.uk/university-life/campuses/london-campus/",
+    "logoOriginal": "https://www.uws.ac.uk/university-life/campuses/london-campus/",
+    "logoSha256": "6ad4e2c97a44b1e6d25a0b7154d499440a5f31d61f152304df3decd428073f93",
+    "logoWidth": 140,
+    "logoHeight": 95,
+    "logoReviewed": false,
+    "logoCandidate": true,
+    "logoEvidence": "official masthead inline SVG with matching institutional identity"
+  },
   "28": {
     "logo": "/static/university-28-logo.webp",
     "logoSource": "https://www.hope.ac.uk/",
@@ -214,7 +262,16 @@
     "logoHeight": 109,
     "logoReviewed": false,
     "logoCandidate": true,
-    "logoEvidence": "named official organization structured data"
+    "logoEvidence": "named official organization structured data",
+    "photo": "/static/university-31-photo.webp",
+    "photoSource": "https://www.cardiffmet.ac.uk/",
+    "photoOriginal": "https://pxlv6-cardiffmetacuk.terminalfour.net/fit-in/1920x1080/filters:quality(65)/0x0:1920x1080/prod01/channel_3/media/cardiff-met/content-assets/images/llandaff-building.jpg",
+    "photoSha256": "be36d7e15be2b9e8296fc2b6335b4422ade21b8723a6455fadfbb0525777b0eb",
+    "photoWidth": 1600,
+    "photoHeight": 900,
+    "photoReviewed": false,
+    "photoCandidate": true,
+    "photoEvidence": "official social preview image explicitly identifying campus"
   },
   "32": {},
   "33": {},
@@ -264,7 +321,16 @@
     "logoHeight": 150,
     "logoReviewed": false,
     "logoCandidate": true,
-    "logoEvidence": "official masthead with matching institutional identity"
+    "logoEvidence": "official masthead with matching institutional identity",
+    "photo": "/static/university-41-photo.webp",
+    "photoSource": "https://www.shu.ac.uk/study-here/studying-with-us/our-campuses",
+    "photoOriginal": "https://www.shu.ac.uk/-/media/home/study-here/student-life/landing-page/owen-building-exterior.jpg?w=2551&hash=3BC8C65FB0D3DAAECCBFC4FD0AE06A3E",
+    "photoSha256": "6b95ccbf9dda72db5772db8a55baf60e07443502f1029ea32dff4d99fc55a248",
+    "photoWidth": 1600,
+    "photoHeight": 886,
+    "photoReviewed": false,
+    "photoCandidate": true,
+    "photoEvidence": "official campus image with matching caption or location"
   },
   "42": {
     "logo": "/static/university-42-logo.webp",
@@ -353,7 +419,16 @@
     "logoHeight": 167,
     "logoReviewed": false,
     "logoCandidate": true,
-    "logoEvidence": "named official organization structured data"
+    "logoEvidence": "named official organization structured data",
+    "photo": "/static/university-51-photo.webp",
+    "photoSource": "https://www.srh-university.de/en/insights/people-and-success-stories/ieee-student-branch-for-the-srh-leipzig-campus/",
+    "photoOriginal": "https://www.srh-university.de/fileadmin/_processed_/2/6/csm_IMG_2683_fadc9e5ec5.jpg",
+    "photoSha256": "8219d5be2cdabf4da7f2aab5f16c7b4b452bac98e1151d7f19b43a77c05b90b5",
+    "photoWidth": 735,
+    "photoHeight": 735,
+    "photoReviewed": false,
+    "photoCandidate": true,
+    "photoEvidence": "official campus image with matching caption or location"
   },
   "52": {},
   "53": {
@@ -476,7 +551,16 @@
     "logoHeight": 101,
     "logoReviewed": false,
     "logoCandidate": true,
-    "logoEvidence": "official masthead with matching institutional identity"
+    "logoEvidence": "official masthead with matching institutional identity",
+    "photo": "/static/university-65-photo.webp",
+    "photoSource": "https://durhamcollege.ca/student-life/campus-services/campus-safety",
+    "photoOriginal": "https://durhamcollege.ca/wp-content/uploads/DC-Photo-DB-31584_20191022-Oshawa-campus-fall-students-009.jpg",
+    "photoSha256": "592e8dc4d2cb51d1b916a04c7dc39c28850a1c53b334b0b24cd27a2abfae595d",
+    "photoWidth": 1200,
+    "photoHeight": 600,
+    "photoReviewed": false,
+    "photoCandidate": true,
+    "photoEvidence": "official social preview image explicitly identifying campus"
   },
   "66": {
     "logo": "/static/university-66-logo.webp",
@@ -507,7 +591,16 @@
     "photoHeight": 833,
     "photoReviewed": false,
     "photoCandidate": true,
-    "photoEvidence": "official campus image with matching caption or location"
+    "photoEvidence": "official campus image with matching caption or location",
+    "logo": "/static/university-67-logo.webp",
+    "logoSource": "https://www.ucanwest.ca/",
+    "logoOriginal": "https://wpvip.guscancolleges.ca/ucanwest/wp-content/uploads/sites/3/2026/12/logo-ucw-dark-ucanwest.png?quality=75&amp%3Bw=1024&w=640",
+    "logoSha256": "c9c1283677433e0c56235c083b50b7d9f326ed938b8fb95aa28962205aff38e1",
+    "logoWidth": 640,
+    "logoHeight": 177,
+    "logoReviewed": false,
+    "logoCandidate": true,
+    "logoEvidence": "official masthead with matching institutional identity"
   },
   "68": {},
   "69": {
@@ -546,7 +639,17 @@
     "logoCandidate": true,
     "logoEvidence": "official masthead with matching institutional identity"
   },
-  "75": {},
+  "75": {
+    "logo": "/static/university-75-logo.webp",
+    "logoSource": "https://www.cdu.edu.au/",
+    "logoOriginal": "https://www.cdu.edu.au/",
+    "logoSha256": "eb4de4ff8ed142efab6b5c4bb924d72f07d9e07fd69157a7f33e7212ef0d229a",
+    "logoWidth": 160,
+    "logoHeight": 59,
+    "logoReviewed": false,
+    "logoCandidate": true,
+    "logoEvidence": "official masthead inline SVG with matching institutional identity"
+  },
   "76": {},
   "77": {},
   "78": {
@@ -558,7 +661,16 @@
     "logoHeight": 113,
     "logoReviewed": false,
     "logoCandidate": true,
-    "logoEvidence": "official masthead with matching institutional identity"
+    "logoEvidence": "official masthead with matching institutional identity",
+    "photo": "/static/university-78-photo.webp",
+    "photoSource": "https://www.flinders.edu.au/campus/city-campus",
+    "photoOriginal": "https://www.flinders.edu.au/content/dam/images/places/city-campus/flinders-city-campus-exterior-resized.jpg/_jcr_content/renditions/970.jpg",
+    "photoSha256": "bd91dd462de4aa28c83c39271a61eb8037e6e4a08a73a9a91f4d6f1dafed4354",
+    "photoWidth": 971,
+    "photoHeight": 727,
+    "photoReviewed": false,
+    "photoCandidate": true,
+    "photoEvidence": "official campus image with matching caption or location"
   },
   "79": {
     "logo": "/static/university-79-logo.webp",
@@ -614,7 +726,16 @@
     "logoHeight": 485,
     "logoReviewed": false,
     "logoCandidate": true,
-    "logoEvidence": "official masthead with matching institutional identity"
+    "logoEvidence": "official masthead with matching institutional identity",
+    "photo": "/static/university-94-photo.webp",
+    "photoSource": "https://www.eit.ac.nz/campus/hawkes-bay-campus/",
+    "photoOriginal": "https://www.eit.ac.nz/wp-content/uploads/2019/12/HB-Campus-2.jpg",
+    "photoSha256": "bb8e4cbbbce1bdbd96674b0b16e673c063bb40dcff9918f7b1400f31baf25888",
+    "photoWidth": 1600,
+    "photoHeight": 1143,
+    "photoReviewed": false,
+    "photoCandidate": true,
+    "photoEvidence": "official social preview image explicitly identifying campus"
   },
   "95": {},
   "96": {

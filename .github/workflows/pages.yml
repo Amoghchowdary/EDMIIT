@@ -1,4 +1,4 @@
-name: EDMIIT V18 Premium Pages
+name: EDMIIT V19 Account and Enquiry Pages
 on:
   push:
     branches: [main]
@@ -85,3 +85,9 @@ jobs:
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify published canonical release and media responses
+        run: npm run verify:published

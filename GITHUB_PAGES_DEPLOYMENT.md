@@ -1,18 +1,20 @@
-# EDMIIT V18 production deployment
+# EDMIIT V19 — production deployment
 
-Existing repository https://github.com/Amoghchowdary/EDMIIT, main. Existing Hostinger DNS and Pages custom domain www.edmiit.in remain unchanged. Pages source must be GitHub Actions.
+Existing repo: https://github.com/Amoghchowdary/EDMIIT, main. Existing Hostinger DNS and Pages custom domain www.edmiit.in stay unchanged. Pages source: GitHub Actions.
 
-Deploy the V18 backend update first (APPS_SCRIPT_DEPLOYMENT.md). Extract this ZIP into C:\Users\MYPC\Desktop\Edmiit\EDMIIT_V18_LIVE, then use one PowerShell terminal:
+First complete the mandatory Apps Script migration and redeployment in APPS_SCRIPT_DEPLOYMENT.md. Extract this ZIP into C:\Users\MYPC\Desktop\Edmiit\EDMIIT_V19_LIVE. Use one PowerShell terminal:
 
 ```powershell
 $ErrorActionPreference = 'Stop'
 Set-ExecutionPolicy -Scope Process Bypass -Force
-Set-Location 'C:\Users\MYPC\Desktop\Edmiit\EDMIIT_V18_LIVE'
-.\Deploy-V18.ps1
+Set-Location 'C:\Users\MYPC\Desktop\Edmiit\EDMIIT_V19_LIVE'
+.\Deploy-V19.ps1
 ```
 
-The deployment uses the existing Deployment_Folder\EDMIIT clone. It runs syntax/regression/Sheets/account-mode/Pages/media and live backend checks, fast-forwards clean repository history, preserves existing verified cached images, installs browser tooling, attempts remaining asset downloads, verifies mappings, copies source, checks for secrets and pushes main without force. No push on failed mandatory checks. The GitHub workflow retains Ubuntu 24.04 and Playwright 1.66.0, browser CORS checks, and uploads only the dist directory.
+The script uses the existing Deployment_Folder\EDMIIT clone, checks that the working tree is clean, fast-forwards main, preserves the existing university cache and binaries, installs compatible Chromium, tries remaining institutional assets, validates local files and builds, and pushes without force. It aborts on failed mandatory checks. GitHub Actions runs on Ubuntu 24.04, performs live API/CORS verification, collects more public media and publishes only dist. The last job verifies the published release/commit and actual WebP responses at the canonical domain. A failed post-publication check means acceptance has not passed; investigate the Actions log and roll back if necessary. An incomplete media report is explicitly a warning, not an assertion that all media are complete.
 
-SEO: canonical production pages index by default. If the GitHub Actions variable EDMIIT_ALLOW_INDEXING is explicitly false, remove it or set true. The project-path preview and account/admin routes are noindex; the sitemap lists only canonical public pages. Search Console must be configured and ownership verified by EDMIIT. Submit https://www.edmiit.in/sitemap.xml after the workflow succeeds; inspect homepage and service URLs. Indexing and ranking are not guaranteed. No analytics IDs, business address, testimonials or partnerships have been invented.
+After Actions succeeds, check https://www.edmiit.in/release.json (release 19, actual logo and photo counts) and run `npm run verify:published`. If release.json is absent or old, the current site is not serving V19; check Actions and CDN/cache before blaming UI. Open /student/ for the account choice screen, /student/sign-in/ for returning students, /student/register/ for new accounts, /workspace/operations/ for unlisted admin. Get Started links to registration. Both homepage forms contain required mobile numbers and submit directly; only login/registration/admin use OTP.
 
-Live acceptance: verify https://www.edmiit.in/, /student/, /student/register/, /study-abroad-counselling/, /education-loan-guidance/, /privacy/ and the unlisted /workspace/operations/ route. Check Get Started routes to registration, new and returning account OTP, both public enquiries, student onboarding and admin data. Verify on actual devices. Retain backup commit and prior script revision. Do not bypass a failed live health or browser CORS test. Review image acquisition report and usage rights; production security approval remains outstanding.
+SEO settings, canonical service pages, sitemap, robots, structured data and social links remain unchanged. Verify Search Console separately. Actual onboarding and contact forms must be tested on the live domain with controlled test data. Do not bypass a failed pre-deploy health or CORS gate. Do not collect real passport numbers/files without approved security and privacy processes. No application-level encryption of Google Sheets in this deployment.
+
+University photos and logos: see UNIVERSITY_MEDIA.md. Existing repo assets are copied back into the V19 source before collection; the ZIP itself has zero cached university binaries because external downloading was blocked in this environment. All downloaded candidates must be reviewed for identity, campus and reuse permission. The GitHub cache inspection identified 41 logo and 17 photo entries, none marked reviewed. No invented institutional media are included.

@@ -4,11 +4,11 @@
     "name": "University of East Anglia (UEA)",
     "country": "United Kingdom",
     "website": "https://www.uea.ac.uk",
-    "logo": "",
+    "logo": "/static/university-1-logo.webp",
     "photo": "/static/university-1-photo.webp",
-    "logoSource": "",
+    "logoSource": "https://www.uea.ac.uk/",
     "photoSource": "https://www.uea.ac.uk/about/university-information/statutory-legal-policies/freedom-of-information",
-    "logoStatus": "not retrieved",
+    "logoStatus": "cached source candidate; identity and reuse review pending",
     "photoStatus": "cached source candidate; identity and reuse review pending",
     "errors": []
   },
@@ -89,12 +89,12 @@
     "name": "University of Wolverhampton",
     "country": "United Kingdom",
     "website": "https://www.wlv.ac.uk",
-    "logo": "",
-    "photo": "",
-    "logoSource": "",
-    "photoSource": "",
-    "logoStatus": "not retrieved",
-    "photoStatus": "not retrieved",
+    "logo": "/static/university-7-logo.webp",
+    "photo": "/static/university-7-photo.webp",
+    "logoSource": "https://www.wlv.ac.uk/university-life/our-campuses",
+    "photoSource": "https://www.wlv.ac.uk/university-life/accommodation/where-can-i-live/telford-campus/",
+    "logoStatus": "cached source candidate; identity and reuse review pending",
+    "photoStatus": "cached source candidate; identity and reuse review pending",
     "errors": []
   },
   {
@@ -318,7 +318,9 @@
     "photoSource": "",
     "logoStatus": "cached source candidate; identity and reuse review pending",
     "photoStatus": "not retrieved",
-    "errors": []
+    "errors": [
+      "photo https://www.uwe.ac.uk/-/media/uwe/images/life/campus/campus-business.jpg?db=web&mh=231&mw=413&rev=eaf0b3d4bb0d4ea996ff27520c9ad2aa&hash=8F76F62AA0CEFFB2097CA934F523143D: page.evaluate: Error: Image size unsuitable\n    at eval (eval at evaluate (:377:30), <anonymous>:1:197)\n    at async <anonymous>:388:23"
+    ]
   },
   {
     "id": 24,
@@ -353,11 +355,11 @@
     "name": "University of the West of Scotland (Scotland Campuses)",
     "country": "United Kingdom",
     "website": "https://www.uws.ac.uk",
-    "logo": "",
+    "logo": "/static/university-26-logo.webp",
     "photo": "",
-    "logoSource": "",
+    "logoSource": "https://www.uws.ac.uk/",
     "photoSource": "",
-    "logoStatus": "not retrieved",
+    "logoStatus": "cached source candidate; identity and reuse review pending",
     "photoStatus": "not retrieved",
     "errors": []
   },
@@ -366,11 +368,11 @@
     "name": "University of the West of Scotland (London Campus)",
     "country": "United Kingdom",
     "website": "https://www.uws.ac.uk/university-life/campuses/london-campus/",
-    "logo": "",
+    "logo": "/static/university-27-logo.webp",
     "photo": "",
-    "logoSource": "",
+    "logoSource": "https://www.uws.ac.uk/university-life/campuses/london-campus/",
     "photoSource": "",
-    "logoStatus": "not retrieved",
+    "logoStatus": "cached source candidate; identity and reuse review pending",
     "photoStatus": "not retrieved",
     "errors": []
   },
@@ -419,11 +421,11 @@
     "country": "United Kingdom",
     "website": "https://www.cardiffmet.ac.uk",
     "logo": "/static/university-31-logo.webp",
-    "photo": "",
+    "photo": "/static/university-31-photo.webp",
     "logoSource": "https://www.cardiffmet.ac.uk/",
-    "photoSource": "",
+    "photoSource": "https://www.cardiffmet.ac.uk/",
     "logoStatus": "cached source candidate; identity and reuse review pending",
-    "photoStatus": "not retrieved",
+    "photoStatus": "cached source candidate; identity and reuse review pending",
     "errors": []
   },
   {
@@ -555,11 +557,11 @@
     "country": "United Kingdom",
     "website": "https://www.shu.ac.uk",
     "logo": "/static/university-41-logo.webp",
-    "photo": "",
+    "photo": "/static/university-41-photo.webp",
     "logoSource": "https://www.shu.ac.uk/",
-    "photoSource": "",
+    "photoSource": "https://www.shu.ac.uk/study-here/studying-with-us/our-campuses",
     "logoStatus": "cached source candidate; identity and reuse review pending",
-    "photoStatus": "not retrieved",
+    "photoStatus": "cached source candidate; identity and reuse review pending",
     "errors": []
   },
   {
@@ -613,7 +615,7 @@
     "logoStatus": "not retrieved",
     "photoStatus": "not retrieved",
     "errors": [
-      "https://www.berlinsbi.com/france/paris: HTTP 403"
+      "https://www.berlinsbi.com/france/paris: Official domain redirect requires review"
     ]
   },
   {
@@ -687,11 +689,11 @@
     "country": "Germany",
     "website": "https://www.srh-university.de/en/",
     "logo": "/static/university-51-logo.webp",
-    "photo": "",
+    "photo": "/static/university-51-photo.webp",
     "logoSource": "https://www.srh-university.de/en/",
-    "photoSource": "",
+    "photoSource": "https://www.srh-university.de/en/insights/people-and-success-stories/ieee-student-branch-for-the-srh-leipzig-campus/",
     "logoStatus": "cached source candidate; identity and reuse review pending",
-    "photoStatus": "not retrieved",
+    "photoStatus": "cached source candidate; identity and reuse review pending",
     "errors": [
       "photo https://www.srh-university.de/fileadmin/_processed_/2/6/csm_IMG_2683_3e4cd14af0.jpg: page.evaluate: Error: Image size unsuitable\n    at eval (eval at evaluate (:377:30), <anonymous>:1:197)\n    at async <anonymous>:388:23"
     ]
@@ -875,11 +877,11 @@
     "country": "Canada",
     "website": "https://durhamcollege.ca",
     "logo": "/static/university-65-logo.webp",
-    "photo": "",
+    "photo": "/static/university-65-photo.webp",
     "logoSource": "https://durhamcollege.ca/",
-    "photoSource": "",
+    "photoSource": "https://durhamcollege.ca/student-life/campus-services/campus-safety",
     "logoStatus": "cached source candidate; identity and reuse review pending",
-    "photoStatus": "not retrieved",
+    "photoStatus": "cached source candidate; identity and reuse review pending",
     "errors": []
   },
   {
@@ -900,11 +902,11 @@
     "name": "University Canada West (UCW)",
     "country": "Canada",
     "website": "https://www.ucanwest.ca",
-    "logo": "",
+    "logo": "/static/university-67-logo.webp",
     "photo": "/static/university-67-photo.webp",
-    "logoSource": "",
+    "logoSource": "https://www.ucanwest.ca/",
     "photoSource": "https://www.ucanwest.ca/",
-    "logoStatus": "not retrieved",
+    "logoStatus": "cached source candidate; identity and reuse review pending",
     "photoStatus": "cached source candidate; identity and reuse review pending",
     "errors": [
       "logo https://www.ucanwest.ca/_next/image?url=https%3A%2F%2Fgus-canada-wp-develop.go-vip.net%2Fucanwest%2Fwp-content%2Fuploads%2Fsites%2F3%2F2024%2F06%2FGrupo-16075%402x.png&w=64&q=100: HTTP 404"
@@ -1021,11 +1023,11 @@
     "name": "Charles Darwin University (CDU)",
     "country": "Australia",
     "website": "https://www.cdu.edu.au",
-    "logo": "",
+    "logo": "/static/university-75-logo.webp",
     "photo": "",
-    "logoSource": "",
+    "logoSource": "https://www.cdu.edu.au/",
     "photoSource": "",
-    "logoStatus": "not retrieved",
+    "logoStatus": "cached source candidate; identity and reuse review pending",
     "photoStatus": "not retrieved",
     "errors": []
   },
@@ -1061,12 +1063,14 @@
     "country": "Australia",
     "website": "https://www.flinders.edu.au",
     "logo": "/static/university-78-logo.webp",
-    "photo": "",
+    "photo": "/static/university-78-photo.webp",
     "logoSource": "https://www.flinders.edu.au/",
-    "photoSource": "",
+    "photoSource": "https://www.flinders.edu.au/campus/city-campus",
     "logoStatus": "cached source candidate; identity and reuse review pending",
-    "photoStatus": "not retrieved",
-    "errors": []
+    "photoStatus": "cached source candidate; identity and reuse review pending",
+    "errors": [
+      "https://www.flinders.edu.au/content/dam/documents/campus/maps/campus-map.pdf: Unsafe redirect"
+    ]
   },
   {
     "id": 79,
@@ -1279,7 +1283,10 @@
     "photoSource": "",
     "logoStatus": "not retrieved",
     "photoStatus": "not retrieved",
-    "errors": []
+    "errors": [
+      "photo https://www.unitec.ac.nz/wp-content/uploads/2025/03/DS1225_About%20us_headera1640x680-e1762825114635-768x256.jpg: page.evaluate: Error: Image size unsuitable\n    at eval (eval at evaluate (:377:30), <anonymous>:1:197)\n    at async <anonymous>:388:23",
+      "photo https://www.unitec.ac.nz/wp-content/uploads/2025/11/Unitec-Mt-Albert-campus-aerial-shot-1440x480-1-768x256.jpg: page.evaluate: Error: Image size unsuitable\n    at eval (eval at evaluate (:377:30), <anonymous>:1:197)\n    at async <anonymous>:388:23"
+    ]
   },
   {
     "id": 94,
@@ -1287,11 +1294,11 @@
     "country": "New Zealand",
     "website": "https://www.eit.ac.nz",
     "logo": "/static/university-94-logo.webp",
-    "photo": "",
+    "photo": "/static/university-94-photo.webp",
     "logoSource": "https://www.eit.ac.nz/",
-    "photoSource": "",
+    "photoSource": "https://www.eit.ac.nz/campus/hawkes-bay-campus/",
     "logoStatus": "cached source candidate; identity and reuse review pending",
-    "photoStatus": "not retrieved",
+    "photoStatus": "cached source candidate; identity and reuse review pending",
     "errors": []
   },
   {
@@ -1438,7 +1445,8 @@
     "logoStatus": "not retrieved",
     "photoStatus": "cached source candidate; identity and reuse review pending",
     "errors": [
-      "logo https://www.whitecliffe.ac.nz/logo.png: HTTP 404"
+      "logo https://www.whitecliffe.ac.nz/logo.png: HTTP 404",
+      "logo https://www.whitecliffe.ac.nz/wp-content/uploads/2025/01/logoWhite.png: page.evaluate: Error: Blank or white-only image\n    at eval (eval at evaluate (:377:30), <anonymous>:1:728)\n    at async <anonymous>:388:23"
     ]
   },
   {
