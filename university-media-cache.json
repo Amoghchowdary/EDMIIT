@@ -814,5 +814,150 @@
   },
   "110": {},
   "111": {},
-  "112": {}
+  "112": {},
+  "113": {
+    "brandPage": "https://www.fau.edu/administration/communications/branding/visual-standards/"
+  },
+  "114": {
+    "brandPage": "https://www.cmich.edu/offices-departments/university-communications/brand-guidelines/signature-marks"
+  },
+  "115": {
+    "logo": "/static/university-115-logo.webp",
+    "logoSource": "https://www.indwes.edu/",
+    "logoOriginal": "https://www.indwes.edu/_img/header-footer/logo-mobile1.svg",
+    "logoSha256": "affc9fbee494e6c6669d4b3f7fe3f48343637c444358b8c5d604008b184d888c",
+    "logoWidth": 300,
+    "logoHeight": 26,
+    "logoReviewed": false,
+    "logoCandidate": true,
+    "logoEvidence": "official masthead with matching institutional identity"
+  },
+  "116": {
+    "brandPage": "https://www.memphis.edu/communications/brand/universitymarks.php",
+    "logo": "/static/university-116-logo.webp",
+    "logoSource": "https://www.memphis.edu/",
+    "logoOriginal": "https://www.memphis.edu/_resources/images/logos/memphis_primary_2026.png",
+    "logoSha256": "9ea89670fe845b3ac6a5641c7ec280547e2253dae8e40b8858a5f68e0698db98",
+    "logoWidth": 850,
+    "logoHeight": 227,
+    "logoReviewed": false,
+    "logoCandidate": true,
+    "logoEvidence": "official masthead with matching institutional identity"
+  },
+  "117": {
+    "photo": "/static/university-117-photo.webp",
+    "photoSource": "https://www.kennesaw.edu/visit/",
+    "photoOriginal": "https://www.kennesaw.edu/visit/images/visit-banner.jpg",
+    "photoSha256": "c277513626c9584ea76c8d006fe56e727658d44dd02eb21b57bcef3101fea415",
+    "photoWidth": 1600,
+    "photoHeight": 542,
+    "photoReviewed": false,
+    "photoCandidate": true,
+    "photoEvidence": "official campus image with matching caption or location"
+  },
+  "118": {
+    "brandPage": "https://www.suu.edu/mc/identity/"
+  },
+  "119": {},
+  "120": {
+    "logo": "/static/university-120-logo.webp",
+    "logoSource": "https://www.curry.edu/",
+    "logoOriginal": "https://www.curry.edu/assets/Images/curry-college-logo.png",
+    "logoSha256": "0336f72ec735ee16677b35c552e967b5e70eda8f4a8f6a60e9a07cb6f2f407d8",
+    "logoWidth": 850,
+    "logoHeight": 850,
+    "logoReviewed": false,
+    "logoCandidate": true,
+    "logoEvidence": "named official organization structured data",
+    "photo": "/static/university-120-photo.webp",
+    "photoSource": "https://www.curry.edu/about-us/our-campus",
+    "photoOriginal": "https://www.curry.edu/assets/Images/Homepage/About/campus-24-2056.png",
+    "photoSha256": "164e38d8ea44f8abe4d9e5f0f4c7854e338385f99a3c1c1084a3711e38b76aeb",
+    "photoWidth": 1600,
+    "photoHeight": 467,
+    "photoReviewed": false,
+    "photoCandidate": true,
+    "photoEvidence": "official campus image with matching caption or location"
+  },
+  "121": {
+    "photo": "/static/university-121-photo.webp",
+    "photoSource": "https://www.utm.edu/",
+    "photoOriginal": "https://www.utm.edu/_imgs/_main/08032025_SummerScenics084.jpg",
+    "photoSha256": "796c3609cb96aff39a6d910d368043e745694d63dc7b45fac7e70d7baf5ac384",
+    "photoWidth": 899,
+    "photoHeight": 600,
+    "photoReviewed": false,
+    "photoCandidate": true,
+    "photoEvidence": "official campus image with matching caption or location"
+  },
+  "122": {
+    "logo": "/static/university-122-logo.webp",
+    "logoSource": "https://www.duq.edu/",
+    "logoOriginal": "https://www.duq.edu/_resources/assets/img/logos/duquesne.svg",
+    "logoSha256": "71a8155e8f56771b1c4a4ca2cc1f379294730b62718bff43b458caecae084064",
+    "logoWidth": 260,
+    "logoHeight": 62,
+    "logoReviewed": false,
+    "logoCandidate": true,
+    "logoEvidence": "official masthead with matching institutional identity",
+    "photo": "/static/university-122-photo.webp",
+    "photoSource": "https://www.duq.edu/",
+    "photoOriginal": "https://www.duq.edu/images/home-page/personalization/studentswalkingincity-2026-flexcard.jpg",
+    "photoSha256": "f25748f6421d8128ed83df065c0aee8fe5ab1b0ef3c26b597b24962ed8768d3a",
+    "photoWidth": 768,
+    "photoHeight": 428,
+    "photoReviewed": false,
+    "photoCandidate": true,
+    "photoEvidence": "official campus image with matching caption or location"
+  },
+  "123": {},
+  "124": {},
+  "125": {},
+  "126": {},
+  "127": {},
+  "128": {
+    "photo": "/static/university-128-photo.webp",
+    "photoSource": "https://www.mtsu.edu/",
+    "photoOriginal": "https://www.mtsu.edu/wp-content/uploads/2026/01/academics-1024x683-1-768x512-jpg.webp",
+    "photoSha256": "493f3d221fe481aa0fb55ae34fbc66328f4fcb91f8796f3f0f37185df9c85bb9",
+    "photoWidth": 768,
+    "photoHeight": 512,
+    "photoReviewed": false,
+    "photoCandidate": true,
+    "photoEvidence": "official campus image with matching caption or location"
+  },
+  "129": {
+    "photo": "/static/university-129-photo.webp",
+    "photoSource": "https://www.troy.edu/",
+    "photoOriginal": "https://today.troy.edu/wp-content/uploads/2026/12/20261211-Fall-Commencement-JM-300-600x330.jpg",
+    "photoSha256": "51ca7f5635746f6f4728bafd62af2fa4d225a770124d4d2ca9d7a06a5efe07ff",
+    "photoWidth": 600,
+    "photoHeight": 330,
+    "photoReviewed": false,
+    "photoCandidate": true,
+    "photoEvidence": "official campus image with matching caption or location"
+  },
+  "130": {
+    "logo": "/static/university-130-logo.webp",
+    "logoSource": "https://www.cuchicago.edu/",
+    "logoOriginal": "https://www.cuchicago.edu/static/images/concordia-university-chicago-logo_rebrand.svg",
+    "logoSha256": "ddcedb2a736fc2c4fa695d20e36f78dcb2af522173d5857d89722f5086894b4f",
+    "logoWidth": 300,
+    "logoHeight": 125,
+    "logoReviewed": false,
+    "logoCandidate": true,
+    "logoEvidence": "official masthead with matching institutional identity"
+  },
+  "131": {
+    "photo": "/static/university-131-photo.webp",
+    "photoSource": "https://www.southuniversity.edu/",
+    "photoOriginal": "https://www.southuniversity.edu/-/media/images/south/hero-images-2024/campus-location-block-690x518.jpg?h=518&w=691&hash=D5B4BCD38A917A23D23EA9F4311DD8C6",
+    "photoSha256": "7b8fe4bcffa32311c109693ef488f4ae34630b77fd4c86932f338b2aead0759d",
+    "photoWidth": 691,
+    "photoHeight": 518,
+    "photoReviewed": false,
+    "photoCandidate": true,
+    "photoEvidence": "official campus image with matching caption or location"
+  },
+  "132": {}
 }

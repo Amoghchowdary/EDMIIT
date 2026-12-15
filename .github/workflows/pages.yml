@@ -1,4 +1,4 @@
-name: EDMIIT V20 Student Workspace Pages
+name: EDMIIT V21 Responsive Workspace Pages
 on:
   push:
     branches: [main]

@@ -813,7 +813,9 @@
     "photoSource": "https://www.unb.ca/admissions/meet-unb/",
     "logoStatus": "not retrieved",
     "photoStatus": "cached source candidate; identity and reuse review pending",
-    "errors": []
+    "errors": [
+      "https://www.unb.ca/: fetch failed"
+    ]
   },
   {
     "id": 61,
@@ -1537,5 +1539,301 @@
     "errors": [
       "https://www.hanz.ac.nz/: getaddrinfo ENOTFOUND www.hanz.ac.nz"
     ]
+  },
+  {
+    "id": 113,
+    "name": "Florida Atlantic University",
+    "country": "United States",
+    "website": "https://www.fau.edu/",
+    "logo": "",
+    "photo": "",
+    "logoSource": "",
+    "photoSource": "",
+    "logoStatus": "not retrieved",
+    "photoStatus": "not retrieved",
+    "errors": []
+  },
+  {
+    "id": 114,
+    "name": "Central Michigan University",
+    "country": "United States",
+    "website": "https://www.cmich.edu/",
+    "logo": "",
+    "photo": "",
+    "logoSource": "",
+    "photoSource": "",
+    "logoStatus": "not retrieved",
+    "photoStatus": "not retrieved",
+    "errors": [
+      "logo https://www.cmich.edu/: page.evaluate: Error: Image size unsuitable\n    at eval (eval at evaluate (:377:30), <anonymous>:1:197)\n    at async <anonymous>:388:23",
+      "logo https://www.cmich.edu/offices-departments/university-communications/brand-guidelines/signature-marks: page.evaluate: Error: Image size unsuitable\n    at eval (eval at evaluate (:377:30), <anonymous>:1:197)\n    at async <anonymous>:388:23",
+      "logo https://www.cmich.edu/about/campus-safety: page.evaluate: Error: Image size unsuitable\n    at eval (eval at evaluate (:377:30), <anonymous>:1:197)\n    at async <anonymous>:388:23",
+      "photo https://www.cmich.edu/images/default-source/presidents-division/university-communications/new-brand-images/cmuseal/seal_nav-card_400x280.jpg?sfvrsn=3b81ec21_5: page.evaluate: Error: Image size unsuitable\n    at eval (eval at evaluate (:377:30), <anonymous>:1:197)\n    at async <anonymous>:388:23",
+      "photo https://www.cmich.edu/images/default-source/university-engagement-student-affairs-division/residence-life/celani-housing-int-nav.png?sfvrsn=69321c83_4: page.evaluate: Error: Image size unsuitable\n    at eval (eval at evaluate (:377:30), <anonymous>:1:197)\n    at async <anonymous>:388:23",
+      "photo https://www.cmich.edu/images/default-source/university-engagement-student-affairs-division/residence-life/fabiano-housing-int-nav.png?sfvrsn=f6009ef8_6: page.evaluate: Error: Image size unsuitable\n    at eval (eval at evaluate (:377:30), <anonymous>:1:197)\n    at async <anonymous>:388:23"
+    ]
+  },
+  {
+    "id": 115,
+    "name": "Indiana Wesleyan University",
+    "country": "United States",
+    "website": "https://www.indwes.edu/",
+    "logo": "/static/university-115-logo.webp",
+    "photo": "",
+    "logoSource": "https://www.indwes.edu/",
+    "photoSource": "",
+    "logoStatus": "cached source candidate; identity and reuse review pending",
+    "photoStatus": "not retrieved",
+    "errors": [
+      "https://www.indwes.edu/about/campus/index.html: Unsafe redirect",
+      "https://www.indwes.edu/about/life-at-iwu/campus-rec/index.html: Unsafe redirect",
+      "https://www.indwes.edu/about/life-at-iwu/spiritual-life/index.html: Unsafe redirect",
+      "https://www.indwes.edu/admissions/campus/visit-campus.html: Unsafe redirect",
+      "https://www.indwes.edu/admissions/transfer-campus/index.html: Unsafe redirect",
+      "logo https://www.indwes.edu/_resources/images/indiana-wesleyan-university-logo.png: HTTP 404"
+    ]
+  },
+  {
+    "id": 116,
+    "name": "University of Memphis",
+    "country": "United States",
+    "website": "https://www.memphis.edu/",
+    "logo": "/static/university-116-logo.webp",
+    "photo": "",
+    "logoSource": "https://www.memphis.edu/",
+    "photoSource": "",
+    "logoStatus": "cached source candidate; identity and reuse review pending",
+    "photoStatus": "not retrieved",
+    "errors": []
+  },
+  {
+    "id": 117,
+    "name": "Kennesaw State University",
+    "country": "United States",
+    "website": "https://www.kennesaw.edu/",
+    "logo": "",
+    "photo": "/static/university-117-photo.webp",
+    "logoSource": "",
+    "photoSource": "https://www.kennesaw.edu/visit/",
+    "logoStatus": "not retrieved",
+    "photoStatus": "cached source candidate; identity and reuse review pending",
+    "errors": [
+      "photo https://webstatic.kennesaw.edu/_resources/images/template/ks-hall.jpg: page.evaluate: Error: Image size unsuitable\n    at eval (eval at evaluate (:377:30), <anonymous>:1:197)\n    at async <anonymous>:388:23"
+    ]
+  },
+  {
+    "id": 118,
+    "name": "Southern Utah University (SUU)",
+    "country": "United States",
+    "website": "https://www.suu.edu/",
+    "logo": "",
+    "photo": "",
+    "logoSource": "",
+    "photoSource": "",
+    "logoStatus": "not retrieved",
+    "photoStatus": "not retrieved",
+    "errors": [
+      "https://www.suu.edu/admissions/index.html: Unsafe redirect",
+      "https://www.suu.edu/visitors/index.html: Unsafe redirect",
+      "logo https://www.suu.edu/_files/images/logos/logo-1.webp: page.evaluate: Error: Blank or white-only image\n    at eval (eval at evaluate (:377:30), <anonymous>:1:728)\n    at async <anonymous>:388:23",
+      "logo https://www.suu.edu/_files/images/logos/logo-2.webp: page.evaluate: Error: Blank or white-only image\n    at eval (eval at evaluate (:377:30), <anonymous>:1:728)\n    at async <anonymous>:388:23"
+    ]
+  },
+  {
+    "id": 119,
+    "name": "University of Tennessee Health Science Center",
+    "country": "United States",
+    "website": "https://www.uthsc.edu/",
+    "logo": "",
+    "photo": "",
+    "logoSource": "",
+    "photoSource": "",
+    "logoStatus": "not retrieved",
+    "photoStatus": "not retrieved",
+    "errors": []
+  },
+  {
+    "id": 120,
+    "name": "Curry College",
+    "country": "United States",
+    "website": "https://www.curry.edu/",
+    "logo": "/static/university-120-logo.webp",
+    "photo": "/static/university-120-photo.webp",
+    "logoSource": "https://www.curry.edu/",
+    "photoSource": "https://www.curry.edu/about-us/our-campus",
+    "logoStatus": "cached source candidate; identity and reuse review pending",
+    "photoStatus": "cached source candidate; identity and reuse review pending",
+    "errors": [
+      "photo https://www.curry.edu/assets/Images/Homepage/Admission-Aid/Admission/OH-307.jpg: page.evaluate: Error: Image size unsuitable\n    at eval (eval at evaluate (:377:30), <anonymous>:1:197)\n    at async <anonymous>:388:23"
+    ]
+  },
+  {
+    "id": 121,
+    "name": "University of Tennessee at Martin (UT Martin)",
+    "country": "United States",
+    "website": "https://www.utm.edu/",
+    "logo": "",
+    "photo": "/static/university-121-photo.webp",
+    "logoSource": "",
+    "photoSource": "https://www.utm.edu/",
+    "logoStatus": "not retrieved",
+    "photoStatus": "cached source candidate; identity and reuse review pending",
+    "errors": [
+      "https://www.utm.edu/campus-life: Unsafe redirect"
+    ]
+  },
+  {
+    "id": 122,
+    "name": "Duquesne University",
+    "country": "United States",
+    "website": "https://www.duq.edu/",
+    "logo": "/static/university-122-logo.webp",
+    "photo": "/static/university-122-photo.webp",
+    "logoSource": "https://www.duq.edu/",
+    "photoSource": "https://www.duq.edu/",
+    "logoStatus": "cached source candidate; identity and reuse review pending",
+    "photoStatus": "cached source candidate; identity and reuse review pending",
+    "errors": []
+  },
+  {
+    "id": 123,
+    "name": "Post University",
+    "country": "United States",
+    "website": "https://post.edu/",
+    "logo": "",
+    "photo": "",
+    "logoSource": "",
+    "photoSource": "",
+    "logoStatus": "not retrieved",
+    "photoStatus": "not retrieved",
+    "errors": [
+      "https://post.edu/: HTTP 403"
+    ]
+  },
+  {
+    "id": 124,
+    "name": "Washington University of Science and Technology",
+    "country": "United States",
+    "website": "https://www.wust.edu/",
+    "logo": "",
+    "photo": "",
+    "logoSource": "",
+    "photoSource": "",
+    "logoStatus": "not retrieved",
+    "photoStatus": "not retrieved",
+    "errors": []
+  },
+  {
+    "id": 125,
+    "name": "Radford University",
+    "country": "United States",
+    "website": "https://www.radford.edu/",
+    "logo": "",
+    "photo": "",
+    "logoSource": "",
+    "photoSource": "",
+    "logoStatus": "not retrieved",
+    "photoStatus": "not retrieved",
+    "errors": []
+  },
+  {
+    "id": 126,
+    "name": "Southern Methodist University (SMU)",
+    "country": "United States",
+    "website": "https://www.smu.edu/",
+    "logo": "",
+    "photo": "",
+    "logoSource": "",
+    "photoSource": "",
+    "logoStatus": "not retrieved",
+    "photoStatus": "not retrieved",
+    "errors": []
+  },
+  {
+    "id": 127,
+    "name": "San Francisco State University",
+    "country": "United States",
+    "website": "https://www.sfsu.edu/",
+    "logo": "",
+    "photo": "",
+    "logoSource": "",
+    "photoSource": "",
+    "logoStatus": "not retrieved",
+    "photoStatus": "not retrieved",
+    "errors": [
+      "https://www.sfsu.edu/: HTTP 403"
+    ]
+  },
+  {
+    "id": 128,
+    "name": "Middle Tennessee State University (MTSU)",
+    "country": "United States",
+    "website": "https://www.mtsu.edu/",
+    "logo": "",
+    "photo": "/static/university-128-photo.webp",
+    "logoSource": "",
+    "photoSource": "https://www.mtsu.edu/",
+    "logoStatus": "not retrieved",
+    "photoStatus": "cached source candidate; identity and reuse review pending",
+    "errors": [
+      "logo https://www.mtsu.edu/wp-content/uploads/2026/01/MTSUshort_150-png.webp: page.evaluate: Error: Blank or white-only image\n    at eval (eval at evaluate (:377:30), <anonymous>:1:728)\n    at async <anonymous>:388:23"
+    ]
+  },
+  {
+    "id": 129,
+    "name": "Troy University",
+    "country": "United States",
+    "website": "https://www.troy.edu/",
+    "logo": "",
+    "photo": "/static/university-129-photo.webp",
+    "logoSource": "",
+    "photoSource": "https://www.troy.edu/",
+    "logoStatus": "not retrieved",
+    "photoStatus": "cached source candidate; identity and reuse review pending",
+    "errors": [
+      "photo https://today.troy.edu/wp-content/uploads/2026/12/20261211-Fall-Commencement-JM-300-300x165.jpg: page.evaluate: Error: Image size unsuitable\n    at eval (eval at evaluate (:377:30), <anonymous>:1:197)\n    at async <anonymous>:388:23"
+    ]
+  },
+  {
+    "id": 130,
+    "name": "Concordia University Chicago",
+    "country": "United States",
+    "website": "https://www.cuchicago.edu/",
+    "logo": "/static/university-130-logo.webp",
+    "photo": "",
+    "logoSource": "https://www.cuchicago.edu/",
+    "photoSource": "",
+    "logoStatus": "cached source candidate; identity and reuse review pending",
+    "photoStatus": "not retrieved",
+    "errors": []
+  },
+  {
+    "id": 131,
+    "name": "South University",
+    "country": "United States",
+    "website": "https://www.southuniversity.edu/",
+    "logo": "",
+    "photo": "/static/university-131-photo.webp",
+    "logoSource": "",
+    "photoSource": "https://www.southuniversity.edu/",
+    "logoStatus": "not retrieved",
+    "photoStatus": "cached source candidate; identity and reuse review pending",
+    "errors": [
+      "logo https://www.southuniversity.edu/-/media/images/south/labels/header/logo.svg: page.evaluate: Error: Blank or white-only image\n    at eval (eval at evaluate (:377:30), <anonymous>:1:728)\n    at async <anonymous>:388:23",
+      "logo https://www.southuniversity.edu/-/media/images/south/labels/header/logo.svg?h=90&w=192&hash=843F600CB0F0F0B459001DD364CD82E3: page.evaluate: Error: Blank or white-only image\n    at eval (eval at evaluate (:377:30), <anonymous>:1:728)\n    at async <anonymous>:388:23"
+    ]
+  },
+  {
+    "id": 132,
+    "name": "Illinois Institute of Technology (Illinois Tech)",
+    "country": "United States",
+    "website": "https://www.iit.edu/",
+    "logo": "",
+    "photo": "",
+    "logoSource": "",
+    "photoSource": "",
+    "logoStatus": "not retrieved",
+    "photoStatus": "not retrieved",
+    "errors": []
   }
 ]

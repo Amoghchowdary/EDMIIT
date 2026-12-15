@@ -7,7 +7,7 @@ const temp=await mkdtemp(path.join(tmpdir(),'edmiit-vivo-test-')),port=18081,bas
 const server=spawn(process.execPath,['server.mjs'],{env:{...process.env,NODE_ENV:'test',EDMIIT_TEST_PORT:String(port),EDMIIT_DB:path.join(temp,'test.sqlite3'),EDMIIT_KEY_FILE:path.join(temp,'intake.key'),EDMIIT_ADMIN_PASSWORD:'LocalPreview!2026'},stdio:['ignore','pipe','pipe']});
 let ready=false;server.stdout.on('data',()=>ready=true);let errors='';server.stderr.on('data',d=>errors+=d);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-try{for(let i=0;i<80&&!ready;i++)await sleep(100);assert(ready,errors||'Server did not start');const dir=JSON.parse(await readFile('static/universities.json','utf8'));assert.equal(dir.length,112);assert.equal(new Set(dir.map(u=>u.id)).size,112);assert.equal(new Set(dir.map(u=>u.country)).size,9);const uni=dir[0].name;
+try{for(let i=0;i<80&&!ready;i++)await sleep(100);assert(ready,errors||'Server did not start');const dir=JSON.parse(await readFile('static/universities.json','utf8'));assert.equal(dir.length,132);assert.equal(new Set(dir.map(u=>u.id)).size,132);assert.equal(new Set(dir.map(u=>u.country)).size,10);const uni=dir[0].name;
 const call=async(p,method='GET',data,cookie,code=200,headers={})=>{const r=await fetch(base+p,{method,headers:{...(method==='POST'?{'Content-Type':'application/json'}:{}),...(cookie?{Cookie:cookie}:{}),...headers},...(data?{body:JSON.stringify(data)}:{})});assert.equal(r.status,code,`${p}: ${r.status}`);return {data:await r.json(),cookie:r.headers.get('set-cookie')?.split(';')[0]}};
 for(const p of ['/','/student','/workspace/operations'])assert.equal((await fetch(base+p)).status,200);
 assert.equal((await fetch(base+'/data/vivo.sqlite3')).status,404);
@@ -110,5 +110,5 @@ await call('/api/intake/delete','POST',{kind:'passport'},s);
 assert.equal((await fetch(base+filePath,{headers:{Cookie:s}})).status,404);
 assert.equal((await fetch(base+'/data/intake.key')).status,404);
 console.log('PASS: intake validation, encrypted record and file storage, attachment download, review, draft saving, messaging, deletion, authorization and isolation');
-await call('/api/logout','POST',{},s);await call('/api/me','GET',null,s,401);console.log('PASS: 112 records, 9 country groups, all routes, enquiry, student auth, admin auth, role isolation, application sync, logout, private file and cross-origin rejection.');
+await call('/api/logout','POST',{},s);await call('/api/me','GET',null,s,401);console.log('PASS: 132 records, 10 country groups, all routes, enquiry, student auth, admin auth, role isolation, application sync, logout, private file and cross-origin rejection.');
 }finally{server.kill();await new Promise(r=>server.once('close',r));await rm(temp,{recursive:true,force:true})}
