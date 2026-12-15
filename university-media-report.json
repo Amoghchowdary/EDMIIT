@@ -694,9 +694,7 @@
     "photoSource": "https://www.srh-university.de/en/insights/people-and-success-stories/ieee-student-branch-for-the-srh-leipzig-campus/",
     "logoStatus": "cached source candidate; identity and reuse review pending",
     "photoStatus": "cached source candidate; identity and reuse review pending",
-    "errors": [
-      "photo https://www.srh-university.de/fileadmin/_processed_/2/6/csm_IMG_2683_3e4cd14af0.jpg: page.evaluate: Error: Image size unsuitable\n    at eval (eval at evaluate (:377:30), <anonymous>:1:197)\n    at async <anonymous>:388:23"
-    ]
+    "errors": []
   },
   {
     "id": 52,
@@ -908,9 +906,7 @@
     "photoSource": "https://www.ucanwest.ca/",
     "logoStatus": "cached source candidate; identity and reuse review pending",
     "photoStatus": "cached source candidate; identity and reuse review pending",
-    "errors": [
-      "logo https://www.ucanwest.ca/_next/image?url=https%3A%2F%2Fgus-canada-wp-develop.go-vip.net%2Fucanwest%2Fwp-content%2Fuploads%2Fsites%2F3%2F2024%2F06%2FGrupo-16075%402x.png&w=64&q=100: HTTP 404"
-    ]
+    "errors": []
   },
   {
     "id": 68,
@@ -1068,9 +1064,7 @@
     "photoSource": "https://www.flinders.edu.au/campus/city-campus",
     "logoStatus": "cached source candidate; identity and reuse review pending",
     "photoStatus": "cached source candidate; identity and reuse review pending",
-    "errors": [
-      "https://www.flinders.edu.au/content/dam/documents/campus/maps/campus-map.pdf: Unsafe redirect"
-    ]
+    "errors": []
   },
   {
     "id": 79,

@@ -1,14 +1,5 @@
 {
   "1": {
-    "photo": "/static/university-1-photo.webp",
-    "photoSource": "https://www.uea.ac.uk/about/university-information/statutory-legal-policies/freedom-of-information",
-    "photoOriginal": "https://assets.uea.ac.uk/f/185167/3840x2160/6b0921cd32/ueazigarats-24_andi-sapey_299.jpg/m/889x500/filters%3Aquality%2860%29%3Afocus%282004x1263%3A2005x1264%29",
-    "photoSha256": "8d5a5d127e1f6c03d63bd060750ffd0c9256f365e3314c7b77d216ac397d3e58",
-    "photoWidth": 889,
-    "photoHeight": 500,
-    "photoReviewed": false,
-    "photoCandidate": true,
-    "photoEvidence": "previously curated source reference",
     "logo": "/static/university-1-logo.webp",
     "logoSource": "https://www.uea.ac.uk/",
     "logoOriginal": "https://www.uea.ac.uk/",
@@ -17,7 +8,16 @@
     "logoHeight": 80,
     "logoReviewed": false,
     "logoCandidate": true,
-    "logoEvidence": "official masthead inline SVG with matching institutional identity"
+    "logoEvidence": "official masthead inline SVG with matching institutional identity",
+    "photo": "/static/university-1-photo.webp",
+    "photoSource": "https://www.uea.ac.uk/about/university-information/statutory-legal-policies/freedom-of-information",
+    "photoOriginal": "https://assets.uea.ac.uk/f/185167/3840x2160/6b0921cd32/ueazigarats-24_andi-sapey_299.jpg/m/889x500/filters%3Aquality%2860%29%3Afocus%282004x1263%3A2005x1264%29",
+    "photoSha256": "8d5a5d127e1f6c03d63bd060750ffd0c9256f365e3314c7b77d216ac397d3e58",
+    "photoWidth": 889,
+    "photoHeight": 500,
+    "photoReviewed": false,
+    "photoCandidate": true,
+    "photoEvidence": "previously curated source reference"
   },
   "2": {
     "logo": "/static/university-2-logo.webp",
@@ -583,15 +583,6 @@
     "photoEvidence": "official campus image with matching caption or location"
   },
   "67": {
-    "photo": "/static/university-67-photo.webp",
-    "photoSource": "https://www.ucanwest.ca/",
-    "photoOriginal": "https://wpvip.guscancolleges.ca/ucanwest/wp-content/uploads/sites/3/2022/04/UCW-Vancouver-House-Campus-1.jpg?w=3840&quality=75",
-    "photoSha256": "6523a13b6788d593baff8e87d06b0bfcd81a2f2ce6879d4e16bbab6adea661c6",
-    "photoWidth": 1600,
-    "photoHeight": 833,
-    "photoReviewed": false,
-    "photoCandidate": true,
-    "photoEvidence": "official campus image with matching caption or location",
     "logo": "/static/university-67-logo.webp",
     "logoSource": "https://www.ucanwest.ca/",
     "logoOriginal": "https://wpvip.guscancolleges.ca/ucanwest/wp-content/uploads/sites/3/2026/12/logo-ucw-dark-ucanwest.png?quality=75&amp%3Bw=1024&w=640",
@@ -600,7 +591,16 @@
     "logoHeight": 177,
     "logoReviewed": false,
     "logoCandidate": true,
-    "logoEvidence": "official masthead with matching institutional identity"
+    "logoEvidence": "official masthead with matching institutional identity",
+    "photo": "/static/university-67-photo.webp",
+    "photoSource": "https://www.ucanwest.ca/",
+    "photoOriginal": "https://wpvip.guscancolleges.ca/ucanwest/wp-content/uploads/sites/3/2022/04/UCW-Vancouver-House-Campus-1.jpg?w=3840&quality=75",
+    "photoSha256": "6523a13b6788d593baff8e87d06b0bfcd81a2f2ce6879d4e16bbab6adea661c6",
+    "photoWidth": 1600,
+    "photoHeight": 833,
+    "photoReviewed": false,
+    "photoCandidate": true,
+    "photoEvidence": "official campus image with matching caption or location"
   },
   "68": {},
   "69": {

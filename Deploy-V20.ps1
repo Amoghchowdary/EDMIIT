@@ -10,7 +10,7 @@ npm test; Check 'V13 regression'
 npm run test:gas; Check 'OTP and Sheets simulation'
 npm run test:pages; Check 'GitHub Pages build'
 npm run test:media; Check 'Local university media manifest'
-npm run verify:apps; Check 'Live Apps Script health (V19 direct enquiries, V16 protocol)'
+npm run verify:apps; Check 'Live Apps Script health (V20 student workspace, V16 protocol)'
 Set-Location $Repo
 $origin = git remote get-url origin; Check 'Origin lookup'
 if ($origin -notin @('https://github.com/Amoghchowdary/EDMIIT.git','https://github.com/Amoghchowdary/EDMIIT','git@github.com:Amoghchowdary/EDMIIT.git')) { throw 'Unexpected repository origin.' }
@@ -49,12 +49,12 @@ npm run test:pages; Check 'Pages build with local media'
 Set-Location $Repo
 robocopy $Source $Repo /E /XD .git node_modules data dist /XF .env .env.* *.sqlite* *.key *.enc .clasp.json .clasprc.json
 if ($LASTEXITCODE -ge 8) { throw 'Copy failed.' }
-@('Prepare-Cloud-Config.ps1','Deploy-GitHub.ps1','build-pages.mjs','test-pages.mjs','verify-apps.mjs','test-cloud.mjs','.env.example','Deploy-V14.ps1','Deploy-V15.ps1','Deploy-V16.ps1','Deploy-V17.ps1','Deploy-V18.ps1','apps-script/Portal.html') | ForEach-Object { if (Test-Path $_) { Remove-Item -LiteralPath $_ -Force } }
+@('Prepare-Cloud-Config.ps1','Deploy-GitHub.ps1','build-pages.mjs','test-pages.mjs','verify-apps.mjs','test-cloud.mjs','.env.example','Deploy-V14.ps1','Deploy-V15.ps1','Deploy-V16.ps1','Deploy-V17.ps1','Deploy-V18.ps1','Deploy-V19.ps1','apps-script/Portal.html') | ForEach-Object { if (Test-Path $_) { Remove-Item -LiteralPath $_ -Force } }
 git add -A; Check 'Stage source'
 $staged = git diff --cached --name-only --diff-filter=ACMR; Check 'Inspect staged files'
 $unsafe = $staged | Where-Object { $_ -match '(^|/)(\.env($|\.)|node_modules/|dist/|\.clasp(rc)?\.json$)' -or $_ -match '\.(sqlite[^/]*|key|enc)$' -or ($_ -match '^data/' -and $_ -ne 'data/.gitkeep') }
 if ($unsafe) { throw 'Sensitive file detected in staging. Do not push.' }
 git diff --cached --quiet
-if ($LASTEXITCODE -eq 1) { git commit -m 'EDMIIT V19 - explicit account choice and direct mobile enquiries'; Check 'Commit' } elseif ($LASTEXITCODE -ne 0) { throw 'Unable to inspect commit diff' }
+if ($LASTEXITCODE -eq 1) { git commit -m 'EDMIIT V20 - academic selections, branded OTP, checklist and document downloads'; Check 'Commit' } elseif ($LASTEXITCODE -ne 0) { throw 'Unable to inspect commit diff' }
 git push -u origin main; Check 'Git push'
 Write-Host 'Git upload verified. GitHub Actions deployment and live OTP acceptance remain to be verified.' -ForegroundColor Yellow
