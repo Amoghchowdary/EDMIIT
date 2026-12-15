@@ -1,0 +1,15 @@
+node_modules/
+data/*
+!data/.gitkeep
+.env
+static/photo-*.jpg
+
+.env.*
+!.env.example
+dist/
+*.sqlite*
+*.key
+*.enc
+.clasprc.json
+.clasp.json
+university-media-candidates.json

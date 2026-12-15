@@ -1,0 +1,60 @@
+{
+  "1": {
+    "photo": "https://assets.uea.ac.uk/f/185167/3840x2160/6b0921cd32/ueazigarats-24_andi-sapey_299.jpg/m/889x500/filters%3Aquality%2860%29%3Afocus%282004x1263%3A2005x1264%29",
+    "photoSource": "https://www.uea.ac.uk/about/university-information/statutory-legal-policies/freedom-of-information",
+    "photoOriginal": "https://assets.uea.ac.uk/f/185167/3840x2160/6b0921cd32/ueazigarats-24_andi-sapey_299.jpg/m/889x500/filters%3Aquality%2860%29%3Afocus%282004x1263%3A2005x1264%29",
+    "photoCache": "remote reference; download failed"
+  },
+  "4": {
+    "photo": "https://www.aston.ac.uk/sites/default/files/styles/600x600/public/inline-images/Campus%20exterior%20034_0.jpg?h=82f92a78&itok=jcMCCOgm",
+    "photoSource": "https://www.aston.ac.uk/latest-news/aston-university-researchers-part-team-breaks-data-transmission-record-again",
+    "logo": "https://upload.wikimedia.org/wikipedia/commons/b/b5/Aston_University_Logo.png",
+    "logoSource": "https://commons.wikimedia.org/wiki/File:Aston_University_Logo.png",
+    "logoCandidate": true,
+    "logoOriginal": "https://upload.wikimedia.org/wikipedia/commons/b/b5/Aston_University_Logo.png",
+    "logoCache": "remote reference; download failed",
+    "photoOriginal": "https://www.aston.ac.uk/sites/default/files/styles/600x600/public/inline-images/Campus%20exterior%20034_0.jpg?h=82f92a78&itok=jcMCCOgm",
+    "photoCache": "remote reference; download failed"
+  },
+  "5": {
+    "photo": "https://img.bcu.ac.uk/_bcuimages/curzon-address-131164407479958622.jpg",
+    "photoSource": "https://www.bcu.ac.uk/about-us/maps-and-campuses/city-centre-campus/map-and-directions",
+    "campusPage": "https://www.bcu.ac.uk/about-us/maps-and-campuses/city-centre-campus",
+    "brandPage": "https://styleguide.bcu.ac.uk/styles",
+    "photoOriginal": "https://img.bcu.ac.uk/_bcuimages/curzon-address-131164407479958622.jpg",
+    "photoCache": "remote reference; download failed"
+  },
+  "19": {
+    "campusPage": "https://www.herts.ac.uk/contact-us/where-to-find-us",
+    "brandPage": "https://www.herts.ac.uk/international/agent-and-partner-toolkit"
+  },
+  "20": {
+    "logo": "https://www.tees.ac.uk/depts/srm/templates/Teesside%20University%20Black.png",
+    "logoSource": "https://www.tees.ac.uk/depts/srm/visual_style.cfm",
+    "photo": "https://www.tees.ac.uk/images/commonimages/campus/curve.jpg",
+    "photoSource": "https://www.tees.ac.uk/sections/teessidelife/campus.cfm",
+    "campusPage": "https://www.tees.ac.uk/sections/teessidelife/campus.cfm",
+    "logoOriginal": "https://www.tees.ac.uk/depts/srm/templates/Teesside%20University%20Black.png",
+    "logoCache": "remote reference; download failed",
+    "photoOriginal": "https://www.tees.ac.uk/images/commonimages/campus/curve.jpg",
+    "photoCache": "remote reference; download failed"
+  },
+  "22": {
+    "brandPage": "https://www.tees.ac.uk/london/about/visual_style.cfm",
+    "campusPage": "https://www.tees.ac.uk/london",
+    "logo": "https://www.tees.ac.uk/london/images/downloads/Teesside%20University%20London%20Black.png",
+    "logoSource": "https://www.tees.ac.uk/london/about/visual_style.cfm",
+    "logoOriginal": "https://www.tees.ac.uk/london/images/downloads/Teesside%20University%20London%20Black.png",
+    "logoCache": "remote reference; download failed"
+  },
+  "71": {
+    "photo": "https://www.monash.edu/__data/assets/image/0011/1366562/Clayton-campus-birds-eye-view.jpg",
+    "photoSource": "https://www.monash.edu/study-abroad/overseas/monash-led-programs/monash-global-campus-semester",
+    "logo": "https://www.monash.edu/__data/assets/image/0005/1738949/monash-university-stacked-blue.jpg",
+    "logoSource": "https://www.monash.edu/brandbook/brand-elements/our-logo",
+    "logoOriginal": "https://www.monash.edu/__data/assets/image/0005/1738949/monash-university-stacked-blue.jpg",
+    "logoCache": "remote reference; download failed",
+    "photoOriginal": "https://www.monash.edu/__data/assets/image/0011/1366562/Clayton-campus-birds-eye-view.jpg",
+    "photoCache": "remote reference; download failed"
+  }
+}

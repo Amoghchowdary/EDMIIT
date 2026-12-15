@@ -1,0 +1,10 @@
+/* Student authentication only. Public hero, carousel and admin untouched. */
+.auth-visual:has(.academic-stage){min-height:clamp(620px,82svh,1100px);background:#081a33}
+.auth-visual>.academic-stage{position:absolute;inset:0 0 31%;overflow:hidden;isolation:isolate;background:#081a33 url('/static/academic-poster.webp') center/contain no-repeat}
+.academic-video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center;display:block;pointer-events:none}
+.academic-stage:after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,transparent 72%,#081a33);pointer-events:none}
+.academic-controls{position:absolute;z-index:2;bottom:18px;right:clamp(12px,2.5vw,34px);display:flex;gap:8px}
+.academic-controls button{display:grid;place-items:center;appearance:none;cursor:pointer;width:42px;height:42px;border-radius:50%;background:#081a33db;border:1px solid #ffffff80;color:white;font-size:19px}
+.academic-controls button:focus-visible{outline:3px solid #ff9700;outline-offset:3px}.academic-controls button:disabled{opacity:.4;cursor:default}.academic-unavailable .academic-video{display:none}
+@media(max-width:800px){.auth-visual:has(.academic-stage){min-height:500px}.auth-visual>.academic-stage{bottom:36%}}
+@media(max-width:520px){.auth-visual:has(.academic-stage){min-height:430px}.auth-visual>.academic-stage{bottom:37%}.academic-controls{bottom:10px}.academic-controls button{width:36px;height:36px}.academic-video{object-fit:contain}}

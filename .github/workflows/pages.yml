@@ -1,0 +1,56 @@
+name: EDMIIT V13 Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: edmiit-pages-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+      - run: npm run check
+      - run: npm test
+      - run: npm run test:apps
+      - run: npm run test:pages
+      - name: Configure Pages
+        if: github.event_name != 'pull_request'
+        id: pages
+        uses: actions/configure-pages@v5
+      - name: Cache public editorial photography (best effort)
+        run: npm run assets
+      - name: Build public site
+        env:
+          EDMIIT_PAGES_URL: ${{ steps.pages.outputs.base_url || 'https://amoghchowdary.github.io/EDMIIT/' }}
+          EDMIIT_GATEWAY_ORIGIN: ${{ vars.EDMIIT_GATEWAY_ORIGIN }}
+          EDMIIT_ALLOW_INDEXING: ${{ vars.EDMIIT_ALLOW_INDEXING }}
+        run: npm run build:pages
+      - name: Upload public artifact only
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
