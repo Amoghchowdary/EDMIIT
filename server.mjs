@@ -8,7 +8,8 @@ import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 const root=path.dirname(fileURLToPath(import.meta.url)), production=process.env.NODE_ENV==='production';
 const port=process.env.NODE_ENV==='test'?Number(process.env.EDMIIT_TEST_PORT||18080):8080, host='127.0.0.1';
-const cloudMode=process.argv.includes('--apps-script');
+if(process.argv.includes('--apps-script'))throw Error('V14 online mode is the Apps Script hosted portal; legacy gateway disabled.');
+const cloudMode=false;
 // Optional HTTPS reverse-proxy pilot. Node still listens on loopback only.
 // This is not production certification or permission to collect real documents.
 const pilotOrigin=process.env.EDMIIT_PILOT_ORIGIN||'';

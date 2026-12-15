@@ -1,23 +1,25 @@
 {
   "name": "edmiit-vivo",
-  "version": "13.0.0",
+  "version": "16.0.0",
   "private": true,
   "type": "module",
   "engines": {
     "node": ">=22.13.0"
   },
   "scripts": {
-    "dev": "node server.mjs",
-    "start": "node server.mjs",
-    "check": "node --check server.mjs && node --check static/app.js && node --check static/v3.js && node --check static/vivo.js && node --check university-assets.mjs && node --check static/university-media.js && node --check static/v6.js && node --check assets.mjs && node --check static/v7.js && node --check static/v8.js && node --check static/academic.js && node --check intake.mjs && node --check static/v12.js && node --check static/v13.js && node --check cloud.mjs && node --check < apps-script/Code.gs && node --check build-pages.mjs && node --check test-pages.mjs && node --check verify-apps.mjs",
+    "dev": "node preview.mjs",
+    "start": "node preview.mjs",
+    "check": "node --check server.mjs && node --check static/app.js && node --check build-live.mjs && node --check portal-transport.js && node --check < apps-script/Code.gs && node --check < apps-script/Directory.gs && node --check preview.mjs && node --check verify-live.mjs && node --check verify-browser.mjs",
     "assets": "node assets.mjs",
     "test": "node test.mjs",
     "postinstall": "node assets.mjs && node university-assets.mjs --seed-only",
     "assets:universities": "node university-assets.mjs",
-    "dev:apps": "node --env-file=.env server.mjs --apps-script",
-    "test:apps": "node test-cloud.mjs",
-    "build:pages": "node build-pages.mjs",
-    "test:pages": "node test-pages.mjs",
-    "verify:apps": "node verify-apps.mjs"
+    "test:apps": "node test-gas.mjs",
+    "build:pages": "node build-live.mjs",
+    "test:pages": "node test-live.mjs",
+    "verify:apps": "node verify-live.mjs",
+    "build:gas": "node build-live.mjs",
+    "test:gas": "node test-gas.mjs",
+    "verify:browser": "node verify-browser.mjs"
   }
 }

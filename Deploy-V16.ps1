@@ -1,0 +1,39 @@
+$ErrorActionPreference = 'Stop'
+$Source = $PSScriptRoot
+$Repo = 'C:\Users\MYPC\Desktop\Edmiit\Deployment_Folder\EDMIIT'
+function Check($Step) { if ($LASTEXITCODE -ne 0) { throw "FAILED: $Step" }; Write-Host "PASS: $Step" -ForegroundColor Green }
+Set-Location $Source
+if (-not (Test-Path "$Repo\.git")) { throw 'Existing cloned repository not found.' }
+npm ci --ignore-scripts; Check 'NPM installation'
+npm run check; Check 'Syntax'
+npm test; Check 'V13 regression'
+npm run test:gas; Check 'OTP and Sheets simulation'
+npm run test:pages; Check 'GitHub Pages build'
+npm run verify:apps; Check 'Live Apps Script health'
+Set-Location $Repo
+$origin = git remote get-url origin; Check 'Origin lookup'
+if ($origin -notin @('https://github.com/Amoghchowdary/EDMIIT.git','https://github.com/Amoghchowdary/EDMIIT','git@github.com:Amoghchowdary/EDMIIT.git')) { throw 'Unexpected repository origin.' }
+$dirty = git status --porcelain; Check 'Working tree check'
+if ($dirty) { throw 'Repository is not clean; preserve and reconcile your existing changes first.' }
+git fetch origin; Check 'Fetch remote'
+$remote = git ls-remote --heads origin main; Check 'Remote branch lookup'
+if ($remote) {
+  git switch main; Check 'Switch main'
+  git pull --ff-only origin main; Check 'Fast-forward update'
+  $local = git rev-parse HEAD; Check 'Local revision'
+  $upstream = git rev-parse origin/main; Check 'Remote revision'
+  if ($local -ne $upstream) { throw 'Local main differs from origin/main; reconcile before deployment.' }
+} else {
+  git symbolic-ref HEAD refs/heads/main; Check 'Initial branch'
+}
+robocopy $Source $Repo /E /XD .git node_modules data dist /XF .env .env.* *.sqlite* *.key *.enc .clasp.json .clasprc.json
+if ($LASTEXITCODE -ge 8) { throw 'Copy failed.' }
+@('Prepare-Cloud-Config.ps1','Deploy-GitHub.ps1','build-pages.mjs','test-pages.mjs','verify-apps.mjs','test-cloud.mjs','.env.example','Deploy-V14.ps1','Deploy-V15.ps1','apps-script/Portal.html') | ForEach-Object { if (Test-Path $_) { Remove-Item -LiteralPath $_ -Force } }
+git add -A; Check 'Stage source'
+$staged = git diff --cached --name-only --diff-filter=ACMR; Check 'Inspect staged files'
+$unsafe = $staged | Where-Object { $_ -match '(^|/)(\.env($|\.)|node_modules/|dist/|\.clasp(rc)?\.json$)' -or $_ -match '\.(sqlite[^/]*|key|enc)$' -or ($_ -match '^data/' -and $_ -ne 'data/.gitkeep') }
+if ($unsafe) { throw 'Sensitive file detected in staging. Do not push.' }
+git diff --cached --quiet
+if ($LASTEXITCODE -eq 1) { git commit -m 'EDMIIT V16 - same-site OTP portals and JSON API'; Check 'Commit' } elseif ($LASTEXITCODE -ne 0) { throw 'Unable to inspect commit diff' }
+git push -u origin main; Check 'Git push'
+Write-Host 'Git upload verified. GitHub Actions deployment and live OTP acceptance remain to be verified.' -ForegroundColor Yellow

@@ -1,4 +1,4 @@
-name: EDMIIT V13 Pages
+name: EDMIIT V16 Live OTP Pages
 on:
   push:
     branches: [main]
@@ -29,10 +29,20 @@ jobs:
         uses: actions/configure-pages@v5
       - name: Cache public editorial photography (best effort)
         run: npm run assets
+      - name: Verify live Apps Script before public deployment
+        if: github.event_name != 'pull_request'
+        run: npm run verify:apps
+      - name: Install browser for live API acceptance
+        if: github.event_name != 'pull_request'
+        run: |
+          npm install --no-save --package-lock=false --ignore-scripts playwright@1.51.1
+          npx playwright install --with-deps chromium
+      - name: Verify browser CORS from production domain
+        if: github.event_name != 'pull_request'
+        run: npm run verify:browser
       - name: Build public site
         env:
-          EDMIIT_PAGES_URL: ${{ steps.pages.outputs.base_url || 'https://amoghchowdary.github.io/EDMIIT/' }}
-          EDMIIT_GATEWAY_ORIGIN: ${{ vars.EDMIIT_GATEWAY_ORIGIN }}
+          EDMIIT_PAGES_URL: https://www.edmiit.in/
           EDMIIT_ALLOW_INDEXING: ${{ vars.EDMIIT_ALLOW_INDEXING }}
         run: npm run build:pages
       - name: Upload public artifact only

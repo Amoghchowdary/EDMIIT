@@ -1,83 +1,85 @@
-/** EDMIIT V13 cloud persistence service. Call only from the signed Node gateway. */
-const ED_TABLES = ['users','sessions','leads','requests','checklist','fees','student_profiles','student_plans','student_tasks','loan_enquiries','intake_records','intake_documents','document_drafts','student_messages','__meta'];
-const ED_LIMIT = 24000000, ED_MAX_ROWS=3000, ED_LEASE=180000;
-function setupEdmiit() {
-  const p=PropertiesService.getScriptProperties(), secret=p.getProperty('EDMIIT_BRIDGE_SECRET');
-  if(!secret || !/^[a-f0-9]{64}$/i.test(secret)) throw new Error('Set EDMIIT_BRIDGE_SECRET (64 hex characters) in Script Properties first.');
-  const existing=p.getProperty('EDMIIT_SHEET_ID'), folder=p.getProperty('EDMIIT_FOLDER_ID');
-  if(existing && folder) return {spreadsheetId:existing,folderId:folder};
-  if(existing || folder) throw new Error('Incomplete setup; inspect script properties before retrying.');
-  const ss=SpreadsheetApp.create('EDMIIT V13 — encrypted records');
-  const sh=ss.getSheets()[0];sh.setName('About');sh.getRange(1,1,4,2).setValues([['EDMIIT','V13 encrypted persistence'],['Purpose','Encrypted operational records; use the portal to review data.'],['Security','Keep this sheet and Drive folder private.'],['Schema','1']]);
-  const f=DriveApp.createFolder('EDMIIT V13 — private encrypted documents');
-  DriveApp.getFileById(ss.getId()).setSharing(DriveApp.Access.PRIVATE,DriveApp.Permission.NONE);
-  f.setSharing(DriveApp.Access.PRIVATE,DriveApp.Permission.NONE);
-  p.setProperties({EDMIIT_SHEET_ID:ss.getId(),EDMIIT_FOLDER_ID:f.getId(),EDMIIT_STATE:JSON.stringify({revision:0,sheet:'',folder:'',previous:null}),EDMIIT_LEASE:''});
-  return {spreadsheetId:ss.getId(),folderId:f.getId()};
+/* EDMIIT V16. All public RPC entry points authorize requests server-side. */
+const ADMIN='edmiit.ind@gmail.com';
+const VERSION='EDMIIT V16 JSON OTP Sheets';
+const SCHEMA={Users:['id','email','name','role','created_at'],OTP:['id','email','purpose','digest','expires','attempts','used','created_at'],Sessions:['id','uid','role','email','expires'],Enquiries:['id','name','email','country','level','status','created_at'],Loans:['id','uid','name','email','country','amount','admission','status','note','created_at'],Intake:['id','uid','first_name','middle_name','last_name','passport_number','date_of_birth','email','mobile_number','nationality','destination','study_level','last_qualification','last_qualification_stream','specialization','target_programme','target_intake','university_id','passport_status','target_university','onboarding_completed_at','consent_at'],Profiles:['id','uid','qualification','subject','study_level','preferred_country','intake'],Applications:['id','uid','country','programme','status'],Checklist:['id','uid','key','status','note'],Fees:['id','uid','label','currency','amount_minor','status'],Plans:['id','uid','counsellor','next_step','deadline'],Tasks:['id','uid','title','detail','deadline','status'],Documents:['id','uid','kind','file_id','ext','size','uploaded_at','status','note'],Drafts:['id','uid','kind','data'],Messages:['id','uid','sender','body','created_at'],Audit:['id','actor','action','created_at']};
+const DOCS=['passport','ssc','inter','degree','lor','sop','moi'];
+const CHECK=[['profile','Academic profile and preferences','Profile review and next-step advice'],['shortlist','Programme and university preferences','University shortlist guidance'],['documents','Academic documents checklist','Document completeness feedback'],['sop','Statement of purpose preparation','SOP review feedback'],['application','Application requirements','Application progress and feedback'],['offer','University response / offer status','Offer guidance where applicable'],['visa','Visa preparation checklist','Next-step guidance where applicable']];
+const props_=()=>PropertiesService.getScriptProperties();
+function setupEdmiit_(){const p=props_(); const l=LockService.getScriptLock();l.waitLock(30000);try{let ss=p.getProperty('V14_SHEET_ID')?SpreadsheetApp.openById(p.getProperty('V14_SHEET_ID')):SpreadsheetApp.create('EDMIIT V14 — Private Operations');p.setProperty('V14_SHEET_ID',ss.getId());Object.keys(SCHEMA).forEach(n=>{let s=ss.getSheetByName(n)||ss.insertSheet(n);if(s.getLastRow()===0){s.getRange(1,1,1,SCHEMA[n].length).setValues([SCHEMA[n]]);s.setFrozenRows(1);}else if(JSON.stringify(s.getRange(1,1,1,SCHEMA[n].length).getValues()[0])!==JSON.stringify(SCHEMA[n]))throw Error('Schema mismatch: '+n);});if(!p.getProperty('V14_DRIVE_ID'))p.setProperty('V14_DRIVE_ID',DriveApp.createFolder('EDMIIT V14 — Private Documents').getId());if(!p.getProperty('V14_SECRET'))p.setProperty('V14_SECRET',Utilities.getUuid()+Utilities.getUuid()+Utilities.getUuid());p.setProperty('V14_SITE','https://www.edmiit.in/');SpreadsheetApp.flush();console.log('Private spreadsheet: '+ss.getUrl());console.log('Private folder ID: '+p.getProperty('V14_DRIVE_ID'));}finally{l.releaseLock();}}
+// API only. Keep V14 storage property names and table schema for in-place upgrades.
+function json_(v){return ContentService.createTextOutput(JSON.stringify(v)).setMimeType(ContentService.MimeType.JSON);}
+function health_(){let ok=false;try{const p=props_(),id=p.getProperty('V14_SHEET_ID'),folder=p.getProperty('V14_DRIVE_ID');if(!id||!folder||!p.getProperty('V14_SECRET'))throw Error('setup');const ss=SpreadsheetApp.openById(id);ok=Object.keys(SCHEMA).every(n=>{const sh=ss.getSheetByName(n);return sh&&sh.getLastRow()>0&&JSON.stringify(sh.getRange(1,1,1,SCHEMA[n].length).getValues()[0])===JSON.stringify(SCHEMA[n]);})&&!!DriveApp.getFolderById(folder);if(ok)MailApp.getRemainingDailyQuota();}catch(_){ok=false;}return {ok:ok,service:VERSION,protocol:16};}
+function doGet(e){return json_(health_());}
+function doPost(e){try{const raw=e&&e.postData&&e.postData.contents;if(typeof raw!=='string'||raw.length>7300000)throw Error('Invalid request body');const x=JSON.parse(raw);if(!x||x.protocol!==16||typeof x.path!=='string'||!['GET','POST'].includes(x.method)||typeof x.token!=='string')throw Error('Invalid API protocol');if(x.path==='/api/health'&&x.method==='GET')return json_({ok:true,data:health_()});return json_(rpc(x.path,x.method,x.data,x.token));}catch(_){return json_({ok:false,error:'Invalid API request'});}}
+function site_(){const s=props_().getProperty('V14_SITE')||'https://www.edmiit.in/';if(!/^https:\/\/[a-z0-9.-]+(?::\d+)?(?:\/[a-z0-9_-]+)*\/?$/i.test(s))throw Error('Invalid site configuration');return s.replace(/\/?$/,'/');}
+function sheet_(n){if(!SCHEMA[n])throw Error('Invalid table');return SpreadsheetApp.openById(props_().getProperty('V14_SHEET_ID')).getSheetByName(n);}
+// JSON-encoded cell values prevent spreadsheet formula injection and preserve IDs as numbers.
+function rows_(n){const s=sheet_(n),len=s.getLastRow()-1;if(len<1)return [];return s.getRange(2,1,len,SCHEMA[n].length).getValues().map((r,i)=>{const x={_row:i+2};SCHEMA[n].forEach((k,j)=>{x[k]=r[j]===''?'':JSON.parse(String(r[j]));});return x;});}
+function write_(n,x){const s=sheet_(n),r=SCHEMA[n].map(k=>JSON.stringify(x[k]===undefined?'':x[k]));if(x._row)s.getRange(x._row,1,1,r.length).setValues([r]);else s.appendRow(r);return x;}
+function add_(n,x){const id=Number(props_().getProperty('V14_SEQ')||0)+1;props_().setProperty('V14_SEQ',String(id));return write_(n,Object.assign({id:id},x));}
+function up_(n,uid,values,extra){const r=rows_(n).find(x=>x.uid===uid&&(!extra||x[extra]===values[extra]));return r?write_(n,Object.assign(r,values)):add_(n,Object.assign({uid:uid},values));}
+function clean_(r){const a=Object.assign({},r);delete a._row;return a;}
+function own_(n,uid){return rows_(n).filter(x=>x.uid===uid).map(clean_);}
+function get_(n,uid,def){return own_(n,uid)[0]||def;}
+function change_(n,id,patch,uid){const r=rows_(n).find(x=>x.id===id&&(uid===undefined||x.uid===uid));if(!r)throw Error('Record not found');write_(n,Object.assign(r,patch));}
+function now_(){return new Date().toISOString();}
+function mac_(s){return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(s,props_().getProperty('V14_SECRET')));}
+function eq_(a,b){a=String(a);b=String(b);let n=a.length^b.length;for(let i=0;i<Math.max(a.length,b.length);i++)n|=(a.charCodeAt(i)||0)^(b.charCodeAt(i)||0);return n===0;}
+function email_(s){s=String(s||'').trim().toLowerCase();if(s.length>150||!/^\S+@[^\s@]+\.[^\s@]+$/.test(s)||s.split('@').length!==2)throw Error('Enter a valid email');return s;}
+function txt_(v,max,required){if(typeof v!=='string'||v.length>max||required&&!v.trim())throw Error('Invalid or missing field');return v.trim();}
+function one_(v,a){if(!a.includes(v))throw Error('Invalid selection');return v;}
+function date_(v){if(v&&(!/^\d{4}-\d{2}-\d{2}$/.test(v)||!Number.isFinite(Date.parse(v))||new Date(v).toISOString().slice(0,10)!==v))throw Error('Invalid date');return v;}
+function identity_(t){if(typeof t!=='string'||t.length>200||t.length<40)throw Error('Sign in required');const s=rows_('Sessions').find(x=>eq_(x.id,mac_('session:'+t))&&x.expires>Date.now());if(!s)throw Error('Session expired. Sign in again.');if(s.role==='enquiry')return s;const u=rows_('Users').find(x=>x.id===s.uid&&x.role===s.role&&x.email===s.email);if(!u||u.role==='admin'&&u.email!==ADMIN)throw Error('Access denied');return Object.assign(clean_(u),{sid:s.id});}
+function student_(id){if(!Number.isSafeInteger(id)||!rows_('Users').some(x=>x.id===id&&x.role==='student'))throw Error('Invalid student');return id;}
+function audit_(actor,action){add_('Audit',{actor:actor,action:action,created_at:now_()});}
+function otpStart_(d){const e=email_(d.email),purpose=one_(d.purpose,['student','admin','enquiry']);if(purpose==='admin'&&e!==ADMIN||purpose==='student'&&e===ADMIN)throw Error('Use the correct account sign-in');const now=Date.now(),all=rows_('OTP');if(all.filter(x=>x.created_at>now-86400000).length>=60||all.filter(x=>x.email===e&&x.created_at>now-3600000).length>=3||all.some(x=>x.email===e&&x.created_at>now-60000))throw Error('Please wait before requesting another code');if(MailApp.getRemainingDailyQuota()<1)throw Error('Email quota exhausted. Contact EDMIIT.');const nonce=Utilities.getUuid()+Utilities.getUuid();const bytes=Utilities.computeHmacSha256Signature(nonce,props_().getProperty('V14_SECRET'));const num=((bytes[0]&255)*16777216+(bytes[1]&255)*65536+(bytes[2]&255)*256+(bytes[3]&255))%1000000;const code=String(num).padStart(6,'0');all.filter(x=>x.email===e&&x.purpose===purpose&&!x.used).forEach(x=>write_('OTP',Object.assign(x,{used:true})));const r=add_('OTP',{email:e,purpose:purpose,digest:nonce+'|'+mac_(nonce+':'+code),expires:now+300000,attempts:0,used:false,created_at:now});MailApp.sendEmail({to:e,subject:'EDMIIT verification code',body:'Your EDMIIT verification code is '+code+'. It expires in 5 minutes. Never share this code. If you did not request it, ignore this email.',name:'EDMIIT',replyTo:ADMIN});return {ok:true,challenge:r.id};}
+function otpVerify_(d){const e=email_(d.email),p=one_(d.purpose,['student','admin','enquiry']);if(!/^\d{6}$/.test(String(d.code))||p==='admin'&&e!==ADMIN||p==='student'&&e===ADMIN)throw Error('Invalid verification');const r=rows_('OTP').find(x=>x.id===d.challenge&&x.email===e&&x.purpose===p);if(!r||r.used||r.expires<Date.now()||r.attempts>=5)throw Error('Code expired. Request another code.');r.attempts++;const parts=r.digest.split('|');const valid=eq_(parts[1],mac_(parts[0]+':'+d.code));if(valid)r.used=true;write_('OTP',r);if(!valid)throw Error('Incorrect code');let uid=0;if(p!=='enquiry'){let u=rows_('Users').find(x=>x.email===e);if(!u)u=add_('Users',{email:e,name:p==='admin'?'EDMIIT Operations':'Student',role:p,created_at:now_()});if(u.role!==p)throw Error('Access denied');uid=u.id;}const t=Utilities.getUuid()+Utilities.getUuid()+Utilities.getUuid();write_('Sessions',{id:mac_('session:'+t),uid:uid,role:p,email:e,expires:Date.now()+(p==='enquiry'?900000:28800000)});audit_(e,'Email verified: '+p);return {ok:true,token:t};}
+function checklist_(uid){const a=own_('Checklist',uid);return CHECK.map(x=>Object.assign({key:x[0],label:x[1],deliverable:x[2],status:'Not started',note:''},a.find(r=>r.key===x[0])||{}));}
+function studentData_(uid){return {requests:own_('Applications',uid),checklist:checklist_(uid),fees:own_('Fees',uid),profile:get_('Profiles',uid,{qualification:'',subject:'',study_level:'',preferred_country:'',intake:''}),plan:get_('Plans',uid,{counsellor:'',next_step:'',deadline:''}),tasks:own_('Tasks',uid),loans:own_('Loans',uid)};}
+function intakeRecord_(uid){const r=get_('Intake',uid,{});delete r.id;delete r.uid;return r;}
+function intake_(uid){return {intake:intakeRecord_(uid),documents:own_('Documents',uid).map(x=>{delete x.file_id;return Object.assign(x,{name:x.kind+'.'+x.ext});}),drafts:Object.fromEntries(own_('Drafts',uid).map(x=>[x.kind,x.data])),messages:own_('Messages',uid).slice(-100)};}
+function rpc(path,method,data,token){const l=LockService.getScriptLock();try{l.waitLock(25000);if(!props_().getProperty('V14_SHEET_ID')||!props_().getProperty('V14_SECRET')||!props_().getProperty('V14_DRIVE_ID'))throw Error('Backend setup required');if(!['GET','POST'].includes(method)||typeof path!=='string'||path.length>200||!data||typeof data!=='object'||Array.isArray(data)||JSON.stringify(data).length>(path==='/api/intake/upload'?7100000:65000))throw Error('Invalid request');const result=route_(path,method,data,token);SpreadsheetApp.flush();return {ok:true,data:result};}catch(e){return {ok:false,error:String(e.message||e).slice(0,200)};}finally{if(l.hasLock()){try{SpreadsheetApp.flush();}finally{l.releaseLock();}}}}
+function route_(path,method,d,token){
+ const [p,q='']=path.split('?');const query={};q.split('&').filter(Boolean).forEach(s=>{let [k,v='']=s.split('=');query[decodeURIComponent(k)]=decodeURIComponent(v);});
+ const post=method==='POST', f=(k,m=150,req=true)=>txt_(d[k]??'',m,req), names=()=>DIRECTORY_.map(x=>x.name), countries=()=>DIRECTORY_.map(x=>x.country);
+ if(post&&p==='/api/otp/start')return otpStart_(d);if(post&&p==='/api/otp/verify')return otpVerify_(d);
+ const u=identity_(token),uid=u.id,student=u.role==='student',admin=u.role==='admin',enq=u.role==='enquiry';
+ if(post&&p==='/api/logout'){const row=rows_('Sessions').find(x=>x.id===(u.sid||u.id));if(row)write_('Sessions',Object.assign(row,{expires:0}));return {ok:true};}
+ if(post&&(p==='/api/leads'||p==='/api/loans')){if(!enq&&!student)throw Error('Email verification required');if(email_(d.email)!==u.email||d.consent!=='yes')throw Error('Use your verified email and provide consent');if(enq&&rows_('Enquiries').concat(rows_('Loans')).filter(x=>x.email===u.email&&Date.parse(x.created_at)>Date.now()-3600000).length>=5)throw Error('Enquiry limit reached');const country=f('country',180);if(p==='/api/leads'){one_(country,['Not decided',...names()]);add_('Enquiries',{name:f('name',100),email:u.email,country:country,level:f('level',40),status:'New',created_at:now_()});}else{one_(country,['Not decided',...countries()]);add_('Loans',{uid:student?uid:'',name:f('name',100),email:u.email,country:country,amount:one_(d.amount,['Not decided','Below 10 lakh','10–25 lakh','25–50 lakh','Above 50 lakh']),admission:one_(d.admission,['Exploring','Applied','Offer received']),status:'New',note:'',created_at:now_()});}audit_(u.email,'Enquiry submitted');try{if(MailApp.getRemainingDailyQuota()>10)MailApp.sendEmail({to:ADMIN,subject:'EDMIIT — new verified enquiry',body:'A new email-verified enquiry was saved in the private EDMIIT operations spreadsheet. Sign in to the admin portal to review it.',name:'EDMIIT'});}catch(_){/* Record already saved; email delivery is best effort. */}return {ok:true};}
+ if(!student&&!admin)throw Error('Access denied');
+ if(!post&&p==='/api/me')return {id:uid,name:u.name,email:u.email,role:u.role};
+ if(!post&&p==='/api/intake'&&student)return intake_(uid);
+ if(student&&!intakeRecord_(uid).onboarding_completed_at&&!(post&&p==='/api/intake/save'))throw Error('Complete student onboarding first');
+ if(!post){
+  if(student&&p==='/api/student')return studentData_(uid);
+  if(admin&&p==='/api/admin'){let users=rows_('Users').filter(x=>x.role==='student');return {loans:rows_('Loans').map(clean_).reverse(),leads:rows_('Enquiries').map(clean_).reverse(),students:users.map(s=>({id:s.id,name:s.name,email:s.email,...studentData_(s.id)})),requests:rows_('Applications').map(r=>({...clean_(r),name:users.find(s=>s.id===r.uid)?.name||''})).reverse()};}
+  if(admin&&p==='/api/intake/admin')return intake_(student_(Number(query.uid)));
+  if(p==='/api/intake/file'){const target=admin?student_(Number(query.uid)):uid,k=one_(query.kind,DOCS),r=own_('Documents',target).find(x=>x.kind===k);if(!r)throw Error('Document not found');const b=DriveApp.getFileById(r.file_id).getBlob().getBytes();return {content:Utilities.base64Encode(b),name:k+'.'+r.ext};}
+  throw Error('Access denied');
+ }
+ if(p==='/api/intake/save'&&student){const a={...intakeRecord_(uid)};for(const k of ['first_name','middle_name','last_name','passport_number','date_of_birth','email','mobile_number','nationality','destination','study_level','last_qualification','last_qualification_stream','specialization','target_programme','target_intake','university_id','passport_status'])a[k]=f(k,k==='email'||k==='target_programme'?150:100,!['middle_name','passport_number'].includes(k));if(email_(a.email)!==u.email||!/^\+?[\d ()-]{7,25}$/.test(a.mobile_number)||date_(a.date_of_birth)>now_().slice(0,10)||d.consent!=='yes')throw Error('Invalid identity or consent');one_(a.study_level,['Undergraduate','Postgraduate','Doctorate','Foundation','Other','Undecided']);one_(a.destination,['Not decided',...countries()]);one_(a.passport_status,['Available','Not yet available']);if(props_().getProperty('V14_UPLOADS_ENABLED')!=='YES'){if(a.passport_number)throw Error('Passport number collection is not enabled. Submit passport status only.');a.passport_number=a.passport_status==='Available'?(intakeRecord_(uid).passport_number||''):'';}else if(a.passport_status!=='Available')a.passport_number='';const uni=DIRECTORY_.find(x=>String(x.id)===a.university_id);if(a.university_id!=='undecided'&&(!uni||uni.country!==a.destination))throw Error('University must match destination');a.target_university=uni?.name||'Not decided';a.onboarding_completed_at=a.onboarding_completed_at||now_();a.consent_at=now_();up_('Intake',uid,a);up_('Profiles',uid,{qualification:a.last_qualification,subject:a.specialization,study_level:a.study_level,preferred_country:a.destination,intake:a.target_intake});change_('Users',uid,{name:[a.first_name,a.middle_name,a.last_name].filter(Boolean).join(' ')});return {ok:true};}
+ if(p==='/api/student/request'&&student){add_('Applications',{uid:uid,country:one_(d.country,names()),programme:f('programme',100),status:'Submitted'});return {ok:true};}
+ if(p==='/api/student/loan'&&student){if(d.consent!=='yes')throw Error('Consent required');add_('Loans',{uid:uid,name:u.name,email:u.email,country:one_(d.country,['Not decided',...countries()]),amount:one_(d.amount,['Not decided','Below 10 lakh','10–25 lakh','25–50 lakh','Above 50 lakh']),admission:one_(d.admission,['Exploring','Applied','Offer received']),status:'New',note:'',created_at:now_()});return {ok:true};}
+ if(p==='/api/student/checklist'&&student){one_(d.key,CHECK.map(x=>x[0]));const current=checklist_(uid).find(x=>x.key===d.key);one_(current.status,['Not started','Correction required','Ready for review']);up_('Checklist',uid,{key:d.key,status:'Ready for review',note:current.note},'key');return {ok:true};}
+ if(p==='/api/student/profile'&&student){up_('Profiles',uid,{qualification:f('qualification',100,false),subject:f('subject',100,false),study_level:one_(d.study_level,['','Undergraduate','Postgraduate','Other','Undecided']),preferred_country:one_(d.preferred_country,['','Not decided',...countries()]),intake:f('intake',50,false)});return {ok:true};}
+ if(p==='/api/student/task'&&student){const r=own_('Tasks',uid).find(x=>x.id===d.id);if(!r||!['Open','Correction required'].includes(r.status))throw Error('Task not available');change_('Tasks',d.id,{status:'Ready for review'},uid);return {ok:true};}
+ if(p==='/api/intake/upload'&&student){if(props_().getProperty('V14_UPLOADS_ENABLED')!=='YES')throw Error('Document uploads are disabled pending privacy and malware review.');const k=one_(d.kind,DOCS);if(d.consent!=='yes'||typeof d.content!=='string'||! /^[A-Za-z0-9+/]+={0,2}$/.test(d.content)||d.content.length%4)throw Error('Invalid file or consent');const b=Utilities.base64Decode(d.content);if(b.length<8||b.length>5242880)throw Error('Invalid size');const h=b.slice(0,8).map(x=>x&255);let ext=h.slice(0,5).join(',')==='37,80,68,70,45'?'pdf':h.slice(0,3).join(',')==='255,216,255'?'jpg':h.join(',')==='137,80,78,71,13,10,26,10'?'png':'';if(!ext)throw Error('Invalid file type');const prev=own_('Documents',uid).find(x=>x.kind===k);const file=DriveApp.getFolderById(props_().getProperty('V14_DRIVE_ID')).createFile(Utilities.newBlob(b,'application/octet-stream',Utilities.getUuid()+'.'+ext));up_('Documents',uid,{kind:k,file_id:file.getId(),ext:ext,size:b.length,uploaded_at:now_(),status:'Submitted',note:''},'kind');if(prev)DriveApp.getFileById(prev.file_id).setTrashed(true);return {ok:true};}
+ if(p==='/api/intake/delete'&&student){const k=one_(d.kind,DOCS),r=rows_('Documents').find(x=>x.uid===uid&&x.kind===k);if(r){DriveApp.getFileById(r.file_id).setTrashed(true);sheet_('Documents').deleteRow(r._row);}return {ok:true};}
+ if(p==='/api/intake/draft'&&student){const k=one_(d.kind,['lor','sop','moi','mos']),v={};if(!d.values||typeof d.values!=='object')throw Error('Invalid draft');for(const key of ['name','institution','programme','author','relationship','date','body','achievements','goals','language','sender_institution','department','sender_address','destination_country','designation','contact'])v[key]=txt_(d.values[key]??'', ['body','achievements','goals','relationship'].includes(key)?3500:200,false);date_(v.date);up_('Drafts',uid,{kind:k,data:v},'kind');return {ok:true};}
+ if(p==='/api/intake/message'){const target=student?uid:student_(d.uid);add_('Messages',{uid:target,sender:student?'student':'staff',body:f('body',1000),created_at:now_()});return {ok:true};}
+ if(!admin)throw Error('Access denied');
+ if(p==='/api/admin/status')change_('Enquiries',d.id,{status:one_(d.status,['New','Contacted','Counselling','Closed'])});
+ else if(p==='/api/admin/application')change_('Applications',d.id,{status:one_(d.status,['Submitted','Under review','Counselling','Closed'])});
+ else if(p==='/api/admin/loan')change_('Loans',d.id,{status:one_(d.status,['New','Contacted','Guidance provided','Closed']),note:f('note',400,false)});
+ else if(p==='/api/admin/checklist')up_('Checklist',student_(d.uid),{key:one_(d.key,CHECK.map(x=>x[0])),status:one_(d.status,['Not started','Ready for review','Correction required','Reviewed','Not applicable']),note:f('note',400,false)},'key');
+ else if(p==='/api/admin/plan')up_('Plans',student_(d.uid),{counsellor:f('counsellor',100,false),next_step:f('next_step',400,false),deadline:date_(f('deadline',10,false))});
+ else if(p==='/api/admin/task')add_('Tasks',{uid:student_(d.uid),title:f('title',100),detail:f('detail',400,false),deadline:date_(f('deadline',10,false)),status:'Open'});
+ else if(p==='/api/admin/task-status')change_('Tasks',d.id,{status:one_(d.status,['Open','Ready for review','Completed','Correction required'])},student_(d.uid));
+ else if(p==='/api/admin/fee'){const amount=f('amount',20);if(!/^\d{1,8}(\.\d{1,2})?$/.test(amount)||Number(amount)<=0||Number(amount)>10000000)throw Error('Invalid amount');add_('Fees',{uid:student_(d.uid),label:f('label',100),currency:one_(d.currency,['INR','USD','CAD','GBP','AUD','EUR','NZD','AED']),amount_minor:Math.round(Number(amount)*100),status:one_(d.status,['Due','Paid','Waived'])});}
+ else if(p==='/api/admin/fee-status')change_('Fees',d.id,{status:one_(d.status,['Due','Paid','Waived'])},student_(d.uid));
+ else if(p==='/api/intake/review'){const target=student_(d.uid),r=own_('Documents',target).find(x=>x.kind===one_(d.kind,DOCS));if(!r)throw Error('Document not found');change_('Documents',r.id,{status:one_(d.status,['Submitted','Reviewed','Correction required','Not applicable']),note:f('note',400,false)},target);}
+ else throw Error('Access denied');audit_(u.email,p);return {ok:true};
 }
-function doGet(){return edJson_({ok:true,service:'EDMIIT V13 persistence',protocol:1});}
-function edJson_(v){return ContentService.createTextOutput(JSON.stringify(v)).setMimeType(ContentService.MimeType.JSON);}
-function edHex_(b){return b.map(x=>('0'+((x+256)%256).toString(16)).slice(-2)).join('');}
-function edEqual_(a,b){if(typeof a!=='string'||typeof b!=='string'||a.length!==b.length)return false;let d=0;for(let i=0;i<a.length;i++)d|=a.charCodeAt(i)^b.charCodeAt(i);return d===0;}
-function edError_(code){throw new Error(code);}
-function doPost(e){
-  let lock=null;
-  try{
-    const raw=e&&e.postData&&e.postData.contents;
-    if(typeof raw!=='string'||raw.length>ED_LIMIT+1000000)edError_('BAD_REQUEST');
-    const w=JSON.parse(raw),p=PropertiesService.getScriptProperties(),secret=p.getProperty('EDMIIT_BRIDGE_SECRET');
-    if(!secret||!Number.isSafeInteger(w.ts)||Math.abs(Date.now()-w.ts)>120000||!/^[a-f0-9]{32}$/.test(w.nonce||'')||typeof w.payload!=='string'||typeof w.sig!=='string')edError_('UNAUTHORIZED');
-    const expected=edHex_(Utilities.computeHmacSha256Signature(w.ts+'.'+w.nonce+'.'+w.payload,secret,Utilities.Charset.UTF_8));
-    if(!edEqual_(expected,w.sig))edError_('UNAUTHORIZED');
-    const q=JSON.parse(w.payload);if(!/^[a-f0-9]{32}$/.test(q.owner||''))edError_('BAD_REQUEST');
-    lock=LockService.getScriptLock();if(!lock.tryLock(20000))edError_('BUSY');
-    const cache=CacheService.getScriptCache();if(cache.get('n:'+w.nonce))edError_('REPLAY');cache.put('n:'+w.nonce,'1',240);
-    const sid=p.getProperty('EDMIIT_SHEET_ID'), fid=p.getProperty('EDMIIT_FOLDER_ID');if(!sid||!fid)edError_('NOT_CONFIGURED');
-    const state=JSON.parse(p.getProperty('EDMIIT_STATE')||'null');if(!state)edError_('NOT_CONFIGURED');
-    const lease=JSON.parse(p.getProperty('EDMIIT_LEASE')||'null'),now=Date.now();
-    if(q.action==='acquire'){
-      if(lease&&lease.expires>now&&lease.owner!==q.owner)edError_('LEASE_HELD');
-    }else if(!lease||lease.owner!==q.owner||lease.expires<=now)edError_('LEASE_LOST');
-    if(q.action==='release'){p.deleteProperty('EDMIIT_LEASE');return edJson_({ok:true});}
-    const ss=SpreadsheetApp.openById(sid),root=DriveApp.getFolderById(fid);
-    let out={ok:true,revision:state.revision};
-    if(q.action==='acquire'){out.rows=edRead_(ss,state);}
-    else if(q.action==='renew'){}
-    else if(q.action==='commit'){
-      if(q.revision!==state.revision)edError_('REVISION_CONFLICT');
-      const next=edWrite_(ss,root,state,q.rows);
-      p.setProperty('EDMIIT_STATE',JSON.stringify(next));
-      // Commit pointer first. Cleanup older generations is best effort.
-      if(state.previous)try{edCleanup_(ss,state.previous);}catch(ignore){}
-      out.revision=next.revision;
-    }else edError_('BAD_ACTION');
-    // Calculate after I/O, not before it.
-    out.expires=Date.now()+ED_LEASE;p.setProperty('EDMIIT_LEASE',JSON.stringify({owner:q.owner,expires:out.expires}));
-    return edJson_(out);
-  }catch(err){const code=String(err.message||'');return edJson_({ok:false,error:/^(BAD_REQUEST|UNAUTHORIZED|REPLAY|BUSY|NOT_CONFIGURED|LEASE_HELD|LEASE_LOST|REVISION_CONFLICT|BAD_ACTION|STATE_TOO_LARGE|INVALID_STATE)$/.test(code)?code:'STORAGE_FAILURE'});}
-  finally{if(lock)try{lock.releaseLock();}catch(ignore){}}
-}
-function edRead_(ss,state){
-  if(!state.revision)return [];
-  const sh=ss.getSheetByName(state.sheet);if(!sh)edError_('INVALID_STATE');
-  const n=sh.getLastRow()-1;if(n<1||n>ED_MAX_ROWS)edError_('INVALID_STATE');
-  const rows=sh.getRange(2,1,n,4).getValues();let size=0;
-  return rows.map(([table,key,encrypted,driveId])=>{const value=driveId?DriveApp.getFileById(String(driveId)).getBlob().getDataAsString('UTF-8'):String(encrypted);size+=value.length;if(size>ED_LIMIT)edError_('STATE_TOO_LARGE');return {table:String(table),key:String(key),value};});
-}
-function edWrite_(ss,root,state,rows){
-  if(!Array.isArray(rows)||rows.length<1||rows.length>ED_MAX_ROWS)edError_('STATE_TOO_LARGE');
-  let total=0;const seen=new Set();
-  rows.forEach(r=>{if(!r||!ED_TABLES.includes(r.table)||typeof r.key!=='string'||!/^[a-f0-9]{64}$/.test(r.key)||typeof r.value!=='string'||!/^[A-Za-z0-9+/]+={0,2}$/.test(r.value)||r.value.length%4||seen.has(r.table+':'+r.key))edError_('INVALID_STATE');seen.add(r.table+':'+r.key);total+=r.value.length;});
-  if(total>ED_LIMIT)edError_('STATE_TOO_LARGE');
-  const revision=state.revision+1,suffix=Utilities.getUuid().replace(/-/g,'').slice(0,10),name='r'+revision+'_'+suffix;
-  let sh=null,folder=null;
-  try{
-    sh=ss.insertSheet(name);folder=root.createFolder(name);const values=[['table','record_key','encrypted_value','private_drive_file_id']];
-    rows.forEach(r=>{let value=r.value,id='';if(r.table==='intake_documents'||value.length>40000){id=folder.createFile(r.key+'.enc',value,MimeType.PLAIN_TEXT).getId();value='';}values.push([r.table,r.key,value,id]);});
-    if(sh.getMaxRows()<values.length)sh.insertRowsAfter(sh.getMaxRows(),values.length-sh.getMaxRows());
-    // Prefix text columns with plain-text number format; ciphertext cannot be evaluated as formula.
-    const range=sh.getRange(1,1,values.length,4);range.setNumberFormat('@');range.setValues(values);sh.setFrozenRows(1);SpreadsheetApp.flush();
-    return {revision,sheet:name,folder:folder.getId(),previous:state.revision?{sheet:state.sheet,folder:state.folder,revision:state.revision}:null};
-  }catch(e){if(sh)try{ss.deleteSheet(sh);}catch(ignore){}if(folder)try{folder.setTrashed(true);}catch(ignore){}throw e;}
-}
-function edCleanup_(ss,old){const sh=ss.getSheetByName(old.sheet);if(sh)ss.deleteSheet(sh);if(old.folder)DriveApp.getFolderById(old.folder).setTrashed(true);}
+// Run setupEdmiit from the Apps Script editor while signed in as the designated admin.
+// Anonymous web callers cannot initialize or change the backend.
+function setupEdmiit(){if(String(Session.getActiveUser().getEmail()).toLowerCase()!==ADMIN)throw Error('Run setup from the EDMIIT admin Google account in the script editor');return setupEdmiit_();}
