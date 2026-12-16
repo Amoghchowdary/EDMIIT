@@ -1,9 +1,10 @@
+import {loadGasSource} from './load-gas-source.mjs';
 import vm from 'node:vm';import fs from 'node:fs';import crypto from 'node:crypto';import assert from 'node:assert/strict';
-const props=new Map(),tables=new Map(),files=new Map(),sent=[];let locks=0,readCalls=0,lockCalls=0;const cache=new Map();
-class Sheet{constructor(){this.rows=[]}getLastRow(){return this.rows.length}setFrozenRows(){}getRange(r,c,n,m){return {getValues:()=>{readCalls++;return Array.from({length:n},(_,i)=>Array.from({length:m},(_,j)=>this.rows[r-1+i]?.[c-1+j]??''));},setValues:values=>{for(let i=0;i<n;i++){this.rows[r-1+i]??=[];for(let j=0;j<m;j++)this.rows[r-1+i][c-1+j]=values[i][j]}}}}appendRow(r){this.rows.push(r)}deleteRow(r){this.rows.splice(r-1,1)}}
-const ss={getId:()=> 'mock-sheet',getUrl:()=> 'https://example.test/sheet',getSheetByName:n=>tables.get(n),insertSheet:n=>{let s=new Sheet;tables.set(n,s);return s}};
-const mock={console,CacheService:{getScriptCache:()=>({get:k=>cache.get(k)||null,put:(k,v)=>cache.set(k,String(v))})},ContentService:{MimeType:{JSON:"JSON"},createTextOutput:s=>({getContent:()=>s,setMimeType(){return this}})},PropertiesService:{getScriptProperties:()=>({getProperty:k=>props.get(k)||null,setProperty:(k,v)=>props.set(k,String(v))})},LockService:{getScriptLock:()=>({waitLock:()=>{locks++;lockCalls++},hasLock:()=>locks>0,releaseLock:()=>{locks--}})},SpreadsheetApp:{openById:()=>ss,create:()=>ss,flush:()=>{}},Utilities:{getUuid:()=>crypto.randomUUID(),computeHmacSha256Signature:(s,k)=>[...crypto.createHmac('sha256',k).update(s).digest()],base64EncodeWebSafe:b=>Buffer.from(b).toString('base64url'),base64Decode:b=>[...Buffer.from(b,'base64')],base64Encode:b=>Buffer.from(b).toString('base64'),newBlob:(b,m,n)=>({getBytes:()=>b,m,n})},DriveApp:{createFolder:()=>({getId:()=> 'folder'}),getFolderById:()=>({createFile:b=>{let id=crypto.randomUUID();files.set(id,b);return {getId:()=>id}}}),getFileById:id=>({getBlob:()=>files.get(id),setTrashed:()=>files.delete(id)})},MailApp:{getRemainingDailyQuota:()=>100,sendEmail:m=>sent.push(m)}};
-const ctx=vm.createContext(mock);vm.runInContext(fs.readFileSync('apps-script/Directory.gs','utf8')+'\n'+fs.readFileSync('apps-script/Code.gs','utf8'),ctx);ctx.setupEdmiit_();ctx.setupEdmiit_();assert.equal(tables.size,16);
+const props=new Map(),tables=new Map(),files=new Map(),sent=[];let locks=0,readCalls=0,lockCalls=0,mailQuota=100,mailFailure=false,lockFailure=false,cellsRead=0,textFinders=0,lockServiceCalls=0,adminEditor=true;const cache=new Map();
+class Sheet{constructor(){this.rows=[]}getLastRow(){return this.rows.length}setFrozenRows(){}getRange(r,c,n,m){return {getValues:()=>{readCalls++;cellsRead+=n*m;return Array.from({length:n},(_,i)=>Array.from({length:m},(_,j)=>this.rows[r-1+i]?.[c-1+j]??''));},createTextFinder:value=>{textFinders++;return {matchEntireCell(){return this},matchCase(){return this},useRegularExpression(){return this},findAll:()=>Array.from({length:n},(_,i)=>r+i).filter(row=>String(this.rows[row-1]?.[c-1]??'')===value).map(row=>({getRow:()=>row}))}},setValues:values=>{for(let i=0;i<n;i++){this.rows[r-1+i]??=[];for(let j=0;j<m;j++)this.rows[r-1+i][c-1+j]=values[i][j]}}}}appendRow(r){this.rows.push(r)}deleteRow(r){this.rows.splice(r-1,1)}}
+const ss={getId:()=> 'mock-sheet',getUrl:()=> 'https://example.test/sheet',getSheetByName:n=>tables.get(n),getSheets:()=>[...tables.values()],insertSheet:n=>{let s=new Sheet;s.getName=()=>n;tables.set(n,s);return s}};
+const mock={console,CacheService:{getScriptCache:()=>({get:k=>cache.get(k)||null,getAll:keys=>Object.fromEntries(keys.map(k=>[k,cache.get(k)||null])),put:(k,v)=>cache.set(k,String(v))})},ContentService:{MimeType:{JSON:"JSON"},createTextOutput:s=>({getContent:()=>s,setMimeType(){return this}})},PropertiesService:{getScriptProperties:()=>({getProperties:()=>Object.fromEntries(props),getProperty:k=>props.get(k)||null,setProperty:(k,v)=>props.set(k,String(v))})},Session:{getActiveUser:()=>({getEmail:()=>adminEditor?'edmiit.ind@gmail.com':'student@example.test'})},LockService:{getScriptLock:()=>{lockServiceCalls++;return {tryLock:()=>{lockCalls++;if(lockFailure)return false;locks++;return true},waitLock:()=>{locks++;lockCalls++},hasLock:()=>locks>0,releaseLock:()=>{locks--}}}},SpreadsheetApp:{openById:()=>ss,create:()=>ss,flush:()=>{}},Utilities:{getUuid:()=>crypto.randomUUID(),computeHmacSha256Signature:(s,k)=>[...crypto.createHmac('sha256',k).update(s).digest()],base64EncodeWebSafe:b=>Buffer.from(b).toString('base64url'),base64Decode:b=>[...Buffer.from(b,'base64')],base64Encode:b=>Buffer.from(b).toString('base64'),newBlob:(b,m,n)=>({getBytes:()=>b,m,n})},DriveApp:{createFolder:()=>({getId:()=> 'folder'}),getFolderById:()=>({createFile:b=>{let id=crypto.randomUUID();files.set(id,b);return {getId:()=>id}}}),getFileById:id=>({getBlob:()=>files.get(id),setTrashed:()=>files.delete(id)})},MailApp:{getRemainingDailyQuota:()=>mailQuota,sendEmail:m=>{assert.equal(locks,0,'Mail dispatch must never hold the shared lock');if(mailFailure)throw Error('Simulated MailApp failure');sent.push(m)}}};
+const ctx=vm.createContext(mock);vm.runInContext(loadGasSource(),ctx);ctx.setupEdmiit_();ctx.setupEdmiit_();assert.equal(tables.size,16);
 const call=(p,m='GET',d={},t='')=>JSON.parse(ctx.doPost({postData:{contents:JSON.stringify({protocol:16,path:p,method:m,data:d,token:t})}}).getContent());assert.equal(JSON.parse(ctx.doGet({}).getContent()).protocol,16);assert.equal(JSON.parse(ctx.doPost({postData:{contents:'bad'}}).getContent()).ok,false);assert.equal(call('/api/health').data.ok,true);assert.equal(call('/api/health').data.accountModes,18);const missing=tables.get('Tasks');tables.delete('Tasks');assert.equal(JSON.parse(ctx.doGet({}).getContent()).ok,false);tables.set('Tasks',missing);const ok=(r)=>{assert.equal(r.ok,true,JSON.stringify(r));return r.data};const no=(r)=>assert.equal(r.ok,false,JSON.stringify(r));
 const begin=(e,p)=>ok(call('/api/otp/start','POST',{email:e,purpose:p}));const verify=(e,p,c,code)=>call('/api/otp/verify','POST',{email:e,purpose:p,challenge:c,code});function auth(e,p){const c=begin(e,p),code=sent.at(-1).body.match(/\b\d{6}\b/)[0];const token=ok(verify(e,p,c.challenge,code)).token;no(verify(e,p,c.challenge,code));return token;}
 no(call('/api/admin'));no(call('/api/otp/start','POST',{email:'evil@example.test',purpose:'admin'}));no(call('/api/otp/start','POST',{email:'edmiit.ind@gmail.com',purpose:'student'}));
@@ -37,19 +38,115 @@ console.log('PASS: simulated Sheets setup, OTP mail/replay/attempt controls, adm
 
 // V20: account hints, mail template, full course catalogue and validation.
 assert.equal(call('/api/health').data.studentWorkspace,20);
-const hintExisting=ok(call('/api/account/check','POST',{email:newEmail,purpose:'student-register'}));assert.equal(hintExisting.available,false);assert(hintExisting.message.includes('already registered'));assert.deepEqual(Object.keys(hintExisting).sort(),['available','message']);assert.equal(ok(call('/api/account/check','POST',{email:'fresh@example.test',purpose:'student-register'})).available,true);assert.equal(ok(call('/api/account/check','POST',{email:newEmail,purpose:'student-login'})).available,true);assert.equal(ok(call('/api/account/check','POST',{email:'fresh@example.test',purpose:'student-login'})).available,false);const countMail=sent.length;no(call('/api/otp/start','POST',{email:newEmail,purpose:'student-register'}));assert.equal(sent.length,countMail);assert(sent.filter(m=>m.subject==='EDMIIT verification code').every(m=>m.htmlBody.includes('cid:edmiitLogo')&&m.htmlBody.includes(m.body.match(/\b\d{6}\b/)[0])&&m.inlineImages.edmiitLogo&&m.body.includes('5 minutes')));
+const hintExisting=ok(call('/api/account/check','POST',{email:newEmail,purpose:'student-register'}));assert.equal(hintExisting.available,false);assert(hintExisting.message.includes('already registered'));assert.deepEqual(Object.keys(hintExisting).sort(),['available','message']);assert.equal(ok(call('/api/account/check','POST',{email:'fresh@example.test',purpose:'student-register'})).available,true);assert.equal(ok(call('/api/account/check','POST',{email:newEmail,purpose:'student-login'})).available,true);assert.equal(ok(call('/api/account/check','POST',{email:'fresh@example.test',purpose:'student-login'})).available,false);const countMail=sent.length;no(call('/api/otp/start','POST',{email:newEmail,purpose:'student-register'}));assert.equal(sent.length,countMail);assert(sent.filter(m=>m.subject==='EDMIIT verification code').every(m=>m.htmlBody===undefined&&m.inlineImages===undefined&&/\b\d{6}\b/.test(m.body)&&m.body.includes('5 minutes')));
 const clientCatalog=vm.runInNewContext(fs.readFileSync('static/education-catalog.js','utf8')+'\nJSON.stringify(EDUCATION_CATALOG)');assert.equal(clientCatalog,vm.runInContext('JSON.stringify(EDUCATION_CATALOG)',ctx));const catalog=JSON.parse(clientCatalog);assert.equal(Object.keys(catalog).length,4);
 const ed20={...details,email:'second@example.test',education_catalog:20};for(const [level,courses] of Object.entries(catalog)){const course=Object.keys(courses)[0],specialization=courses[course][0];ok(call('/api/intake/save','POST',{...ed20,last_qualification:level,last_qualification_stream:course,specialization},s2));const d=ok(call('/api/intake','GET',{},s2)).intake;assert.equal(d.last_qualification,level);assert.equal(d.last_qualification_stream,course);assert.equal(d.specialization,specialization);}
 no(call('/api/intake/save','POST',{...ed20,last_qualification:'Diploma',last_qualification_stream:'MBBS (Medicine)',specialization:'Medicine and Surgery'},s2));ok(call('/api/intake/save','POST',{...ed20,last_qualification:'Diploma',last_qualification_stream:'Unique course',specialization:'Unique branch',education_custom_course:true,education_custom_specialization:true},s2));assert.equal(ok(call('/api/intake','GET',{},s2)).intake.last_qualification_stream,'Unique course');
-console.log('PASS: V20 dependent academic catalogue parity, all four levels, custom entry, account hints, early OTP denial, branded mail, checkbox persistence and admin download');
+console.log('PASS: V20 dependent academic catalogue parity, all four levels, custom entry, account hints, early OTP denial, lightweight OTP mail, checkbox persistence and admin download');
 
 let limited=false;for(let i=0;i<15;i++){const x=call('/api/account/check','POST',{email:'limit-test@example.test',purpose:'student-register'});if(!x.ok){assert(x.error.includes('Too many account checks'));limited=true;break;}}assert(limited);console.log('PASS: account check throttling fixture');
 
 // V21: authenticated bootstrap and scoped reads must not lock or reread Sheets tables.
-assert.equal(call('/api/health').data.performanceRelease,21);assert.equal(call('/api/health').data.universityCount,132);no(call('/api/workspace/bootstrap'));
+assert.equal(call('/api/health').data.performanceRelease,24);assert.equal(call('/api/health').data.universityCount,132);no(call('/api/workspace/bootstrap'));
 let boot=ok(call('/api/workspace/bootstrap','GET',{},created));assert.equal(boot.workspace,null);assert.equal(boot.user.email,newEmail);
 readCalls=0;lockCalls=0;boot=ok(call('/api/workspace/bootstrap','GET',{},s2));assert(boot.intake.onboarding_completed_at);assert(boot.workspace);assert.equal(boot.user.email,'second@example.test');assert.equal(lockCalls,0);const bootstrapReads=readCalls;assert(bootstrapReads<=10);
 readCalls=0;const overview=ok(call('/api/admin?scope=overview','GET',{},a));assert(overview.students.length>=3);assert(overview.leads.length>0);assert.equal(overview.requests.length,0);assert.equal(lockCalls,0);const adminReads=readCalls;assert(adminReads<=3);
 readCalls=0;const all=ok(call('/api/admin','GET',{},a));assert(all.students.length>=3);assert(readCalls<=10);assert.equal(lockCalls,0);no(call('/api/admin?scope=overview','GET',{},s2));
 let usa=ok(call('/api/intake/save','POST',{...ed20,destination:'United States',university_id:'113',last_qualification:'Diploma',last_qualification_stream:'Unique course',specialization:'Unique branch',education_custom_course:true,education_custom_specialization:true},s2));assert(usa.ok);assert.equal(ok(call('/api/workspace/bootstrap','GET',{},s2)).intake.target_university,'Florida Atlantic University');
 console.log(`PASS: bootstrap ${bootstrapReads} table reads, admin overview ${adminReads} table reads, no read locks, 132 institutions; US onboarding validated`);
+
+// V22: direct OTP path, request idempotency, delivery uncertainty, lock isolation and verification recovery.
+assert.equal(call('/api/health').data.authRelease,24);
+let request_id=crypto.randomUUID(),email='retry-v22@example.test',purpose='student-register',sendCount=sent.length;
+readCalls=0;lockCalls=0;
+let reserved=ok(call('/api/otp/start','POST',{email,purpose,request_id}));
+assert.equal(reserved.challenge,request_id);assert.equal(reserved.delivery,'sent');assert.equal(sent.length,sendCount+1);assert.equal(locks,0);assert.equal(lockCalls,1);assert(readCalls<=2);assert(!('mail' in reserved)&&!('code' in reserved));
+const otpCode=sent.at(-1).body.match(/\b\d{6}\b/)[0];
+let duplicate=ok(call('/api/otp/start','POST',{email,purpose,request_id}));assert.equal(duplicate.challenge,request_id);assert.equal(duplicate.delivery,'existing');assert.equal(duplicate.previousDelivery,'sent');assert.equal(sent.length,sendCount+1);
+assert.equal(call('/api/otp/start','POST',{email:'cross@example.test',purpose,request_id}).code,'INVALID_REQUEST');
+const resumed=ok(call('/api/otp/start','POST',{email,purpose,request_id:crypto.randomUUID()}));assert.equal(resumed.challenge,request_id);assert.equal(resumed.delivery,'existing');assert.equal(sent.length,sendCount+1);assert.equal(ok(call('/api/otp/start','POST',{email,purpose,request_id:crypto.randomUUID(),resend:true})).challenge,request_id);
+const verify_request_id=crypto.randomUUID(),verifyData={email,purpose,challenge:request_id,code:otpCode,verify_request_id};
+let vr=ok(call('/api/otp/verify','POST',verifyData)),sessionRows=tables.get('Sessions').getLastRow();
+assert.equal(ok(call('/api/otp/verify','POST',verifyData)).token,vr.token);assert.equal(tables.get('Sessions').getLastRow(),sessionRows);
+no(call('/api/otp/verify','POST',{...verifyData,verify_request_id:crypto.randomUUID()}));no(call('/api/otp/verify','POST',{...verifyData,email:'cross@example.test'}));
+no(call('/api/otp/verify','POST',{...verifyData,code:otpCode==='000000'?'111111':'000000'}));
+assert.equal(ok(call('/api/me','GET',{},vr.token)).email,email);
+ok(call('/api/logout','POST',{},vr.token));no(call('/api/otp/verify','POST',verifyData));
+mailFailure=true;request_id=crypto.randomUUID();const uncertain=ok(call('/api/otp/start','POST',{email:'mail-failed@example.test',purpose,request_id}));assert.equal(uncertain.challenge,request_id);assert.equal(uncertain.delivery,'unconfirmed');assert.equal(locks,0);mailFailure=false;
+mailQuota=0;const unavailable=ok(call('/api/otp/start','POST',{email:'mail-quota@example.test',purpose,request_id:crypto.randomUUID()}));assert.equal(unavailable.delivery,'unavailable');mailQuota=100;
+lockFailure=true;assert.equal(call('/api/otp/start','POST',{email:'lock@example.test',purpose,request_id:crypto.randomUUID()}).code,'BUSY');assert.equal(locks,0);lockFailure=false;
+let badCodeEmail='wrong-v22@example.test';const challenge=ok(call('/api/otp/start','POST',{email:badCodeEmail,purpose,request_id:crypto.randomUUID()})).challenge;
+const validCode=sent.at(-1).body.match(/\b\d{6}\b/)[0],invalidCode=validCode==='000000'?'999999':'000000';
+assert.equal(call('/api/otp/verify','POST',{email:badCodeEmail,purpose,challenge,code:invalidCode,verify_request_id:crypto.randomUUID()}).code,'INCORRECT_CODE');
+assert.equal(call('/api/otp/start','POST',{email:'notfound-v22@example.test',purpose:'student-login',request_id:crypto.randomUUID()}).code,'NO_ACCOUNT');
+lockCalls=0;ok(call('/api/account/check','POST',{email:'lookup-v22@example.test',purpose:'student-register'}));assert.equal(lockCalls,0);
+console.log('PASS: V22 challenge reservation, mail outside lock, two table reads, duplicate/unknown delivery recovery, retry-safe verification, quota and busy states, invalid-code and lookup isolation');
+
+
+// V24: exact method/role registry, independently runnable private checks and cheap liveness.
+const registry=vm.runInContext('routeRegistry_()',ctx);
+assert.equal(Object.keys(registry).length,33);
+assert.equal(call('/api/health').data.moduleRelease,24);
+const beforePingRead=readCalls,beforeLockService=lockServiceCalls,beforePingMail=sent.length;
+const ping=JSON.parse(ctx.doGet({parameter:{ping:'1'}}).getContent());
+assert.equal(ping.mode,'ping');assert.equal(ping.ok,true);assert.equal(ping.moduleRelease,24);
+assert.equal(call('/api/ping').data.mode,'ping');
+assert.equal(readCalls,beforePingRead);assert.equal(lockServiceCalls,beforeLockService);assert.equal(sent.length,beforePingMail);
+assert.equal(call('/api/health').data.mode,'deep');
+const beforeChecks=sent.length;
+for (const name of ['checkRouting','checkDatabase','checkOTP','checkSessions','checkEmail','checkDocuments','checkChecklist','checkBackendHealth']) {
+ assert.equal(ctx[name]().ok,true,name+' must pass');
+}
+assert.equal(sent.length,beforeChecks);
+adminEditor=false;assert.throws(()=>ctx.checkEmail(),/administrator/);assert.throws(()=>ctx.checkDatabase(),/administrator/);assert.throws(()=>ctx.setupEdmiit(),/admin/);adminEditor=true;
+no(call('/api/admin/status','POST',{id:1,status:'Closed'},s2));
+no(call('/api/student/checklist','GET',{},s2));
+no(call('/api/otp/start?x=1','POST',{email:'test@example.test',purpose:'student-register'}));
+no(call('/api/unknown','POST',{},a));
+console.log('PASS: 33 exact routes, role/method isolation, 8 read-only editor checks, admin-only execution, zero-Sheets ping');
+
+const userTable=tables.get('Users'),sessionTable=tables.get('Sessions'),otpTable=tables.get('OTP');
+const encode=(keys,values)=>keys.map(k=>JSON.stringify(values[k]??''));
+const schema=vm.runInContext('SCHEMA',ctx);
+for(let i=0;i<600;i++){
+  userTable.appendRow(encode(schema.Users,{id:100000+i,email:'fixture'+i+'@example.test',role:'student',name:'Synthetic'}));
+  sessionTable.appendRow(encode(schema.Sessions,{id:'synthetic-session-'+i,uid:100000+i,role:'student',email:'fixture'+i+'@example.test',expires:0}));
+  otpTable.appendRow(encode(schema.OTP,{id:'expired-'+i,email:'fixture'+i+'@example.test',purpose:'student-register',created_at:0,expires:0,attempts:0,used:true,digest:'expired'}));
+}
+cellsRead=0;textFinders=0;lockServiceCalls=0;
+assert.equal(ok(call('/api/me','GET',{},s2)).email,'second@example.test');
+assert.equal(textFinders,2);assert.equal(cellsRead,schema.Users.length+schema.Sessions.length);
+assert.equal(lockServiceCalls,0);
+const fullCells=(userTable.getLastRow()-1)*schema.Users.length+(sessionTable.getLastRow()-1)*schema.Sessions.length;
+console.log('PASS: large-table session+user lookup transferred '+cellsRead+' row cells instead of '+fullCells+'; two exact searches, no locks or persistent auth cache');
+let largeChallenge=ok(call('/api/otp/start','POST',{email:'large-v24@example.test',purpose:'student-register',request_id:crypto.randomUUID()}));
+let largeCode=sent.at(-1).body.match(/\b\d{6}\b/)[0];textFinders=0;
+const largeSession=ok(call('/api/otp/verify','POST',{email:'large-v24@example.test',purpose:'student-register',challenge:largeChallenge.challenge,code:largeCode,verify_request_id:crypto.randomUUID()}));
+assert(textFinders>=2);assert.equal(ok(call('/api/me','GET',{},largeSession.token)).email,'large-v24@example.test');
+no(call('/api/otp/verify','POST',{email:'cross@example.test',purpose:'student-register',challenge:largeChallenge.challenge,code:largeCode,verify_request_id:crypto.randomUUID()}));
+console.log('PASS: large OTP and Users table authentication and cross-inbox denial');
+
+// V24: recover a delivered OTP even if the start response and original request ID were lost.
+const recoveryEmail='lost-response-v24@example.test', recoveryPurpose='student-register';
+const original=ok(call('/api/otp/start','POST',{email:recoveryEmail,purpose:recoveryPurpose,request_id:crypto.randomUUID()}));
+const delivered=sent.at(-1);assert.equal(delivered.to,recoveryEmail);assert.equal(delivered.inlineImages,undefined);assert.equal(delivered.htmlBody,undefined);
+const recoveryCode=delivered.body.match(/\b\d{6}\b/)[0], fallback={email:recoveryEmail,purpose:recoveryPurpose,challenge:crypto.randomUUID(),verify_request_id:crypto.randomUUID(),recover_from_inbox:true,code:recoveryCode};
+no(call('/api/otp/verify','POST',{...fallback,recover_from_inbox:false}));
+no(call('/api/otp/verify','POST',{...fallback,email:'wrong-inbox-v24@example.test'}));
+no(call('/api/otp/verify','POST',{...fallback,purpose:'student-login'}));
+no(call('/api/otp/verify','POST',{...fallback,challenge:largeChallenge.challenge}));
+const recovered=ok(call('/api/otp/verify','POST',fallback));assert.equal(ok(call('/api/otp/verify','POST',fallback)).token,recovered.token);no(call('/api/otp/verify','POST',{...fallback,verify_request_id:crypto.randomUUID()}));
+const retryInbox='resend-v24@example.test';mailFailure=true;const failedStart=ok(call('/api/otp/start','POST',{email:retryInbox,purpose:recoveryPurpose,request_id:crypto.randomUUID()}));assert.equal(failedStart.deliveryCode,'MAIL_UNCONFIRMED');mailFailure=false;
+const oldSent=sent.length;assert.equal(ok(call('/api/otp/start','POST',{email:retryInbox,purpose:recoveryPurpose,request_id:crypto.randomUUID()})).challenge,failedStart.challenge);assert.equal(sent.length,oldSent);
+ageOtp(retryInbox);const resendResult=ok(call('/api/otp/start','POST',{email:retryInbox,purpose:recoveryPurpose,request_id:crypto.randomUUID(),resend:true}));assert.notEqual(resendResult.challenge,failedStart.challenge);assert.equal(resendResult.delivery,'sent');assert.equal(sent.length,oldSent+1);
+const newCode=sent.at(-1).body.match(/\b\d{6}\b/)[0];no(call('/api/otp/verify','POST',{email:retryInbox,purpose:recoveryPurpose,challenge:failedStart.challenge,code:newCode,verify_request_id:crypto.randomUUID(),recover_from_inbox:true}));
+const badRecovery={email:retryInbox,purpose:recoveryPurpose,challenge:crypto.randomUUID(),code:newCode==='111111'?'222222':'111111',recover_from_inbox:true};
+for(let i=0;i<5;i++)no(call('/api/otp/verify','POST',{...badRecovery,challenge:crypto.randomUUID(),verify_request_id:crypto.randomUUID()}));
+no(call('/api/otp/verify','POST',{...badRecovery,code:newCode,verify_request_id:crypto.randomUUID()}));
+const countMailV24=sent.length;assert.equal(ctx.sendAdminMailTest().ok,true);assert.equal(sent.length,countMailV24+1);assert.equal(sent.at(-1).to,'edmiit.ind@gmail.com');adminEditor=false;assert.throws(()=>ctx.sendAdminMailTest(),/administrator/);adminEditor=true;
+console.log('PASS: V24 missing-reference OTP recovery, bounded attempts, inbox/purpose isolation, duplicate suppression, manual resend following mail failure, small OTP mail, editor-only mail test');
+
+// The readiness check includes application cap, without exposing addresses or sending mail.
+for(let i=0;i<60;i++)otpTable.appendRow(encode(schema.OTP,{id:'limit-probe-'+i,created_at:Date.now(),used:true,expires:0,attempts:0,digest:'test'}));
+const capped=ctx.checkOTP();assert.equal(capped.ok,false);assert(capped.reservedLast24h>=60);assert.equal(capped.applicationDailyLimit,60);assert.equal(capped.sendsEmail,false);
+console.log('PASS: editor OTP check detects exhausted application daily reservation cap');

@@ -1,4 +1,4 @@
-name: EDMIIT V21 Responsive Workspace Pages
+name: EDMIIT V24 OTP Recovery Pages
 on:
   push:
     branches: [main]
@@ -22,6 +22,7 @@ jobs:
       - run: npm run check
       - run: npm test
       - run: npm run test:apps
+      - run: npm run test:auth
       - run: npm run test:pages
       - name: Configure Pages
         if: github.event_name != 'pull_request'
@@ -37,6 +38,9 @@ jobs:
         run: |
           npm install --no-save --package-lock=false --ignore-scripts playwright@1.66.0
           npx --no-install playwright install --with-deps chromium
+      - name: Test login recovery in Chromium
+        if: github.event_name != 'pull_request'
+        run: npm run test:auth:browser
       - name: Test university asset decoding in browser
         if: github.event_name != 'pull_request'
         run: npm run test:media:browser

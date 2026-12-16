@@ -813,9 +813,7 @@
     "photoSource": "https://www.unb.ca/admissions/meet-unb/",
     "logoStatus": "not retrieved",
     "photoStatus": "cached source candidate; identity and reuse review pending",
-    "errors": [
-      "https://www.unb.ca/: fetch failed"
-    ]
+    "errors": []
   },
   {
     "id": 61,
@@ -944,14 +942,15 @@
     "country": "Canada",
     "website": "https://www.trentu.ca",
     "logo": "",
-    "photo": "",
+    "photo": "/static/university-70-photo.webp",
     "logoSource": "",
-    "photoSource": "",
+    "photoSource": "https://www.trentu.ca/news/story/26/12/15/holiday-hours-for-trents-campuses-in-peterborough-and-durham-greater-toronto-area",
     "logoStatus": "not retrieved",
-    "photoStatus": "not retrieved",
+    "photoStatus": "cached source candidate; identity and reuse review pending",
     "errors": [
       "logo https://www.trentu.ca/themes/custom/trent/dist/images/logo.png: page.evaluate: Error: Blank or white-only image\n    at eval (eval at evaluate (:377:30), <anonymous>:1:728)\n    at async <anonymous>:388:23",
-      "logo https://www.trentu.ca/security/themes/custom/trent/dist/images/logo.png: page.evaluate: Error: Blank or white-only image\n    at eval (eval at evaluate (:377:30), <anonymous>:1:728)\n    at async <anonymous>:388:23"
+      "logo https://www.trentu.ca/security/themes/custom/trent/dist/images/logo.png: page.evaluate: Error: Blank or white-only image\n    at eval (eval at evaluate (:377:30), <anonymous>:1:728)\n    at async <anonymous>:388:23",
+      "logo https://www.trentu.ca/news/themes/custom/trent/dist/images/logo.png: page.evaluate: Error: Blank or white-only image\n    at eval (eval at evaluate (:377:30), <anonymous>:1:728)\n    at async <anonymous>:388:23"
     ]
   },
   {
@@ -1589,8 +1588,7 @@
       "https://www.indwes.edu/about/life-at-iwu/campus-rec/index.html: Unsafe redirect",
       "https://www.indwes.edu/about/life-at-iwu/spiritual-life/index.html: Unsafe redirect",
       "https://www.indwes.edu/admissions/campus/visit-campus.html: Unsafe redirect",
-      "https://www.indwes.edu/admissions/transfer-campus/index.html: Unsafe redirect",
-      "logo https://www.indwes.edu/_resources/images/indiana-wesleyan-university-logo.png: HTTP 404"
+      "https://www.indwes.edu/admissions/transfer-campus/index.html: Unsafe redirect"
     ]
   },
   {
@@ -1617,9 +1615,7 @@
     "photoSource": "https://www.kennesaw.edu/visit/",
     "logoStatus": "not retrieved",
     "photoStatus": "cached source candidate; identity and reuse review pending",
-    "errors": [
-      "photo https://webstatic.kennesaw.edu/_resources/images/template/ks-hall.jpg: page.evaluate: Error: Image size unsuitable\n    at eval (eval at evaluate (:377:30), <anonymous>:1:197)\n    at async <anonymous>:388:23"
-    ]
+    "errors": []
   },
   {
     "id": 118,
@@ -1663,9 +1659,7 @@
     "photoSource": "https://www.curry.edu/about-us/our-campus",
     "logoStatus": "cached source candidate; identity and reuse review pending",
     "photoStatus": "cached source candidate; identity and reuse review pending",
-    "errors": [
-      "photo https://www.curry.edu/assets/Images/Homepage/Admission-Aid/Admission/OH-307.jpg: page.evaluate: Error: Image size unsuitable\n    at eval (eval at evaluate (:377:30), <anonymous>:1:197)\n    at async <anonymous>:388:23"
-    ]
+    "errors": []
   },
   {
     "id": 121,
@@ -1790,9 +1784,7 @@
     "photoSource": "https://www.troy.edu/",
     "logoStatus": "not retrieved",
     "photoStatus": "cached source candidate; identity and reuse review pending",
-    "errors": [
-      "photo https://today.troy.edu/wp-content/uploads/2026/12/20261211-Fall-Commencement-JM-300-300x165.jpg: page.evaluate: Error: Image size unsuitable\n    at eval (eval at evaluate (:377:30), <anonymous>:1:197)\n    at async <anonymous>:388:23"
-    ]
+    "errors": []
   },
   {
     "id": 130,

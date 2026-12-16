@@ -1,0 +1,64 @@
+/* V22 auth-only visual system; no student-workspace or homepage selectors. */
+.auth22{min-height:100svh;display:grid;grid-template-columns:minmax(330px,40%) minmax(0,1fr);background:#f8f9fc;color:#10213c;font-family:Arial,Helvetica,sans-serif}
+.auth22 [hidden]{display:none!important}
+.auth22-brand{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 70% 75%,#204e80 0,#0c2c55 38%,#081a37 78%);display:flex;flex-direction:column;padding:clamp(28px,4vw,68px);color:#fff;min-height:100svh}
+.auth22-brand:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#071f4c00 20%,#071f4c00 60%,#06162fb0);z-index:-1;pointer-events:none}
+.auth22-logo{align-self:flex-start;background:white;border-radius:12px;padding:12px 16px;display:block}
+.auth22-logo img{display:block;width:146px;height:auto;max-width:100%}
+.auth22-brand-copy{position:relative;margin-top:clamp(50px,10vh,110px);z-index:1;max-width:495px}
+.auth22-brand-copy>span{display:block;font-size:14px;font-weight:600;color:#ffd0a4;margin-bottom:18px}
+.auth22-brand-copy h2{font-family:Georgia,serif;font-weight:400;letter-spacing:-.065em;font-size:clamp(42px,4.8vw,78px);line-height:.99;margin:0 0 22px}
+.auth22-brand-copy p{font-size:clamp(15px,1.35vw,18px);line-height:1.55;color:#d5e1f4;max-width:340px;margin:0}
+.auth22-art{position:absolute;z-index:-2;width:100%;height:48%;left:0;bottom:0;object-fit:cover;object-position:center;opacity:.55;mask-image:linear-gradient(transparent 0%,#000 38%)}
+.auth22-brand-foot{margin-top:auto;padding-top:75px;color:#c9d6e7;font-size:12px;letter-spacing:.03em}
+.auth22-main{display:flex;flex-direction:column;min-width:0;padding:clamp(22px,4vw,58px) clamp(18px,5vw,88px)}
+.auth22-top{display:flex;justify-content:space-between;align-items:center;gap:16px;font-size:13px;font-weight:600}
+.auth22-top a,.auth22-footer a{color:#4c5e78;text-decoration:none}
+.auth22-top a:hover,.auth22-footer a:hover{text-decoration:underline}
+.auth22-panel{width:min(100%,480px);margin:auto;padding:35px 0}
+.auth22-mobile-logo{display:none}
+.auth22-panel h1{font-size:clamp(33px,4vw,51px);letter-spacing:-.055em;line-height:1.08;margin:0 0 10px;color:#071f4c}
+.auth22-intro{margin:0 0 24px;font-size:15px;color:#52647a;line-height:1.55}
+.auth22-tabs{display:flex;background:#e8edf5;padding:5px;border-radius:12px;gap:5px;margin-bottom:26px}
+.auth22-tabs a{flex:1;text-align:center;padding:12px 8px;font-size:14px;line-height:1.25;color:#52647a;font-weight:700;text-decoration:none;border-radius:9px}
+.auth22-tabs a[aria-current=page]{background:white;color:#071f4c;box-shadow:0 2px 6px #15294213}
+.auth22-progress{display:flex;align-items:center;gap:9px;margin:0 0 26px;color:#627187;font-size:12px;font-weight:600}
+.auth22-progress span{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.auth22-progress b{width:23px;height:23px;display:grid;place-items:center;border-radius:50%;background:#e8edf5;color:#52647a;font-size:12px}
+.auth22-progress i{width:24px;height:1px;background:#bac7d8}
+.auth22-progress [aria-current=step]{color:#071f4c}.auth22-progress [aria-current=step] b{background:#071f4c;color:white}
+.auth22-label{display:block;font-size:14px;font-weight:700;color:#10213c;margin:0 0 8px}
+.auth22-form input{display:block;width:100%;min-width:0;background:white;color:#10213c;border:1px solid #bfcbdc;border-radius:12px;padding:15px 15px;font-size:16px;min-height:53px;box-shadow:0 2px 5px #10213c06}
+.auth22-form input:focus{outline:3px solid #ff9e4b66;outline-offset:1px;border-color:#b65a05}
+.auth22-help{font-size:13px;color:#52647a;line-height:1.5;margin:8px 0 17px}
+.auth22-form h2{font-size:24px;letter-spacing:-.03em;margin:0 0 10px;color:#071f4c}
+.auth22-recipient{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 19px;font-size:14px;color:#344762}
+.auth22-recipient span{overflow-wrap:anywhere;max-width:100%;font-weight:600}
+.auth22-form input[name=code]{font-family:monospace;letter-spacing:clamp(.32em,2vw,.62em);font-size:clamp(24px,3.3vw,36px);height:69px;text-align:center;padding:12px 6px 12px 20px;font-weight:700}
+.auth22-form input[name=code]::placeholder{color:#aab7c8;opacity:1}
+.auth22-message{display:flex;align-items:flex-start;gap:11px;padding:14px 15px;border:1px solid #c6d3e6;border-radius:12px;margin:0 0 17px;background:#ecf2fc;color:#214477}
+.auth22-message-icon{width:21px;height:21px;flex:none;border-radius:50%;display:grid;place-items:center;font-weight:800;background:#d1e0f5}
+.auth22-message-icon:after{content:"i"}
+.auth22-message[data-tone=error]{background:#fff0ec;color:#8d2520;border-color:#f0c0b8}.auth22-message[data-tone=error] .auth22-message-icon{background:#fbe0d9}.auth22-message[data-tone=error] .auth22-message-icon:after{content:"!"}
+.auth22-message[data-tone=success]{background:#edf8f0;color:#17643a;border-color:#b5dec0}.auth22-message[data-tone=success] .auth22-message-icon{background:#d5efdc}.auth22-message[data-tone=success] .auth22-message-icon:after{content:"✓"}
+.auth22-message[data-tone=pending] .auth22-message-icon{border:2px solid #c6d3e6;border-top-color:#071f4c;background:none;animation:edmiit-spin .8s linear infinite}.auth22-message[data-tone=pending] .auth22-message-icon:after{content:""}
+.auth22-message strong{display:block;font-size:14px;line-height:1.35}.auth22-message p{margin:4px 0 0;font-size:13px;line-height:1.45}.auth22-message a{display:inline-block;margin-top:8px;font-size:13px;color:inherit;font-weight:700;text-decoration:underline}
+.auth22-primary,.auth22-secondary{border:0;display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:54px;padding:15px 19px;border-radius:12px;text-decoration:none;font-size:15px;font-weight:700;cursor:pointer}
+.auth22-primary{background:#071f4c;color:#fff;box-shadow:0 8px 18px #071f4c23}.auth22-primary:hover:not(:disabled){background:#163f75}.auth22-primary:disabled{opacity:.55;cursor:default;box-shadow:none}
+.auth22-secondary{color:#071f4c;background:#fff;border:1px solid #bfcbdc}.auth22-secondary:hover{background:#f0f4fa}
+.auth22-arrow{font-size:20px;line-height:1}
+.auth22-resend{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-top:17px;font-size:13px;color:#52647a}
+.auth22-resend button,.auth22-recipient button{background:transparent;border:0;padding:8px 0;color:#163f75;font-size:13px;font-weight:700;text-decoration:underline;cursor:pointer}
+.auth22-resend button:disabled,.auth22-recipient button:disabled{color:#69768a;text-decoration:none;cursor:default}
+.auth22-security{display:flex;align-items:flex-start;gap:7px;color:#52647a;font-size:12px;margin:19px 0 0;line-height:1.5}
+.auth22-security span{color:#a85a0b}.auth22-footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;font-size:12px;color:#52647a;padding-top:24px;margin-top:25px;border-top:1px solid #d8e1eb}
+.auth22-choice{display:grid;gap:12px;margin:28px 0}
+.auth22 :is(button,a):focus-visible{outline:3px solid #ef8b33;outline-offset:3px}
+@media(max-width:740px){.auth22{display:block;background:#f8f9fc}.auth22-brand{display:none}.auth22-main{min-height:100svh;padding:21px 20px}.auth22-panel{padding:35px 0;margin:0 auto auto}.auth22-mobile-logo{display:inline-block;background:white;border:1px solid #d8e1eb;border-radius:10px;padding:9px 12px;margin-bottom:24px}.auth22-mobile-logo img{width:117px;display:block}.auth22-top{font-size:12px}.auth22-panel h1{font-size:35px}.auth22-intro{font-size:14px;margin-bottom:22px}.auth22-progress{margin-bottom:19px}.auth22-tabs{margin-bottom:20px}.auth22-footer{margin-top:20px;padding-top:17px}}
+@media(prefers-reduced-motion:reduce){.auth22 *{animation:none!important;transition:none!important}}
+
+/* V24: recovery entry is visible and accessible even after a page reload. */
+.auth24-existing{display:block;width:100%;margin:10px 0 0;padding:12px 10px;border:1px solid #c8d5e4;border-radius:10px;background:#f2f6fa;color:#173c72;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.auth24-existing:focus-visible{outline:3px solid #ff7900;outline-offset:3px}
+.auth24-existing:hover{background:#e8f0f9}
+.auth24-existing:disabled{opacity:.55;cursor:default}

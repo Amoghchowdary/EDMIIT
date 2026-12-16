@@ -1,26 +1,29 @@
-# EDMIIT V21 — Apps Script update
+# EDMIIT V24 — one Apps Script file
 
-Existing web app URL: https://script.google.com/macros/s/AKfycbwuzCAc6eEY-Cyph6BYoCmstsbHk9mCPEK4Z_PeoikZR6XCKOjsvvzg7_4YRmnVoqrhLQ/exec
+Install into the EXISTING EDMIIT Apps Script project, using the configured administrator account (edmiit.ind@gmail.com). Deployment URL remains the existing `/exec` URL from deployment.json. Do not create a new project or database.
 
-Canonical site: https://www.edmiit.in/ • Administrator: edmiit.ind@gmail.com.
+## 1 — Back up and install
 
-1. Back up the existing Apps Script revision, private Sheets and Drive data. Preserve `V14_SHEET_ID`, `V14_DRIVE_ID`, `V14_SECRET`, `V14_SEQ`, `V14_SITE` and any approved document-collection configuration. Do not create a new project or reset storage.
-2. Replace `Code.gs` AND `Directory.gs` with V21. The new 132-institution directory must match the frontend. `appsscript.json` is unchanged. No HTML belongs in Apps Script.
-3. Run `setupEdmiit` in the editor under the designated admin account; confirm the existing spreadsheet and folder IDs. This release introduces no new schema columns. Current qualification, course/stream and specialization are stored in the existing intake fields. Legacy V19 submissions still work while the deployment rolls out. Existing historical free-text education records are not silently reclassified; the student can select the proper categories when editing.
-4. Deploy → Manage deployments → Edit existing Web app → New version. Execute as Me (EDMIIT owner); Who has access Anyone. Preserve the same `/exec` URL. The API remains JSON-only. No new Google OAuth scopes are required by the added email and lookup logic.
-5. Open `/exec?health=1` in an incognito window. Expected JSON: `{"ok":true,"service":"EDMIIT V16 JSON OTP Sheets","protocol":16,"accountModes":18,"publicEnquiries":19,"studentWorkspace":20,"performanceRelease":21,"universityCount":132}`.
-6. Run `npm run verify:apps` from the V21 directory. Only deploy frontend if this succeeds. GitHub Actions also checks browser CORS.
+1. Back up the existing deployed source and private spreadsheet/Drive data. Keep all Script Properties, particularly V14_SHEET_ID, V14_DRIVE_ID, V14_SECRET, V14_SEQ, V14_SITE and V14_UPLOADS_ENABLED. Do not change, reset or regenerate them.
+2. REPLACE the ENTIRE contents of the editor's `Code.gs` with the supplied `apps-script/Code.gs`. All 15 functional blocks are already inside that single file.
+3. If you installed any prior EDMIIT scripts, back them up then remove their redundant copies: Directory.gs, Admin.gs, Auth.gs, Catalogue.gs, Diagnostics.gs, Enquiries.gs, Intake.gs, Mail.gs, Router.gs, Runtime.gs, Security.gs, Settings.gs, Storage.gs, Student.gs. These functions are now contained within Code.gs. Do not remove unrelated scripts. The supplied appsscript.json is the unchanged manifest, not another code file.
+4. Save. Run `checkRouting`, `checkDatabase`, `checkOTP`, `checkSessions`, `checkEmail`, `checkDocuments`, `checkChecklist`, `checkBackendHealth` from the Run dropdown under the administrator. These do not send email. Each should report `ok: true`. If a property or existing table is missing, investigate the existing project and restore the existing data rather than initializing a new database. `setupEdmiit` is for setup only; routine V24 replacement does not require running it.
+5. Optionally run `sendAdminMailTest` ONCE under the authorized administrator. This sends one non-OTP test message only to the configured administrator inbox. Inspect the inbox/spam and Execution log. `Accepted by MailApp` is not proof of inbox delivery. `MAIL_QUOTA` indicates an exhausted provider quota; `MAIL_PERMISSION` indicates authorization or policy issues; `MAIL_UNCONFIRMED` is an ambiguous provider failure. Do not share OTPs or credentials in logs or screenshots.
 
-## Account and mail behavior
+## 2 — Redeploy the same Web app
 
-The public account hint endpoint checks a syntactically valid email for Sign In/Create Account after a short debounce. It returns only an availability boolean and a message, never names, IDs or student records. The server also checks again at OTP start and verification, so duplicate registrations do not send OTP. This intentionally discloses limited account existence information: cache-based global and email-specific throttling is best effort, not comprehensive protection against account enumeration. Consider a stronger abuse-control gateway before high-volume rollout. Student/admin authentication still requires OTP (5-minute expiry, 5 attempts, resend interval). The EDMIIT administrator allowlist is unchanged. Public counselling/loan forms remain direct with mandatory mobile numbers and no OTP. Staff alerts remain bounded; no unsolicited OTP is mailed to enquiry addresses.
+Deploy → Manage deployments → Edit the existing Web app → New version → Deploy. Execute as: Me (the EDMIIT owner); Who has access: Anyone (anonymous visitors must be able to call the API). Keep the existing `/exec` URL. Saving an editor file does NOT update the deployed web app.
 
-OTP messages use `MailApp.sendEmail` with a branded HTML template, embedded PNG logo via CID, visible six-digit code, plain text fallback, expiry warning, EDMIIT sender display name, and official website/support links. The actual From address is determined by the deploying Google account and MailApp. Verify rendering and delivery in the real inbox; simulation does not send real mail. Mail quota remains limited by Google and existing app limits.
+Open `/exec?ping=1` and `/exec?health=1`. Both must show `ok:true`, `protocol:16`, `performanceRelease:24`, `authRelease:24`, `moduleRelease:24`, `universityCount:132`. The first mode is `ping`, the second `deep`. Then run `npm run verify:apps` from the frontend. Do not proceed on a failure.
 
-## Checklist and documents
+## 3 — Complete frontend deployment
 
-Students tick a checklist item to submit it as Ready for review. Unticking before review returns it to Not started. Staff verify or request corrections separately. A student cannot uncheck Reviewed or Not applicable items or write admin review status.
+Follow GITHUB_PAGES_DEPLOYMENT.md and Deploy-V24.ps1. Frontend and backend must both be V24. The production site reported V21 before this build. Release/source editing alone does not deploy either application.
 
-Admin → Student intake & documents → Select student → Download document. Downloads use authenticated API calls and a browser Blob, not public Drive links; admin download events are audited. Existing files can be retrieved even while uploads are disabled. The API never exposes raw Drive IDs to the frontend. Existing document collection flag is preserved. If not enabled, the vault now says secure uploads are not enabled and hides the upload controls. **Only after approving privacy, malware scanning, private access, retention and storage controls**, the owner may set Script Property `V14_UPLOADS_ENABLED` to `YES` (remove or change it to disable). That existing flag also permits backend passport-number collection; the V20 frontend does not request passport numbers. Never collect real confidential files until the operational process is approved. Google Sheets is not application-level encrypted. File type and size checks are not malware scanning. Downloads tested using synthetic files only. Test on actual Google Drive before production acceptance.
+## 4 — Controlled production OTP acceptance
 
-Rollback: retain previous revision and Git commit; revert frontend before backend. Never delete existing Sheet or Drive data. V21 local tests use a Google-service simulator, not real Google calls.
+Use an authorized test inbox and account. Test both student registration and existing student sign-in, and the authorized admin sign-in. Confirm receipt in the selected inbox, not only MailApp acceptance. The code input should appear instantly; paste the six digits. Reload and use **I already have a code** without sending another email. Repeat-click Send and Verify; a new OTP should not be generated until an explicit eligible resend. Verify wrong/expired codes are rejected. After a delivery failure, wait for the resend action and use the latest code. Verify student workspace opens and permissions remain intact. Test one more authorized external inbox if available, allowing for existing hourly/daily limits.
+
+The OTP service retains 5-minute validity, 5 incorrect attempts, 60-second send cooldown, 3 reservations per inbox/hour, 60 reservations per rolling day. `checkOTP` reports quota and reservations; do not bypass abuse protection or manually erase challenges. Timing metadata separates server reservation, lock and mail time; real inbox delivery time is external and must be observed.
+
+Rollback: redeploy the previous Apps Script version and restore the corresponding frontend commit. Keep Sheets, Drive and existing Script Properties intact.

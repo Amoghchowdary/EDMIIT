@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import {gasModuleFiles,loadGasSource} from './load-gas-source.mjs';
+assert.deepEqual(gasModuleFiles(),['Code.gs']);
+const source=loadGasSource(),ctx=vm.createContext({});
+new vm.Script(source,{filename:'Code.gs'});vm.runInContext(source,ctx);
+assert.equal(vm.runInContext('Object.keys(routeRegistry_()).length',ctx),33);
+assert.equal(vm.runInContext('DIRECTORY_.length',ctx),132);
+assert.equal(vm.runInContext('MODULE_RELEASE',ctx),24);
+assert.equal((source.match(/^\/\/ \d{2} \| /gm)||[]).length,15);
+console.log('PASS: one Code.gs, 15 function blocks, 33 unique routes, 132 universities; syntax and initialization');

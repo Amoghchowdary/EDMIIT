@@ -9,26 +9,134 @@ async function api(path,method='GET',data={},token=portalToken){
  const read=method==='GET'&&token&&(/^(?:\/api\/(?:student|intake|admin|me))$/.test(path)||path.startsWith('/api/admin?scope='));
  if(read){const c=workspaceCache.get(path);if(c&&c.token===token&&c.until>Date.now())return c.data;const existing=workspaceInflight.get(path);if(existing&&existing.token===token)return existing.promise;}
  if(method!=='GET')clearWorkspaceCache();const epoch=workspaceEpoch;
- const work=(async()=>{workspaceBusy(1);try{let response;try{response=await fetch(portalEndpoint,{method:'POST',mode:'cors',credentials:'omit',redirect:'follow',referrerPolicy:'no-referrer',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({protocol:16,path,method,data:data||{},token:token||''}),signal:AbortSignal.timeout(path.includes('/file')||path.includes('/upload')?45000:15000)});}catch(_){throw Error(method==='GET'?'Connection is taking longer than expected. Please retry.':'Unable to confirm the result. Your request may have been saved; check the workspace or contact EDMIIT before repeating it.');}if(!response.ok)throw Error('EDMIIT service unavailable (HTTP '+response.status+').');let r;try{r=await response.json()}catch(_){throw Error('EDMIIT API returned an invalid response. Contact support.');}if(!r||r.ok!==true)throw Error(r?.error||'Request failed');if(read&&epoch===workspaceEpoch&&token===portalToken)workspaceRemember(path,r.data);return r.data;}finally{workspaceBusy(-1);}})();
+ const work=(async()=>{workspaceBusy(1);const deadline=authDeadline(path.includes('/file')||path.includes('/upload')?45000:15000);try{let response;try{response=await fetch(portalEndpoint,{method:'POST',mode:'cors',credentials:'omit',redirect:'follow',referrerPolicy:'no-referrer',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({protocol:16,path,method,data:data||{},token:token||''}),signal:deadline.signal});}catch(_){throw Error(method==='GET'?'Connection is taking longer than expected. Please retry.':'Unable to confirm the result. Your request may have been saved; check the workspace or contact EDMIIT before repeating it.');}if(!response.ok)throw Error('EDMIIT service unavailable (HTTP '+response.status+').');let r;try{r=await response.json()}catch(_){throw Error('EDMIIT API returned an invalid response. Contact support.');}if(!r||r.ok!==true)throw Error(r?.error||'Request failed');if(read&&epoch===workspaceEpoch&&token===portalToken)workspaceRemember(path,r.data);return r.data;}finally{deadline.cancel();workspaceBusy(-1);}})();
  if(read)workspaceInflight.set(path,{token,promise:work});try{return await work;}finally{if(read&&workspaceInflight.get(path)?.promise===work)workspaceInflight.delete(path);if(method!=='GET')clearWorkspaceCache();}
 }
+/* V24 authentication: one direct request, explicit stages, request-scoped retry identities. */
+// Safari/older mobile browsers may lack randomUUID or AbortSignal.timeout.
+function authUuid(){
+ if(typeof crypto.randomUUID==='function')return crypto.randomUUID();
+ const bytes=crypto.getRandomValues(new Uint8Array(16));bytes[6]=(bytes[6]&15)|64;bytes[8]=(bytes[8]&63)|128;
+ const hex=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+ return hex.slice(0,8)+'-'+hex.slice(8,12)+'-'+hex.slice(12,16)+'-'+hex.slice(16,20)+'-'+hex.slice(20);
+}
+function authDeadline(ms){
+ if(typeof AbortSignal!=='undefined'&&typeof AbortSignal.timeout==='function')return {signal:AbortSignal.timeout(ms),cancel:()=>{}};
+ if(typeof AbortController==='undefined')return {signal:undefined,cancel:()=>{}};
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),ms);return {signal:controller.signal,cancel:()=>clearTimeout(timer)};
+}
+async function authRequest(path,data){
+ const deadline=authDeadline(path.endsWith('/start')?25000:20000);
+ try{
+  const response=await fetch(portalEndpoint,{method:'POST',mode:'cors',credentials:'omit',redirect:'follow',referrerPolicy:'no-referrer',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({protocol:16,path,method:'POST',data,token:''}),signal:deadline.signal});
+  if(!response.ok)throw Error('Network');const result=await response.json();
+  if(result?.ok!==true){const error=Error('Authentication request failed');error.code=result?.code||'REQUEST_FAILED';throw error;}
+  return result.data;
+ }catch(error){if(error.code)throw error;const err=Error('Connection not confirmed');err.code='CONNECTION';throw err;}finally{deadline.cancel();}
+}
 function otpForm(host,purpose,done){
- const student=purpose==='student-login'||purpose==='student-register',registration=purpose==='student-register';
- host.innerHTML=`<form method="post" class="otp-form"><label class="field">Email<input type="email" name="email" autocomplete="email" required maxlength="150" ${purpose==='admin'?'value="edmiit.ind@gmail.com" readonly':''}></label>${student?`<p class="account-hint" data-account-hint role="status" aria-live="polite"></p><a class="switch" data-account-alternate hidden href="${new URL(registration?'student/sign-in/':'student/register/',portalSite).pathname+(new URLSearchParams(location.search).get('university')?.match(/^\d+$/)?'?university='+encodeURIComponent(new URLSearchParams(location.search).get('university')):'')}">${registration?'Go to Sign In':'Go to Create Account'}</a>`:''}<div data-code hidden><label class="field">Email verification code<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6"></label></div><button class="btn navy" type="submit">Send verification code</button><p class="msg" role="status" aria-live="polite"></p><button class="switch" type="button" data-restart hidden>Use another email / request a new code</button></form><p class="otp-info">A six-digit code expires after five minutes. Never share the code with anyone.</p>`;
- const f=host.querySelector('form'),msg=f.querySelector('.msg'),btn=f.querySelector('button[type=submit]'),codeBox=f.querySelector('[data-code]'),restart=f.querySelector('[data-restart]'),hint=f.querySelector('[data-account-hint]'),alternate=f.querySelector('[data-account-alternate]');let challenge=null,email='',seq=0,timer,submitting=false,lastChecked='',lastResult=null;const valid=()=>f.elements.email.validity.valid&&f.elements.email.value.trim()!=='';
- restart.onclick=()=>{clearTimeout(timer);seq++;otpForm(host,purpose,done)};
- const setHint=(text,available=null)=>{if(!hint)return;hint.textContent=text;hint.dataset.state=available===null?'':available?'available':'unavailable';alternate.hidden=available!==false;};
- async function lookup(){if(!student||challenge!==null||submitting||!valid()||!host.contains(f))return;const value=f.elements.email.value.trim().toLowerCase(),version=++seq;if(lastChecked===value&&lastResult){btn.disabled=!lastResult.available;return;}btn.disabled=true;setHint('Checking email…');try{const r=await api('/api/account/check','POST',{email:value,purpose},'');if(!host.contains(f)||seq!==version||f.elements.email.value.trim().toLowerCase()!==value||challenge!==null||submitting)return;lastChecked=value;lastResult=r;setHint(r.message,r.available);btn.disabled=!r.available;}catch(err){if(seq===version&&!submitting&&host.contains(f)){setHint('Could not check email right now. You can try to continue.');btn.disabled=false;}}}
- if(student){btn.disabled=true;const schedule=()=>{if(challenge!==null||submitting)return;clearTimeout(timer);seq++;lastChecked='';lastResult=null;btn.disabled=true;setHint('');if(valid())timer=setTimeout(lookup,550);};f.elements.email.addEventListener('input',schedule);f.elements.email.addEventListener('blur',()=>{if(!submitting&&challenge===null&&valid()&&!lastResult){clearTimeout(timer);lookup();}});}
- f.onsubmit=async e=>{e.preventDefault();if(submitting)return;clearTimeout(timer);seq++;submitting=true;btn.disabled=true;f.elements.email.readOnly=true;msg.textContent=challenge===null?'Sending your verification code…':'Verifying your account…';try{if(challenge===null){email=f.elements.email.value.trim();const r=await api('/api/otp/start','POST',{email,purpose},'');challenge=r.challenge;setHint('');codeBox.hidden=false;f.elements.code.required=true;restart.hidden=false;btn.textContent='Verify and continue';msg.textContent='Code sent from EDMIIT. Check your inbox and spam folder.';f.elements.code.focus();}else{const r=await api('/api/otp/verify','POST',{email,purpose,challenge,code:f.elements.code.value},'');clearWorkspaceCache();portalToken=r.token;await done(email);}}catch(err){msg.textContent=err.message;if(challenge===null&&purpose!=='admin')f.elements.email.readOnly=false;}finally{submitting=false;btn.disabled=challenge===null&&student&&lastResult?.available===false;}};
+ const admin=purpose==='admin',register=purpose==='student-register';
+ host.innerHTML=`<form class="auth22-form" novalidate>
+ <div class="auth22-progress" aria-label="Verification progress"><span data-step="email" aria-current="step"><b>1</b> Email address</span><i></i><span data-step="code"><b>2</b> Verification</span></div>
+ <div data-email-view><label class="auth22-label" for="auth-email">Email address</label><input id="auth-email" type="email" name="email" autocomplete="email" placeholder="you@example.com" required maxlength="150" ${admin?'value="edmiit.ind@gmail.com" readonly':''}><p class="auth22-help">We'll send a six-digit code to this email.</p></div>
+ <div data-code-view hidden><h2>Check your inbox</h2><div class="auth22-recipient"><span data-recipient></span>${admin?'':'<button type="button" data-change>Change email</button>'}</div>
+ <label class="auth22-label" for="auth-code">Verification code</label><input id="auth-code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" aria-describedby="auth-code-help" disabled>
+ <p class="auth22-help" id="auth-code-help">Enter or paste the six-digit code. Check Spam or Promotions if needed.</p></div>
+ <div class="auth22-message" data-auth-message role="status" aria-live="polite" aria-atomic="true" hidden><span class="auth22-message-icon" aria-hidden="true"></span><div><strong data-message-title></strong><p data-message-body></p><a data-alternate hidden></a></div></div>
+ <button class="auth22-primary" type="submit"><span data-button-label>Send verification code</span><span class="auth22-arrow" aria-hidden="true">→</span></button>
+ <button class="auth24-existing" type="button" data-existing-code>I already have a code</button>
+ <div class="auth22-resend" data-code-actions hidden><span data-resend-clock></span><button type="button" data-resend disabled>Resend code</button><button type="button" data-retry hidden>Retry request</button></div>
+ <p class="auth22-security"><span aria-hidden="true">◈</span> Your code is valid for 5 minutes. Never share it.</p>
+ </form>`;
+ const q=s=>host.querySelector(s),f=q('form'),emailInput=f.elements.email,codeInput=f.elements.code,btn=q('button[type=submit]'),btnLabel=q('[data-button-label]'),notice=q('[data-auth-message]'),alternate=q('[data-alternate]'),resend=q('[data-resend]'),retry=q('[data-retry]'),clock=q('[data-resend-clock]'),existing=q('[data-existing-code]');
+ let phase='email',email='',challenge=null,requestId=null,verifyId=null,verifyCode='',sending=false,verifying=false,closed=false,version=0,resendAt=0,expiresAt=0,canRetry=false,interval=null,verificationStarted=false,wasResend=false;
+ const alive=v=>!closed&&host.contains(f)&&(v===undefined||v===version);
+ const clear=()=>{notice.hidden=true;alternate.hidden=true;notice.removeAttribute('data-tone');};
+ const tell=(tone,title,body,link)=>{notice.hidden=false;notice.dataset.tone=tone;notice.setAttribute('role',tone==='error'?'alert':'status');q('[data-message-title]').textContent=title;q('[data-message-body]').textContent=body;alternate.hidden=!link;if(link){alternate.textContent=link.label;alternate.href=link.href;}};
+ const alt=(isRegister)=>{const id=new URLSearchParams(location.search).get('university'),suffix=id&&/^\d+$/.test(id)?'?university='+encodeURIComponent(id):'';return {label:isRegister?'Create account →':'Sign in →',href:new URL(isRegister?'student/register/':'student/sign-in/',portalSite).pathname+suffix};};
+ function update(){
+  if(!alive()){clearInterval(interval);return;}
+  const onCode=phase==='code';q('[data-email-view]').hidden=onCode;q('[data-code-view]').hidden=!onCode;q('[data-code-actions]').hidden=!onCode;
+  q('[data-step=email]').removeAttribute('aria-current');q('[data-step=code]').removeAttribute('aria-current');q('[data-step='+phase+']').setAttribute('aria-current','step');
+  emailInput.disabled=onCode;codeInput.disabled=!onCode||verifying;q('[data-recipient]').textContent=email;
+  const remaining=Math.max(0,Math.ceil((resendAt-Date.now())/1000));
+  existing.hidden=onCode;existing.disabled=sending;
+  btn.disabled=onCode?(verifying||codeInput.value.length!==6):sending;
+  btnLabel.textContent=onCode?(verifying?'Verifying…':'Verify and continue'):(sending?'Sending…':'Send verification code');btn.setAttribute('aria-busy',String(verifying||(!onCode&&sending)));
+  clock.textContent=remaining?'Resend in '+remaining+'s':(expiresAt&&Date.now()>expiresAt?'Code validity ended':'Didn’t receive a code?');
+  resend.disabled=sending||verifying||remaining>0;retry.hidden=!canRetry||sending||verifying;const change=q('[data-change]');if(change)change.disabled=verifying;
+ }
+ function resetEmail(){version++;phase='email';challenge=null;requestId=null;verifyId=null;verifyCode='';sending=false;verifying=false;canRetry=false;verificationStarted=false;codeInput.value='';emailInput.value=email;clear();update();emailInput.focus();}
+ q('[data-change]')?.addEventListener('click',resetEmail);
+ function startError(error){
+  switch(error.code){
+   case 'NO_ACCOUNT':resetEmail();tell('error','No account found','Create a student account using this email.',alt(true));return;
+   case 'ACCOUNT_EXISTS':resetEmail();tell('error','Account already exists','Sign in using your registered email.',alt(false));return;
+   case 'ACCOUNT_MODE':resetEmail();tell('error','Use the correct sign-in','This email cannot be used for this account type.');return;
+   case 'RATE_LIMIT':case 'QUOTA':case 'COOLDOWN':resendAt=Math.max(resendAt,Date.now()+60000);tell('error','Please wait before requesting another code','If you received a code, enter it here. Otherwise wait to resend, or contact EDMIIT support.');return;
+   case 'BUSY':case 'CONNECTION':case 'REQUEST_FAILED':canRetry=true;tell('error','Oops, something went wrong.','We couldn’t confirm sending. If your code arrives, enter it here. Retry the request if needed.');return;
+   default:canRetry=true;tell('error','Oops, something went wrong.','If your code arrives, enter it here; otherwise retry the request or resend.');
+  }
+ }
+ function readEmail(){email=emailInput.value.trim().toLowerCase();emailInput.value=email;if(!email||!emailInput.validity.valid){tell('error','Enter a valid email address','Check your email and try again.');emailInput.focus();return false;}return true;}
+ function openExisting(){
+  if(!alive()||sending||verifying||!readEmail())return;
+  try{challenge=authUuid();}catch(_){tell('error','Use a secure browser','Open the EDMIIT website over HTTPS and try again.');return;}
+  phase='code';requestId=null;verifyId=null;verifyCode='';resendAt=0;expiresAt=0;canRetry=false;codeInput.value='';
+  tell('info','Enter your verification code','Use the latest six-digit code sent to this email.');update();codeInput.focus();
+ }
+ existing.onclick=openExisting;
+ async function send(reuse=false,resendIntent=false){
+  if(sending||verifying||!alive())return;
+  if(!reuse){
+   try{requestId=authUuid();}catch(_){tell('error','Use a secure browser','Open the EDMIIT website over HTTPS and try again.');return;}
+   // Do not discard a code already typed; response loss must never close the verification step.
+   challenge=requestId;verifyId=null;verifyCode='';if(resendIntent)codeInput.value='';wasResend=resendIntent;resendAt=Date.now()+60000;expiresAt=Date.now()+300000;
+  }
+  const current=++version;phase='code';sending=true;canRetry=false;verificationStarted=false;tell('pending','Sending your code…','You can enter the code as soon as it arrives.');update();codeInput.focus();
+  try{
+   const result=await authRequest('/api/otp/start',{email,purpose,request_id:requestId,resend:wasResend});if(!alive(current))return;
+   if(!result||result.challenge===undefined)throw Error('Missing challenge');
+   challenge=result.challenge;if(Number.isFinite(result.resendAt))resendAt=result.resendAt;if(Number.isFinite(result.expiresAt))expiresAt=result.expiresAt;
+   if(verificationStarted)return;
+   if(result.sendLimit){resendAt=Math.max(resendAt,Date.now()+60000);tell('info','Use your existing code','A new email cannot be sent yet. Enter your latest code, or wait before resending.');}
+   else if(result.delivery==='sent')tell('success','Verification code sent','Enter the six-digit code shown in your email.');
+   else if(result.delivery==='existing'&&result.previousDelivery==='unavailable')tell('error','Email service is temporarily unavailable','If a code arrived, enter it here. Otherwise resend when available or contact EDMIIT support.');
+   else if(result.delivery==='existing')tell('info','Use your existing code','If a code has arrived, enter it here. If not, resend when available.');
+   else if(result.delivery==='unavailable')tell('error','Email service is temporarily unavailable','If you received a code, enter it here. Otherwise resend when available or contact EDMIIT support.');
+   else tell('info','Check your inbox','Delivery could not be confirmed. If your code arrives, enter it here. Otherwise resend when available.');
+  }catch(error){if(alive(current)&&!verificationStarted)startError(error);}finally{if(alive(current)){sending=false;update();}}
+ }
+ resend.onclick=()=>{if(!resend.disabled)send(false,true)};retry.onclick=()=>send(true);
+ emailInput.addEventListener('input',update);
+ codeInput.addEventListener('input',()=>{codeInput.value=codeInput.value.replace(/\D/g,'').slice(0,6);if(codeInput.value!==verifyCode)verifyId=null;update()});
+ codeInput.addEventListener('paste',event=>{const text=event.clipboardData?.getData('text')||'';const digits=text.replace(/\D/g,'');if(digits.length===6){event.preventDefault();codeInput.value=digits;codeInput.dispatchEvent(new Event('input',{bubbles:true}));}});
+ f.onsubmit=async event=>{
+  event.preventDefault();if(!alive()||verifying)return;
+  if(phase==='email'){if(sending||!readEmail())return;await send();return;}
+  if(!/^\d{6}$/.test(codeInput.value))return;
+  const current=version;verifying=true;verificationStarted=true;verifyCode=codeInput.value;try{verifyId=verifyId||authUuid();}catch(_){verifying=false;tell('error','Oops, something went wrong.','Please use a secure browser and try again.');update();return;}
+  tell('pending','Verifying your code…','We’re securely signing you in.');update();
+  try{const result=await authRequest('/api/otp/verify',{email,purpose,challenge,code:verifyCode,verify_request_id:verifyId,recover_from_inbox:true});if(!alive(current))return;if(!result||typeof result.token!=='string'||result.token.length<40)throw Error('Missing session');
+   closed=true;clearInterval(interval);clearWorkspaceCache();portalToken=result.token;codeInput.value='';await done(email);
+  }catch(error){if(!alive(current))return;
+   if(error.code==='INCORRECT_CODE'){verifyId=null;codeInput.value='';tell('error','Incorrect verification code','Check the latest email and enter its six-digit code.');}
+   else if(error.code==='EXPIRED'){verifyId=null;codeInput.value='';tell('error','This code is no longer valid','Request a new code when the resend button becomes available.');}
+   else if(error.code==='NO_ACCOUNT'||error.code==='ACCOUNT_EXISTS'||error.code==='ACCOUNT_MODE'){startError(error);}
+   else {tell('error','Oops, something went wrong.','Your verification could not be confirmed. Please try Verify and continue again.');}
+  }finally{if(alive(current)){verifying=false;update();codeInput.focus();}}
+ };
+ interval=setInterval(update,1000);update();
 }
 function auth(admin=false,register=portalView==='register'){
- portalToken='';clearWorkspaceCache();const query=new URLSearchParams(location.search),id=query.get('university');const suffix=id&&/^\d+$/.test(id)?'?university='+encodeURIComponent(id):'';
- const studentUrl=new URL('student/',portalSite).pathname,registerUrl=new URL('student/register/',portalSite).pathname,signInUrl=new URL('student/sign-in/',portalSite).pathname;
- const chooser=!admin&&portalView==='student';const heading=admin?'Administrator sign in':chooser?'Welcome to EDMIIT.':register?'Create your account':'Sign in to EDMIIT';
- const chooseMarkup=`<div class="account-choice"><a class="btn navy" href="${signInUrl+suffix}">Sign In</a><a class="btn outline" href="${registerUrl+suffix}">Create Account</a></div><p class="otp-info">Already registered? Sign in to continue. New to EDMIIT? Create your student account.</p>`;
- app.innerHTML=header()+`<main class="auth"><div class="auth-visual">${admin?loginMotion():academicMarkup()}<h2>The next chapter<br>starts here.</h2><p>${admin?'Authorized staff only.':'Your applications, documents and guidance in one place.'}</p></div><div class="auth-right"><div class="auth-box"><h1>${heading}</h1><p>${admin?'Verify your authorized email.':chooser?'Choose how you would like to continue.':register?'Verify your email to create your student account. You will complete your study profile next.':'Enter the email registered with your EDMIIT account.'}</p>${chooser?chooseMarkup:`${admin?'':`<nav class="account-switch" aria-label="Student account options"><a href="${signInUrl+suffix}" ${register?'':'aria-current="page"'}>Sign In</a><a href="${registerUrl+suffix}" ${register?'aria-current="page"':''}>Create Account</a></nav>`}<div id="otp-root"></div>${admin?'':`<p class="otp-info">${register?'Already have an account?':'New to EDMIIT?'} <a href="${(register?signInUrl:registerUrl)+suffix}">${register?'Sign In':'Create Account'}</a></p>`}` }<p class="otp-info"><a href="${new URL('privacy/',portalSite).pathname}">Privacy information</a>. Please do not submit passport numbers or confidential documents until EDMIIT confirms secure collection.</p></div></div></main>`;
- if(!chooser)otpForm($('#otp-root'),admin?'admin':register?'student-register':'student-login',()=>portal(admin));if(admin)bindLoginMotion();else bindAcademic();
+ portalToken='';clearWorkspaceCache();const id=new URLSearchParams(location.search).get('university'),suffix=id&&/^\d+$/.test(id)?'?university='+encodeURIComponent(id):'';
+ const studentUrl=new URL('student/',portalSite).pathname,registerUrl=new URL('student/register/',portalSite).pathname,signInUrl=new URL('student/sign-in/',portalSite).pathname,chooser=!admin&&portalView==='student';
+ const heading=admin?'Administrator sign in':chooser?'Your next chapter starts here.':register?'Create your account':'Welcome back.';
+ app.innerHTML=`<main class="auth22"><aside class="auth22-brand"><a href="${new URL(portalSite).pathname}" class="auth22-logo">${logo}</a><div class="auth22-brand-copy"><span>Make your global dreams happen.</span><h2>Beyond borders.<br>Closer to your<br>future.</h2><p>${admin?'EDMIIT private operations. Authorized access only.':'Your applications, documents and expert guidance — all in one place.'}</p></div><img class="auth22-art" src="/static/academic-poster.webp" alt="" aria-hidden="true"><div class="auth22-brand-foot">EDMIIT · International education</div></aside>
+ <section class="auth22-main"><div class="auth22-top"><a href="${new URL(portalSite).pathname}">← Back to website</a><a href="mailto:edmiit.ind@gmail.com">Need help?</a></div><div class="auth22-panel"><a class="auth22-mobile-logo" href="${new URL(portalSite).pathname}">${logo}</a><h1>${heading}</h1><p class="auth22-intro">${admin?'Verify your authorized EDMIIT email.':chooser?'Sign in to your student portal, or create an account to get started.':register?'Get started with your email address.':'Sign in to your student portal with your registered email.'}</p>
+ ${chooser?`<div class="auth22-choice"><a class="auth22-primary" href="${signInUrl+suffix}">Sign in <span>→</span></a><a class="auth22-secondary" href="${registerUrl+suffix}">Create account <span>→</span></a></div>`:`${admin?'':`<nav class="auth22-tabs" aria-label="Account options"><a href="${signInUrl+suffix}" ${register?'':'aria-current="page"'}>Sign in</a><a href="${registerUrl+suffix}" ${register?'aria-current="page"':''}>Create account</a></nav>`}<div id="otp-root"></div>`}
+ <div class="auth22-footer"><a href="${new URL('privacy/',portalSite).pathname}">Privacy information</a><span>Secure email verification</span></div></div></section></main>`;
+ if(!chooser)otpForm($('#otp-root'),admin?'admin':register?'student-register':'student-login',()=>portal(admin));
 }
 // Direct public enquiry with idempotency. Student/admin OTP unchanged.
 function bindPublicEnquiries(){for(const [selector,endpoint] of [['#lead','/api/leads'],['[data-loan-form=public]','/api/loans']]){const f=document.querySelector(selector);if(!f)throw Error('Missing public form '+selector);const btn=f.querySelector('button.btn'),msg=f.querySelector('.msg');let pendingId='',pendingBody='',busy=false;const trap=document.createElement('div');trap.hidden=true;trap.innerHTML='<label>Leave empty<input name="website_trap" tabindex="-1" autocomplete="off"></label>';f.append(trap);btn.textContent='Submit enquiry';f.onsubmit=async e=>{e.preventDefault();if(busy)return;const d=Object.fromEntries(new FormData(f)),body=JSON.stringify(d);if(body!==pendingBody||!pendingId){pendingId=crypto.randomUUID();pendingBody=body;}d.request_id=pendingId;busy=true;btn.disabled=true;btn.textContent='Submitting…';msg.textContent='';try{await api(endpoint,'POST',d,'');f.reset();pendingId='';pendingBody='';msg.textContent='Thank you. Your enquiry has been received by EDMIIT.';}catch(err){msg.textContent=err.message;}finally{busy=false;btn.disabled=false;btn.textContent='Submit enquiry';}};}}

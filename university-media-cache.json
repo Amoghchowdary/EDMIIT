@@ -614,7 +614,17 @@
     "logoCandidate": true,
     "logoEvidence": "named official organization structured data"
   },
-  "70": {},
+  "70": {
+    "photo": "/static/university-70-photo.webp",
+    "photoSource": "https://www.trentu.ca/news/story/26/12/15/holiday-hours-for-trents-campuses-in-peterborough-and-durham-greater-toronto-area",
+    "photoOriginal": "https://my.trentu.ca/portalv2/modules/api/news.php?f=display&id=361981",
+    "photoSha256": "0e729ed136ab61bf63eb2ca8458c6e11feaf9fd34056fd16c34a40a0808462fc",
+    "photoWidth": 1280,
+    "photoHeight": 720,
+    "photoReviewed": false,
+    "photoCandidate": true,
+    "photoEvidence": "official campus image with matching caption or location"
+  },
   "71": {},
   "72": {},
   "73": {
