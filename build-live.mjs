@@ -20,7 +20,7 @@ for(const f of js){let s=f==='university-media.js'?'const universityMedia='+JSON
  s=s.replace('if(version===renderVersion&&c.isConnected)c.innerHTML=`<p class="msg" role="status">${esc(e.message)}</p>`','if(version===renderVersion&&c.isConnected)workspaceError(c,e,()=>render(tab))').replace("if(!admin)v12Chat();render('Overview')}","if(!admin)v12Chat();render('Overview')}");
  s=s.replace('workspaceError(c,e,()=>render(tab))}}',"workspaceError(c,e,()=>render(tab))}finally{if(version===renderVersion&&c.isConnected)c.removeAttribute('aria-busy')}}");
  s=s.replace('<span class="pill">${esc(user.name)}</span>','<span class="pill">${esc(user.name)}</span><button type="button" id="workspace-refresh" class="btn outline">Refresh</button>');
- s=s.replace("let renderVersion=0;async function render(tab)","let renderVersion=0;$('#workspace-refresh').onclick=()=>{clearWorkspaceCache();render(document.querySelector('[data-tab].active')?.dataset.tab||'Overview')};async function render(tab)");
+ s=s.replace("let renderVersion=0;async function render(tab)","let renderVersion=0;const refreshButton=$('#workspace-refresh');if(refreshButton)refreshButton.onclick=()=>{clearWorkspaceCache();render(document.querySelector('[data-tab].active')?.dataset.tab||'Overview')};async function render(tab)");
  s=s.replace("aus:'australia'","aus:'australia',usa:'united states',us:'united states',america:'united states'");
  }
 

@@ -15,3 +15,8 @@
 .v26-nav-label{min-width:0;overflow-wrap:anywhere}.v26-inbox-count{margin-left:auto}.v26-top-logo{display:inline-flex;align-items:center;max-width:112px}.v26-top-logo img{display:block;max-width:100%;max-height:38px;object-fit:contain}.v26-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.shell .sidebar button:focus-visible{outline:3px solid #ff9a3d;outline-offset:2px}
 @media(max-width:760px){.shell .sidebar button[data-tab]{white-space:normal;min-height:48px}.v26-nav-icon{width:27px;height:27px}.v26-top-logo{max-width:80px}}
 @media(prefers-reduced-motion:reduce){.shell .sidebar button[data-tab],.v26-nav-icon{transition:none!important;transform:none!important}}
+
+/* Student portal: keep navigation in view while page content scrolls. */
+@media(min-width:901px){.student-shell .sidebar{position:sticky;top:0;height:100vh;height:100dvh;align-self:start;overflow-y:auto;overscroll-behavior:contain}.student-shell .workspace{min-width:0}}
+@media(max-width:900px){.student-shell .sidebar{position:sticky;top:0;z-index:30;align-self:start;max-width:100%;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain}.student-shell .sidebar button[data-tab]{flex:0 0 auto}.student-shell .sidebar .v26-sidebar-brand,.student-shell .sidebar .tag{flex:0 0 auto}.student-shell .topbar{position:relative;top:auto}}
+.student-shell .topbar{justify-content:flex-start}.v27-welcome{font-size:clamp(18px,2vw,24px);color:#10284e;line-height:1.3;overflow-wrap:anywhere}

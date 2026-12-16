@@ -1,0 +1,1 @@
+V27 student layout: sticky sidebar, student header shows welcome and name, messages remain available in sidebar. Existing V25 backend retained. Mobile navigation is horizontally scrollable; desktop sidebar independently scrolls if taller than viewport. Browser interaction and production delivery remain unverified. Deploy using Deploy-V25.ps1 and its required tests.
