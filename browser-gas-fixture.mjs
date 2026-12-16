@@ -1,4 +1,4 @@
-﻿import {loadGasSource} from './load-gas-source.mjs';
+import {loadGasSource} from './load-gas-source.mjs';
 import vm from 'node:vm';import fs from 'node:fs';import crypto from 'node:crypto';import assert from 'node:assert/strict';
 const props=new Map(),tables=new Map(),files=new Map(),sent=[];let locks=0;const cache=new Map();
 class Sheet{constructor(){this.rows=[]}getLastRow(){return this.rows.length}setFrozenRows(){}getRange(r,c,n,m){return {getValues:()=>Array.from({length:n},(_,i)=>Array.from({length:m},(_,j)=>this.rows[r-1+i]?.[c-1+j]??'')),setValues:values=>{for(let i=0;i<n;i++){this.rows[r-1+i]??=[];for(let j=0;j<m;j++)this.rows[r-1+i][c-1+j]=values[i][j]}}}}appendRow(r){this.rows.push(r)}deleteRow(r){this.rows.splice(r-1,1)}}
@@ -9,4 +9,3 @@ const ctx=vm.createContext(mock);vm.runInContext(loadGasSource(),ctx);ctx.setupE
 import readline from 'node:readline';
 const rl=readline.createInterface({input:process.stdin,terminal:false});
 rl.on('line',line=>{try{const x=JSON.parse(line);if(x.enableUploads===true){props.set('V14_UPLOADS_ENABLED','YES');console.log(JSON.stringify({ok:true}));return;}if(x.getCode){console.log(JSON.stringify({code:sent.filter(m=>m.to===x.getCode&&m.subject==='EDMIIT verification code').at(-1).body.match(/\b\d{6}\b/)[0]}));return;}const j=ctx.doPost({postData:{contents:JSON.stringify(x)}}).getContent();console.log(j);}catch(e){console.log(JSON.stringify({ok:false,error:e.message}));}});
-

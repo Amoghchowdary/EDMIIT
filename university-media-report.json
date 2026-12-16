@@ -68,6 +68,7 @@
     "logoStatus": "not retrieved",
     "photoStatus": "not retrieved",
     "errors": [
+      "https://styleguide.bcu.ac.uk/styles: fetch failed",
       "photo https://img.bcu.ac.uk/_bcuimages/curzon-address-131164407479958622.jpg: page.evaluate: Error: Image size unsuitable\n    at eval (eval at evaluate (:377:30), <anonymous>:1:197)\n    at async <anonymous>:388:23"
     ]
   },
@@ -1741,9 +1742,7 @@
     "photoSource": "",
     "logoStatus": "not retrieved",
     "photoStatus": "not retrieved",
-    "errors": [
-      "https://www.smu.edu/: fetch failed"
-    ]
+    "errors": []
   },
   {
     "id": 127,
