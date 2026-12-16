@@ -1,11 +1,11 @@
-// EDMIIT V24 | SINGLE-FILE GOOGLE APPS SCRIPT BACKEND
+// EDMIIT V25 | SINGLE-FILE GOOGLE APPS SCRIPT BACKEND
 // API entry points, independent functions, unchanged data schema.
 // Do not add duplicate legacy EDMIIT scripts to this project.
 
 // ============================================================================
 // 01 | SETTINGS
 // ============================================================================
-// EDMIIT V24 — configuration and immutable schema
+// EDMIIT V25 — configuration and immutable schema
 
 const ADMIN = 'edmiit.ind@gmail.com';
 const VERSION = 'EDMIIT V16 JSON OTP Sheets'; // Protocol retained for backwards compatibility.
@@ -13,9 +13,9 @@ const VERSION = 'EDMIIT V16 JSON OTP Sheets'; // Protocol retained for backwards
 const ACCOUNT_MODES = 18;
 const PUBLIC_ENQUIRIES = 19;
 const STUDENT_WORKSPACE = 20;
-const PERFORMANCE_RELEASE = 24;
-const AUTH_RELEASE = 24;
-const MODULE_RELEASE = 24;
+const PERFORMANCE_RELEASE = 25;
+const AUTH_RELEASE = 25;
+const MODULE_RELEASE = 25;
 const LOOKUP_THRESHOLD = 250;
 let requestTables_ = null;
 let requestSheet_ = null;
@@ -25,29 +25,45 @@ let requestConfig_ = null;
 const SCHEMA = {
 Users: ["id","email","name","role","created_at"],
 OTP: ["id","email","purpose","digest","expires","attempts","used","created_at"],
-Sessions: ["id","uid","role","email","expires"],
+Sessions: ["id","uid","role","email","expires","created_at"],
 Enquiries: ["id","name","email","country","level","status","created_at","mobile_number","request_id"],
 Loans: ["id","uid","name","email","country","amount","admission","status","note","created_at","mobile_number","request_id"],
 Intake: ["id","uid","first_name","middle_name","last_name","passport_number","date_of_birth","email","mobile_number","nationality","destination","study_level","last_qualification","last_qualification_stream","specialization","target_programme","target_intake","university_id","passport_status","target_university","onboarding_completed_at","consent_at"],
 Profiles: ["id","uid","qualification","subject","study_level","preferred_country","intake"],
-Applications: ["id","uid","country","programme","status"],
+Applications: ["id","uid","country","programme","status","created_at","updated_at","deadline","closed_at","source","follow_up_date","follow_up_note","history"],
 Checklist: ["id","uid","key","status","note"],
-Fees: ["id","uid","label","currency","amount_minor","status"],
-Plans: ["id","uid","counsellor","next_step","deadline"],
+Fees: ["id","uid","label","currency","amount_minor","status","scholarship_minor"],
+FeeReceipts: ["id","uid","fee_id","reference","amount_minor","paid_at","created_at"],
+Plans: ["id","uid","counsellor","next_step","deadline","assessment_status","assessment_data","assessment_updated_at","last_message_seen_id"],
 Tasks: ["id","uid","title","detail","deadline","status"],
 Documents: ["id","uid","kind","file_id","ext","size","uploaded_at","status","note"],
 Drafts: ["id","uid","kind","data"],
 Messages: ["id","uid","sender","body","created_at"],
 Audit: ["id","actor","action","created_at"]
 };
-const DOCS = ['passport','ssc','inter','degree','lor','sop','moi'];
+const DOCS = ['passport','ssc','inter','transcripts','cmm','provisional','degree','lor','sop','moi','english_test'];
+const APPLICATION_STATES = ['Submitted','Under review','Counselling','Application submitted','Application on hold','Offers pending','Conditional offer','Unconditional offer','Fee paid','Visa lodged','Visa granted','Enrolled','Visa refused','Rejected','Closed'];
+const TERMINAL_APPLICATION_STATES = ['Enrolled','Visa refused','Rejected','Closed'];
 const CHECK = [['profile','Academic profile and preferences','Profile review and next-step advice'],
   ['shortlist','Programme and university preferences','University shortlist guidance'],
   ['documents','Academic documents checklist','Document completeness feedback'],
   ['sop','Statement of purpose preparation','SOP review feedback'],
   ['application','Application requirements','Application progress and feedback'],
   ['offer','University response / offer status','Offer guidance where applicable'],
-  ['visa','Visa preparation checklist','Next-step guidance where applicable']
+  ['visa','Visa preparation checklist','Next-step guidance where applicable'],
+  ['funding','Funding and scholarship readiness','Funding evidence and fee plan'],
+  ['language','Language requirement','English examination or accepted waiver where applicable'],
+  ['enrollment','Enrollment preparation','Institution-specific enrollment instructions'],
+  ['loan_identity','Identity proof','Passport, Aadhaar or PAN as applicable to the lender; prepare privately'],
+  ['loan_residence','Residence evidence','Utility bill or other lender-accepted address evidence'],
+  ['loan_academics','Academic certificates','School, intermediate and degree marksheets / certificates'],
+  ['loan_tests','Entrance and English tests','GRE, TOEFL, IELTS, Duolingo or PTE only where applicable'],
+  ['loan_admission','Admission confirmation','Acceptance letter and I-20 or equivalent only when relevant'],
+  ['loan_bank','Sponsor bank statements','Prepare around six months of statements if requested; share only with the lender through its secure channel'],
+  ['loan_salaried','Salaried sponsor evidence','Recent salary slips and Form 16, as requested by the lender'],
+  ['loan_business','Self-employed sponsor evidence','Applicable business registration, tax returns, computation and financial statements'],
+  ['loan_agriculture','Agricultural sponsor evidence','Agricultural income certificate where applicable'],
+  ['loan_form','Loan application form','Check details and lender-specific requirements before submission']
 ];
 const props_ = () => PropertiesService.getScriptProperties();
 function config_(key){
@@ -62,7 +78,7 @@ function site_(){
 // ============================================================================
 // 02 | CODE
 // ============================================================================
-// EDMIIT V24 — small HTTP entry module.
+// EDMIIT V25 — small HTTP entry module.
 // Business operations live in their named .gs modules.
 
 function doGet(e) {
@@ -100,7 +116,7 @@ function rpc(path, method, data, token) {
 // ============================================================================
 // 03 | RUNTIME
 // ============================================================================
-// EDMIIT V24 — request lifecycle and lock boundaries.
+// EDMIIT V25 — request lifecycle and lock boundaries.
 
 function readConfig_() {
   const p = props_();
@@ -207,7 +223,7 @@ function executeRequest_(path, method, data, token) {
 // ============================================================================
 // 04 | ROUTER
 // ============================================================================
-// EDMIIT V24 — exact method + path registry, separate from application logic.
+// EDMIIT V25 — exact method + path registry, separate from application logic.
 // Each route selects one explicit handler, role policy, onboarding policy,
 // and lock policy. There is no dynamic function lookup from request data.
 
@@ -228,6 +244,9 @@ function routeRegistry_() {
     'GET /api/workspace/bootstrap': protectedRoute(workspaceBootstrap_, 'both', false, true),
     'GET /api/student': protectedRoute(studentWorkspace_, 'student'),
     'POST /api/student/request': protectedRoute(submitApplication_, 'student', true),
+    'POST /api/student/assessment': protectedRoute(submitAssessment_, 'student', true),
+    'GET /api/student/notifications': protectedRoute(studentNotifications_, 'student'),
+    'POST /api/student/messages/read': protectedRoute(markMessagesRead_, 'student', true),
     'POST /api/student/loan': protectedRoute(submitLoan_, 'student', true),
     'POST /api/student/checklist': protectedRoute(updateChecklist_, 'student', true),
     'POST /api/student/profile': protectedRoute(updateProfile_, 'student', true),
@@ -246,6 +265,9 @@ function routeRegistry_() {
     'GET /api/admin': protectedRoute(adminWorkspace_, 'admin'),
     'POST /api/admin/status': protectedRoute(adminEnquiryStatus_, 'admin', true, false, true),
     'POST /api/admin/application': protectedRoute(adminApplicationStatus_, 'admin', true, false, true),
+    'POST /api/admin/application-create': protectedRoute(adminCreateApplication_, 'admin', true, false, true),
+    'POST /api/admin/assessment': protectedRoute(adminAssessment_, 'admin', true, false, true),
+    'POST /api/admin/fee-receipt': protectedRoute(adminFeeReceipt_, 'admin', true, false, true),
     'POST /api/admin/loan': protectedRoute(adminLoanStatus_, 'admin', true, false, true),
     'POST /api/admin/checklist': protectedRoute(adminChecklist_, 'admin', true, false, true),
     'POST /api/admin/plan': protectedRoute(adminPlan_, 'admin', true, false, true),
@@ -318,7 +340,7 @@ function universityCountries_() {
 // ============================================================================
 // 05 | SECURITY
 // ============================================================================
-// EDMIIT V24 — input validation, identity and authorization primitives
+// EDMIIT V25 — input validation, identity and authorization primitives
 
 function now_(){
   return new Date().toISOString();
@@ -357,7 +379,7 @@ function identity_(t){
   if(s.role === 'enquiry')return s;
   const u = lookupRows_('Users','id',s.uid).find(x => x.role === s.role && x.email === s.email);
   if(!u || u.role === 'admin' && u.email !== ADMIN)throw Error('Access denied');
-  return Object.assign(clean_(u),{sid:s.id});
+  return Object.assign(clean_(u),{sid:s.id,login_at:s.created_at || ''});
 }
 function student_(id){
   if(!Number.isSafeInteger(id) || !lookupRows_('Users','id',id).some(x => x.role === 'student'))throw Error('Invalid student');
@@ -383,7 +405,7 @@ function authPurpose_(d){
 // ============================================================================
 // 06 | STORAGE
 // ============================================================================
-// EDMIIT V24 — Sheets access, request-local snapshots, and targeted large-table lookups.
+// EDMIIT V25 — Sheets access, request-local snapshots, and targeted large-table lookups.
 function sheet_(name) {
   if (!Object.prototype.hasOwnProperty.call(SCHEMA, name)) throw Error('Invalid table');
   if (!requestSheet_) requestSheet_ = SpreadsheetApp.openById(config_('V14_SHEET_ID'));
@@ -498,7 +520,7 @@ function change_(name, id, patch, uid) {
 // ============================================================================
 // 07 | AUTH
 // ============================================================================
-// EDMIIT V24 — account availability, OTP lifecycle and sessions.
+// EDMIIT V25 — account availability, OTP lifecycle and sessions.
 // All durable mutations are performed under the runtime's script lock.
 
 function accountLimit_(email) {
@@ -708,7 +730,7 @@ function otpVerify_(data) {
 
   write_('Sessions', {
     id: mac_('session:' + token), uid, role, email,
-    expires: Date.now() + (purpose === 'enquiry' ? 900000 : 28800000)
+    expires: Date.now() + (purpose === 'enquiry' ? 900000 : 28800000), created_at: now_()
   });
   row.attempts++;
   row.used = true;
@@ -723,7 +745,7 @@ function otpVerify_(data) {
 // ============================================================================
 // 08 | MAIL
 // ============================================================================
-// EDMIIT V24 — mail rendering and independent dispatch
+// EDMIIT V25 — mail rendering and independent dispatch
 
 const MAIL_LOGO_PNG = [
 'iVBORw0KGgoAAAANSUhEUgAAASwAAABfCAIAAADd3m35AABPU0lEQVR42u19d5gcxfF2VXXPbLis0ykHlIWQEAKRcxAZk4MJxgST',
@@ -1019,7 +1041,7 @@ function brandedMail_(to,subject,body,title,copy,code){
 function sendOtpEmail_(email, purpose, code) {
   const action = purpose === 'student-register' ? 'create your account' : 'continue securely';
   const body = 'Your EDMIIT verification code is ' + code + '.\n\nEnter this code on the EDMIIT website to ' + action + '. It expires in 5 minutes. Never share this code. If you did not request it, ignore this email.';
-  MailApp.sendEmail({to: email, subject: 'EDMIIT verification code', body, name: 'EDMIIT'});
+  MailApp.sendEmail({to: email, subject: 'EDMIIT verification code', body, name: 'EDMIIT', replyTo: ADMIN, htmlBody: '<div style="font-family:Arial,sans-serif;color:#102548;max-width:440px;padding:24px;border:1px solid #e1e8f3;border-radius:12px"><div style="font-size:23px;font-weight:800;color:#092951">EDMIIT<span style="color:#ff8400">.</span></div><h2 style="font-size:18px">Your verification code</h2><p style="font-size:32px;letter-spacing:5px;font-weight:700;color:#0c2e58">'+code+'</p><p>This code expires in 5 minutes. Never share it.</p><p style="font-size:12px;color:#52647a">If you did not request this code, ignore this email. EDMIIT · International education guidance</p></div>'});
 }
 function mailFailureCode_(error) {
   const message = String(error && error.message || '').toLowerCase();
@@ -1067,14 +1089,47 @@ function dispatchStaffAlert_(){
 // ============================================================================
 // 09 | STUDENT
 // ============================================================================
-// EDMIIT V24 — student portal, application, checklist and task handlers
+// EDMIIT V25 — student portal, application, checklist and task handlers
 
 function checklist_(uid){
   const a = own_('Checklist',uid);
   return CHECK.map(x => Object.assign({key:x[0],label:x[1],deliverable:x[2],status:'Not started',note:''},a.find(r => r.key === x[0]) || {}));
 }
-function studentData_(uid){
-  return {requests:own_('Applications',uid),checklist:checklist_(uid),fees:own_('Fees',uid),profile:get_('Profiles',uid,{qualification:'',subject:'',study_level:'',preferred_country:'',intake:''}),plan:get_('Plans',uid,{counsellor:'',next_step:'',deadline:''}),tasks:own_('Tasks',uid),loans:own_('Loans',uid)};
+function studentPlan_(uid) {
+  return get_('Plans',uid,{counsellor:'',next_step:'',deadline:'',assessment_status:'Pending',assessment_data:{},assessment_updated_at:'',last_message_seen_id:0});
+}
+function applicationAllowance_(uid, plan, requests) {
+  plan = plan || studentPlan_(uid); requests = requests || own_('Applications',uid);
+  const assessed = plan.assessment_status === 'Completed';
+  const used = new Set(requests.map(r => r.country)).size;
+  return {used, selfLimit:assessed?3:1, assistedLimit:assessed&&plan.counsellor?5:(assessed?3:1), assessed, counsellorAssigned:!!plan.counsellor};
+}
+function studentNotifications_(c) {
+  const plan = studentPlan_(c.uid), messages = own_('Messages',c.uid).filter(r => r.sender==='staff');
+  const last = Number(plan.last_message_seen_id)||0;
+  return {unread:messages.filter(r=>Number(r.id)>last).length, latest:messages.length?messages[messages.length-1].created_at:''};
+}
+function markMessagesRead_(c) {
+  const staff = own_('Messages',c.uid).filter(r=>r.sender==='staff');
+  const through = Number(c.d.through_id);
+  if (!Number.isSafeInteger(through)||through<0)throw Error('Invalid message reference');
+  const seen = Math.max(Number(studentPlan_(c.uid).last_message_seen_id)||0,...staff.filter(r=>r.id<=through).map(r=>r.id),0);
+  up_('Plans',c.uid,{last_message_seen_id:seen});
+  return {ok:true,unread:staff.filter(r=>r.id>seen).length};
+}
+function feeRecords_(uid) {
+  const receipts = own_('FeeReceipts',uid);
+  return own_('Fees',uid).map(f=>{
+    const receiptRows = receipts.filter(r=>r.fee_id===f.id), scholarship = Number(f.scholarship_minor)||0;
+    const net = Math.max(0,f.amount_minor-scholarship);
+    const paid = receiptRows.length?receiptRows.reduce((a,r)=>a+r.amount_minor,0):(f.status==='Paid'?net:0);
+    return {...f,scholarship_minor:scholarship,net_minor:net,paid_minor:paid,balance_minor:f.status==='Waived'?0:Math.max(0,net-paid),receipts:receiptRows,legacyPaid:f.status==='Paid'&&!receiptRows.length};
+  });
+}
+function studentData_(uid, loginAt, accountCreatedAt) {
+  const requests = own_('Applications',uid), plan = studentPlan_(uid);
+  const documents = own_('Documents',uid).map(r=>({kind:r.kind,uploaded_at:r.uploaded_at,status:r.status}));
+  return {requests,checklist:checklist_(uid),fees:feeRecords_(uid),profile:get_('Profiles',uid,{qualification:'',subject:'',study_level:'',preferred_country:'',intake:''}),plan,tasks:own_('Tasks',uid),loans:own_('Loans',uid),allowance:applicationAllowance_(uid,plan,requests),documents,loginAt:loginAt||'',accountCreatedAt:accountCreatedAt||'',notifications:studentNotifications_({uid})};
 }
 function currentUser_(c){
   const {u, uid} = c;
@@ -1085,15 +1140,34 @@ function workspaceBootstrap_(c){
   const user = {id:uid,name:u.name,email:u.email,role:u.role};
   if(admin)return {user};
   const intake = intakeRecord_(uid);
-  return {user,intake,workspace:intake.onboarding_completed_at?studentData_(uid):null};
+  return {user,intake,workspace:intake.onboarding_completed_at?studentData_(uid,u.login_at,u.created_at):null};
 }
-function studentWorkspace_(c){
-  const {uid} = c;
-  return studentData_(uid);
+function studentWorkspace_(c){ return studentData_(c.uid,c.u.login_at,c.u.created_at); }
+function createApplication_(uid, d, assisted) {
+  const country = one_(d.country,universityNames_()), programme = txt_(d.programme,100,true);
+  if (!intakeRecord_(uid).onboarding_completed_at)throw Error('Complete student onboarding first');
+  const requests=own_('Applications',uid), plan=studentPlan_(uid), allowance=applicationAllowance_(uid,plan,requests);
+  if(requests.some(r=>r.country===country))throw Error('An application for this university already exists. Contact your counsellor for changes.');
+  if(assisted&&(!allowance.assessed||!allowance.counsellorAssigned))throw Error('Complete assessment and assign a counsellor before adding an assisted application.');
+  if(allowance.used >= (assisted?allowance.assistedLimit:allowance.selfLimit))throw Error(allowance.assessed?'University limit reached. Contact your counsellor for further guidance.':'Complete your assessment to unlock more university applications.');
+  const time=now_();
+  add_('Applications',{uid,country,programme,status:'Submitted',created_at:time,updated_at:time,source:assisted?'Counsellor':'Student',history:[{status:'Submitted',at:time}]});
+  return {ok:true};
 }
-function submitApplication_(c){
-  const {d, uid, f} = c;
-  add_('Applications',{uid:uid,country:one_(d.country,universityNames_()),programme:f('programme',100),status:'Submitted'});
+function submitApplication_(c){return createApplication_(c.uid,c.d,false);}
+function adminCreateApplication_(c){return createApplication_(student_(c.d.uid),c.d,true);}
+function submitAssessment_(c){
+  const plan=studentPlan_(c.uid),d=c.d;
+  if(plan.assessment_status==='Completed'||plan.assessment_status==='Submitted')throw Error('Assessment already submitted. Please wait for your counsellor.');
+  const values={goals:txt_(d.goals,600,true),readiness:one_(d.readiness,['Ready','Preparing','Need guidance']),funding:one_(d.funding,['Self-funded','Scholarship','Education loan','Not decided']),language:one_(d.language,['Completed','Preparing','Not required / confirm with counsellor','Not decided'])};
+  if(d.confirm!=='yes')throw Error('Confirm your assessment details');
+  up_('Plans',c.uid,{assessment_status:'Submitted',assessment_data:values,assessment_updated_at:now_()});
+  return {ok:true};
+}
+function adminAssessment_(c){
+  const uid=student_(c.d.uid),plan=studentPlan_(uid),status=one_(c.d.status,['Correction required','Completed']);
+  if(plan.assessment_status!=='Submitted'||!plan.assessment_data||!plan.assessment_data.goals)throw Error('Student assessment must be submitted first');
+  up_('Plans',uid,{assessment_status:status,assessment_updated_at:now_()});
   return {ok:true};
 }
 function submitLoan_(c){
@@ -1128,7 +1202,7 @@ function updateTask_(c){
 // ============================================================================
 // 10 | INTAKE
 // ============================================================================
-// EDMIIT V24 — onboarding, secure documents, drafts and messaging
+// EDMIIT V25 — onboarding, secure documents, drafts and messaging
 
 function intakeRecord_(uid){
   const r = get_('Intake',uid,{});
@@ -1209,9 +1283,9 @@ function deleteFile_(c){
 }
 function saveDraft_(c){
   const {d, uid} = c;
-  const k = one_(d.kind,['lor','sop','moi','mos']),v = {};
+  const k = one_(d.kind,['declaration','lor','sop','moi','mos']),v = {};
   if(!d.values || typeof d.values !== 'object')throw Error('Invalid draft');
-  for(const key of ['name','institution','programme','author','relationship','date','body','achievements','goals','language','sender_institution','department','sender_address','destination_country','designation','contact'])v[key] = txt_(d.values[key]??'', ['body','achievements','goals','relationship'].includes(key)?3500:200,false);
+  for(const key of ['name','institution','programme','author','relationship','date','body','achievements','goals','language','sender_institution','department','sender_address','destination_country','designation','contact','signature'])v[key] = txt_(d.values[key]??'', ['body','achievements','goals','relationship'].includes(key)?3500:200,false);
   date_(v.date);
   up_('Drafts',uid,{kind:k,data:v},'kind');
   return {ok:true};
@@ -1233,7 +1307,7 @@ function reviewDocument_(c){
 // ============================================================================
 // 11 | ADMIN
 // ============================================================================
-// EDMIIT V24 — authorized operations, checklist review, fees and tasks
+// EDMIIT V25 — authorized operations, checklist review, fees and tasks
 
 function adminWorkspace_(c){
   const {uid, query, student} = c;
@@ -1250,7 +1324,14 @@ function adminEnquiryStatus_(c){
 }
 function adminApplicationStatus_(c){
   const {d} = c;
-  change_('Applications',d.id,{status:one_(d.status,['Submitted','Under review','Counselling','Closed'])});
+  const app=lookupRows_('Applications','id',d.id)[0];if(!app)throw Error('Application not found');
+  const status=one_(d.status,APPLICATION_STATES), time=now_(),history=Array.isArray(app.history)?app.history.slice():[];
+  if(status!==app.status)history.push({status,at:time});
+  const patch={status,updated_at:time,closed_at:TERMINAL_APPLICATION_STATES.includes(status)?(app.closed_at||time):'',history};
+  if(d.deadline!==undefined)patch.deadline=date_(txt_(d.deadline,10,false));
+  if(d.follow_up_date!==undefined)patch.follow_up_date=date_(txt_(d.follow_up_date,10,false));
+  if(d.follow_up_note!==undefined)patch.follow_up_note=txt_(d.follow_up_note,400,false);
+  change_('Applications',d.id,patch,app.uid);
   return {ok:true};
 }
 function adminLoanStatus_(c){
@@ -1278,23 +1359,43 @@ function adminTaskStatus_(c){
   change_('Tasks',d.id,{status:one_(d.status,['Open','Ready for review','Completed','Correction required'])},student_(d.uid));
   return {ok:true};
 }
+function minorAmount_(value, allowZero) {
+  const amount=String(value??'');
+  if(!/^\d{1,8}(\.\d{1,2})?$/.test(amount)||Number(amount)>10000000||(!allowZero&&Number(amount)<=0))throw Error('Invalid amount');
+  return Math.round(Number(amount)*100);
+}
 function adminFee_(c){
-  const {d, uid, f} = c;
-  const amount = f('amount',20);
-  if(!/^\d{1,8}(\.\d{1,2})?$/.test(amount) || Number(amount)<=0 || Number(amount)>10000000)throw Error('Invalid amount');
-  add_('Fees',{uid:student_(d.uid),label:f('label',100),currency:one_(d.currency,['INR','USD','CAD','GBP','AUD','EUR','NZD','AED']),amount_minor:Math.round(Number(amount)*100),status:one_(d.status,['Due','Paid','Waived'])});
+  const {d,f}=c, amount=minorAmount_(d.amount,false), scholarship=minorAmount_(d.scholarship||'0',true);
+  if(scholarship>amount)throw Error('Scholarship cannot exceed total fee');
+  add_('Fees',{uid:student_(d.uid),label:f('label',100),currency:one_(d.currency,['INR','USD','CAD','GBP','AUD','EUR','NZD','AED']),amount_minor:amount,scholarship_minor:scholarship,status:one_(d.status,['Due','Paid','Waived'])});
+  return {ok:true};
+}
+function adminFeeReceipt_(c){
+  const d=c.d,uid=student_(d.uid),fee=feeRecords_(uid).find(r=>r.id===d.id);
+  if(!fee||fee.status==='Waived')throw Error('Fee record not available');
+  const amount=minorAmount_(d.amount,false),reference=txt_(d.reference,100,true),paidAt=date_(txt_(d.paid_at,10,true));
+  if(paidAt>now_().slice(0,10))throw Error('Receipt date cannot be in the future');
+  if(fee.receipts.some(r=>r.reference===reference))throw Error('Receipt already recorded');
+  // A legacy fully-paid status may be documented with an actual receipt, without double counting it.
+  const recorded=fee.receipts.reduce((a,r)=>a+r.amount_minor,0);
+  if(recorded+amount>fee.net_minor)throw Error('Receipts exceed the net fee');
+  add_('FeeReceipts',{uid,fee_id:fee.id,reference,amount_minor:amount,paid_at:paidAt,created_at:now_()});
+  change_('Fees',fee.id,{status:recorded+amount===fee.net_minor?'Paid':'Due'},uid);
   return {ok:true};
 }
 function adminFeeStatus_(c){
-  const {d, uid} = c;
-  change_('Fees',d.id,{status:one_(d.status,['Due','Paid','Waived'])},student_(d.uid));
+  const d=c.d,uid=student_(d.uid),record=feeRecords_(uid).find(f=>f.id===d.id),status=one_(d.status,['Due','Paid','Waived']);
+  if(!record)throw Error('Fee record not found');
+  if(record.receipts.length&&status==='Paid'&&record.paid_minor<record.net_minor)throw Error('Record the remaining receipt first');
+  if(record.receipts.length&&status==='Due'&&record.paid_minor>=record.net_minor)throw Error('Fee is fully paid');
+  change_('Fees',d.id,{status},uid);
   return {ok:true};
 }
 
 // ============================================================================
 // 12 | ENQUIRIES
 // ============================================================================
-// EDMIIT V24 — public admission and loan enquiries
+// EDMIIT V25 — public admission and loan enquiries
 
 function publicEnquiry_(p,d,token){
   const table = p === '/api/leads'?'Enquiries':'Loans';
@@ -1347,7 +1448,7 @@ function publicEnquiry_(p,d,token){
 // ============================================================================
 // 13 | CATALOGUE
 // ============================================================================
-// EDMIIT V24 — education catalogue; data only, not request processing
+// EDMIIT V25 — education catalogue; data only, not request processing
 
 const EDUCATION_CATALOG = {
   "12th / Higher Secondary": {
@@ -2635,7 +2736,7 @@ function validateEducation_(data, intake) {
 // ============================================================================
 // 14 | DIRECTORY
 // ============================================================================
-// EDMIIT V24 — university data; one record per line
+// EDMIIT V25 — university data; one record per line
 
 const DIRECTORY_ = [
   {"id": 1, "name": "University of East Anglia (UEA)", "country": "United Kingdom"},
@@ -2775,7 +2876,7 @@ const DIRECTORY_ = [
 // ============================================================================
 // 15 | DIAGNOSTICS
 // ============================================================================
-// EDMIIT V24 — setup and independent admin diagnostics
+// EDMIIT V25 — setup and independent admin diagnostics
 
 function setupEdmiit_(){
   const p = props_();
@@ -2792,9 +2893,10 @@ function setupEdmiit_(){
       } else {
         const expected = SCHEMA[n],actual = s.getRange(1,1,1,expected.length).getValues()[0];
         if(JSON.stringify(actual) !== JSON.stringify(expected)){
-          const oldLength = expected.length-2;
-          if(!['Enquiries','Loans'].includes(n) || actual.slice(0,oldLength).some((v,i) => v !== expected[i]) || actual.slice(oldLength).some(v => v !== ''))throw Error('Schema mismatch: '+n);
-          s.getRange(1,oldLength+1,1,2).setValues([expected.slice(oldLength)]);
+          const priorLengths={Enquiries:expected.length-2,Loans:expected.length-2,Sessions:5,Applications:5,Plans:5,Fees:6};
+          const oldLength=priorLengths[n];
+          if(!oldLength || actual.slice(0,oldLength).some((v,i)=>v!==expected[i]) || actual.slice(oldLength).some(v=>v!==''))throw Error('Schema mismatch: '+n);
+          s.getRange(1,oldLength+1,1,expected.length-oldLength).setValues([expected.slice(oldLength)]);
         }
       }
     });
@@ -2811,6 +2913,15 @@ function setupEdmiit_(){
 function setupEdmiit(){
   if(String(Session.getActiveUser().getEmail()).toLowerCase() !== ADMIN)throw Error('Run setup from the EDMIIT admin Google account in the script editor');
   return setupEdmiit_();
+}
+
+// V25 upgrade for the existing production database. Refuse to create replacement storage.
+function upgradeV25() {
+  requireEditorAdmin_();
+  const p=props_();
+  if(!p.getProperty('V14_SHEET_ID')||!p.getProperty('V14_DRIVE_ID')||!p.getProperty('V14_SECRET'))throw Error('Existing production storage is missing. Restore original configuration before upgrading.');
+  setupEdmiit_();
+  return checkDatabase();
 }
 
 // Fast ping shows liveness only; it intentionally calls no Sheets, Drive or Mail services.
@@ -2882,7 +2993,7 @@ function reportCheck_(name, inspect) {
 function checkRouting() {
   return reportCheck_('Routing', () => {
     const routes = routeRegistry_();
-    return {ok: Object.keys(routes).length === 33 && Object.values(routes).every(r => typeof r.handler === 'function'), routes: Object.keys(routes).length};
+    return {ok: Object.keys(routes).length === 39 && Object.values(routes).every(r => typeof r.handler === 'function'), routes: Object.keys(routes).length};
   });
 }
 function checkDatabase() {

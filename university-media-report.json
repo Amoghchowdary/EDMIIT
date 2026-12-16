@@ -1741,7 +1741,9 @@
     "photoSource": "",
     "logoStatus": "not retrieved",
     "photoStatus": "not retrieved",
-    "errors": []
+    "errors": [
+      "https://www.smu.edu/: fetch failed"
+    ]
   },
   {
     "id": 127,

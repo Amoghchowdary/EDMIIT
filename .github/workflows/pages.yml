@@ -1,4 +1,4 @@
-name: EDMIIT V24 OTP Recovery Pages
+name: EDMIIT V25 OTP Recovery Pages
 on:
   push:
     branches: [main]
@@ -23,6 +23,7 @@ jobs:
       - run: npm test
       - run: npm run test:apps
       - run: npm run test:auth
+      - run: npm run test:student
       - run: npm run test:pages
       - name: Configure Pages
         if: github.event_name != 'pull_request'

@@ -4,7 +4,7 @@ const props=new Map(),tables=new Map(),files=new Map(),sent=[];let locks=0,readC
 class Sheet{constructor(){this.rows=[]}getLastRow(){return this.rows.length}setFrozenRows(){}getRange(r,c,n,m){return {getValues:()=>{readCalls++;cellsRead+=n*m;return Array.from({length:n},(_,i)=>Array.from({length:m},(_,j)=>this.rows[r-1+i]?.[c-1+j]??''));},createTextFinder:value=>{textFinders++;return {matchEntireCell(){return this},matchCase(){return this},useRegularExpression(){return this},findAll:()=>Array.from({length:n},(_,i)=>r+i).filter(row=>String(this.rows[row-1]?.[c-1]??'')===value).map(row=>({getRow:()=>row}))}},setValues:values=>{for(let i=0;i<n;i++){this.rows[r-1+i]??=[];for(let j=0;j<m;j++)this.rows[r-1+i][c-1+j]=values[i][j]}}}}appendRow(r){this.rows.push(r)}deleteRow(r){this.rows.splice(r-1,1)}}
 const ss={getId:()=> 'mock-sheet',getUrl:()=> 'https://example.test/sheet',getSheetByName:n=>tables.get(n),getSheets:()=>[...tables.values()],insertSheet:n=>{let s=new Sheet;s.getName=()=>n;tables.set(n,s);return s}};
 const mock={console,CacheService:{getScriptCache:()=>({get:k=>cache.get(k)||null,getAll:keys=>Object.fromEntries(keys.map(k=>[k,cache.get(k)||null])),put:(k,v)=>cache.set(k,String(v))})},ContentService:{MimeType:{JSON:"JSON"},createTextOutput:s=>({getContent:()=>s,setMimeType(){return this}})},PropertiesService:{getScriptProperties:()=>({getProperties:()=>Object.fromEntries(props),getProperty:k=>props.get(k)||null,setProperty:(k,v)=>props.set(k,String(v))})},Session:{getActiveUser:()=>({getEmail:()=>adminEditor?'edmiit.ind@gmail.com':'student@example.test'})},LockService:{getScriptLock:()=>{lockServiceCalls++;return {tryLock:()=>{lockCalls++;if(lockFailure)return false;locks++;return true},waitLock:()=>{locks++;lockCalls++},hasLock:()=>locks>0,releaseLock:()=>{locks--}}}},SpreadsheetApp:{openById:()=>ss,create:()=>ss,flush:()=>{}},Utilities:{getUuid:()=>crypto.randomUUID(),computeHmacSha256Signature:(s,k)=>[...crypto.createHmac('sha256',k).update(s).digest()],base64EncodeWebSafe:b=>Buffer.from(b).toString('base64url'),base64Decode:b=>[...Buffer.from(b,'base64')],base64Encode:b=>Buffer.from(b).toString('base64'),newBlob:(b,m,n)=>({getBytes:()=>b,m,n})},DriveApp:{createFolder:()=>({getId:()=> 'folder'}),getFolderById:()=>({createFile:b=>{let id=crypto.randomUUID();files.set(id,b);return {getId:()=>id}}}),getFileById:id=>({getBlob:()=>files.get(id),setTrashed:()=>files.delete(id)})},MailApp:{getRemainingDailyQuota:()=>mailQuota,sendEmail:m=>{assert.equal(locks,0,'Mail dispatch must never hold the shared lock');if(mailFailure)throw Error('Simulated MailApp failure');sent.push(m)}}};
-const ctx=vm.createContext(mock);vm.runInContext(loadGasSource(),ctx);ctx.setupEdmiit_();ctx.setupEdmiit_();assert.equal(tables.size,16);
+const ctx=vm.createContext(mock);vm.runInContext(loadGasSource(),ctx);ctx.setupEdmiit_();ctx.setupEdmiit_();assert.equal(tables.size,17);for(const [name,n] of Object.entries({Sessions:5,Applications:5,Plans:5,Fees:6}))tables.get(name).rows[0].splice(n);tables.delete('FeeReceipts');ctx.setupEdmiit_();assert.equal(tables.size,17);assert.equal(tables.get('Applications').rows[0].at(-1),'history');assert.equal(tables.get('Fees').rows[0].at(-1),'scholarship_minor');
 const call=(p,m='GET',d={},t='')=>JSON.parse(ctx.doPost({postData:{contents:JSON.stringify({protocol:16,path:p,method:m,data:d,token:t})}}).getContent());assert.equal(JSON.parse(ctx.doGet({}).getContent()).protocol,16);assert.equal(JSON.parse(ctx.doPost({postData:{contents:'bad'}}).getContent()).ok,false);assert.equal(call('/api/health').data.ok,true);assert.equal(call('/api/health').data.accountModes,18);const missing=tables.get('Tasks');tables.delete('Tasks');assert.equal(JSON.parse(ctx.doGet({}).getContent()).ok,false);tables.set('Tasks',missing);const ok=(r)=>{assert.equal(r.ok,true,JSON.stringify(r));return r.data};const no=(r)=>assert.equal(r.ok,false,JSON.stringify(r));
 const begin=(e,p)=>ok(call('/api/otp/start','POST',{email:e,purpose:p}));const verify=(e,p,c,code)=>call('/api/otp/verify','POST',{email:e,purpose:p,challenge:c,code});function auth(e,p){const c=begin(e,p),code=sent.at(-1).body.match(/\b\d{6}\b/)[0];const token=ok(verify(e,p,c.challenge,code)).token;no(verify(e,p,c.challenge,code));return token;}
 no(call('/api/admin'));no(call('/api/otp/start','POST',{email:'evil@example.test',purpose:'admin'}));no(call('/api/otp/start','POST',{email:'edmiit.ind@gmail.com',purpose:'student'}));
@@ -38,7 +38,7 @@ console.log('PASS: simulated Sheets setup, OTP mail/replay/attempt controls, adm
 
 // V20: account hints, mail template, full course catalogue and validation.
 assert.equal(call('/api/health').data.studentWorkspace,20);
-const hintExisting=ok(call('/api/account/check','POST',{email:newEmail,purpose:'student-register'}));assert.equal(hintExisting.available,false);assert(hintExisting.message.includes('already registered'));assert.deepEqual(Object.keys(hintExisting).sort(),['available','message']);assert.equal(ok(call('/api/account/check','POST',{email:'fresh@example.test',purpose:'student-register'})).available,true);assert.equal(ok(call('/api/account/check','POST',{email:newEmail,purpose:'student-login'})).available,true);assert.equal(ok(call('/api/account/check','POST',{email:'fresh@example.test',purpose:'student-login'})).available,false);const countMail=sent.length;no(call('/api/otp/start','POST',{email:newEmail,purpose:'student-register'}));assert.equal(sent.length,countMail);assert(sent.filter(m=>m.subject==='EDMIIT verification code').every(m=>m.htmlBody===undefined&&m.inlineImages===undefined&&/\b\d{6}\b/.test(m.body)&&m.body.includes('5 minutes')));
+const hintExisting=ok(call('/api/account/check','POST',{email:newEmail,purpose:'student-register'}));assert.equal(hintExisting.available,false);assert(hintExisting.message.includes('already registered'));assert.deepEqual(Object.keys(hintExisting).sort(),['available','message']);assert.equal(ok(call('/api/account/check','POST',{email:'fresh@example.test',purpose:'student-register'})).available,true);assert.equal(ok(call('/api/account/check','POST',{email:newEmail,purpose:'student-login'})).available,true);assert.equal(ok(call('/api/account/check','POST',{email:'fresh@example.test',purpose:'student-login'})).available,false);const countMail=sent.length;no(call('/api/otp/start','POST',{email:newEmail,purpose:'student-register'}));assert.equal(sent.length,countMail);assert(sent.filter(m=>m.subject==='EDMIIT verification code').every(m=>m.htmlBody.includes('EDMIIT')&&m.inlineImages===undefined&&/\b\d{6}\b/.test(m.body)&&m.body.includes('5 minutes')));
 const clientCatalog=vm.runInNewContext(fs.readFileSync('static/education-catalog.js','utf8')+'\nJSON.stringify(EDUCATION_CATALOG)');assert.equal(clientCatalog,vm.runInContext('JSON.stringify(EDUCATION_CATALOG)',ctx));const catalog=JSON.parse(clientCatalog);assert.equal(Object.keys(catalog).length,4);
 const ed20={...details,email:'second@example.test',education_catalog:20};for(const [level,courses] of Object.entries(catalog)){const course=Object.keys(courses)[0],specialization=courses[course][0];ok(call('/api/intake/save','POST',{...ed20,last_qualification:level,last_qualification_stream:course,specialization},s2));const d=ok(call('/api/intake','GET',{},s2)).intake;assert.equal(d.last_qualification,level);assert.equal(d.last_qualification_stream,course);assert.equal(d.specialization,specialization);}
 no(call('/api/intake/save','POST',{...ed20,last_qualification:'Diploma',last_qualification_stream:'MBBS (Medicine)',specialization:'Medicine and Surgery'},s2));ok(call('/api/intake/save','POST',{...ed20,last_qualification:'Diploma',last_qualification_stream:'Unique course',specialization:'Unique branch',education_custom_course:true,education_custom_specialization:true},s2));assert.equal(ok(call('/api/intake','GET',{},s2)).intake.last_qualification_stream,'Unique course');
@@ -47,16 +47,16 @@ console.log('PASS: V20 dependent academic catalogue parity, all four levels, cus
 let limited=false;for(let i=0;i<15;i++){const x=call('/api/account/check','POST',{email:'limit-test@example.test',purpose:'student-register'});if(!x.ok){assert(x.error.includes('Too many account checks'));limited=true;break;}}assert(limited);console.log('PASS: account check throttling fixture');
 
 // V21: authenticated bootstrap and scoped reads must not lock or reread Sheets tables.
-assert.equal(call('/api/health').data.performanceRelease,24);assert.equal(call('/api/health').data.universityCount,132);no(call('/api/workspace/bootstrap'));
+assert.equal(call('/api/health').data.performanceRelease,25);assert.equal(call('/api/health').data.universityCount,132);no(call('/api/workspace/bootstrap'));
 let boot=ok(call('/api/workspace/bootstrap','GET',{},created));assert.equal(boot.workspace,null);assert.equal(boot.user.email,newEmail);
-readCalls=0;lockCalls=0;boot=ok(call('/api/workspace/bootstrap','GET',{},s2));assert(boot.intake.onboarding_completed_at);assert(boot.workspace);assert.equal(boot.user.email,'second@example.test');assert.equal(lockCalls,0);const bootstrapReads=readCalls;assert(bootstrapReads<=10);
+readCalls=0;lockCalls=0;boot=ok(call('/api/workspace/bootstrap','GET',{},s2));assert(boot.intake.onboarding_completed_at);assert(boot.workspace);assert.equal(boot.user.email,'second@example.test');assert.equal(lockCalls,0);const bootstrapReads=readCalls;assert(bootstrapReads<=13);
 readCalls=0;const overview=ok(call('/api/admin?scope=overview','GET',{},a));assert(overview.students.length>=3);assert(overview.leads.length>0);assert.equal(overview.requests.length,0);assert.equal(lockCalls,0);const adminReads=readCalls;assert(adminReads<=3);
-readCalls=0;const all=ok(call('/api/admin','GET',{},a));assert(all.students.length>=3);assert(readCalls<=10);assert.equal(lockCalls,0);no(call('/api/admin?scope=overview','GET',{},s2));
+readCalls=0;const all=ok(call('/api/admin','GET',{},a));assert(all.students.length>=3);assert(readCalls<=13);assert.equal(lockCalls,0);no(call('/api/admin?scope=overview','GET',{},s2));
 let usa=ok(call('/api/intake/save','POST',{...ed20,destination:'United States',university_id:'113',last_qualification:'Diploma',last_qualification_stream:'Unique course',specialization:'Unique branch',education_custom_course:true,education_custom_specialization:true},s2));assert(usa.ok);assert.equal(ok(call('/api/workspace/bootstrap','GET',{},s2)).intake.target_university,'Florida Atlantic University');
 console.log(`PASS: bootstrap ${bootstrapReads} table reads, admin overview ${adminReads} table reads, no read locks, 132 institutions; US onboarding validated`);
 
 // V22: direct OTP path, request idempotency, delivery uncertainty, lock isolation and verification recovery.
-assert.equal(call('/api/health').data.authRelease,24);
+assert.equal(call('/api/health').data.authRelease,25);
 let request_id=crypto.randomUUID(),email='retry-v22@example.test',purpose='student-register',sendCount=sent.length;
 readCalls=0;lockCalls=0;
 let reserved=ok(call('/api/otp/start','POST',{email,purpose,request_id}));
@@ -83,13 +83,13 @@ lockCalls=0;ok(call('/api/account/check','POST',{email:'lookup-v22@example.test'
 console.log('PASS: V22 challenge reservation, mail outside lock, two table reads, duplicate/unknown delivery recovery, retry-safe verification, quota and busy states, invalid-code and lookup isolation');
 
 
-// V24: exact method/role registry, independently runnable private checks and cheap liveness.
+// V25: exact method/role registry, independently runnable private checks and cheap liveness.
 const registry=vm.runInContext('routeRegistry_()',ctx);
-assert.equal(Object.keys(registry).length,33);
-assert.equal(call('/api/health').data.moduleRelease,24);
+assert.equal(Object.keys(registry).length,39);
+assert.equal(call('/api/health').data.moduleRelease,25);
 const beforePingRead=readCalls,beforeLockService=lockServiceCalls,beforePingMail=sent.length;
 const ping=JSON.parse(ctx.doGet({parameter:{ping:'1'}}).getContent());
-assert.equal(ping.mode,'ping');assert.equal(ping.ok,true);assert.equal(ping.moduleRelease,24);
+assert.equal(ping.mode,'ping');assert.equal(ping.ok,true);assert.equal(ping.moduleRelease,25);
 assert.equal(call('/api/ping').data.mode,'ping');
 assert.equal(readCalls,beforePingRead);assert.equal(lockServiceCalls,beforeLockService);assert.equal(sent.length,beforePingMail);
 assert.equal(call('/api/health').data.mode,'deep');
@@ -103,7 +103,7 @@ no(call('/api/admin/status','POST',{id:1,status:'Closed'},s2));
 no(call('/api/student/checklist','GET',{},s2));
 no(call('/api/otp/start?x=1','POST',{email:'test@example.test',purpose:'student-register'}));
 no(call('/api/unknown','POST',{},a));
-console.log('PASS: 33 exact routes, role/method isolation, 8 read-only editor checks, admin-only execution, zero-Sheets ping');
+console.log('PASS: 39 exact routes, role/method isolation, 8 read-only editor checks, admin-only execution, zero-Sheets ping');
 
 const userTable=tables.get('Users'),sessionTable=tables.get('Sessions'),otpTable=tables.get('OTP');
 const encode=(keys,values)=>keys.map(k=>JSON.stringify(values[k]??''));
@@ -119,32 +119,53 @@ assert.equal(textFinders,2);assert.equal(cellsRead,schema.Users.length+schema.Se
 assert.equal(lockServiceCalls,0);
 const fullCells=(userTable.getLastRow()-1)*schema.Users.length+(sessionTable.getLastRow()-1)*schema.Sessions.length;
 console.log('PASS: large-table session+user lookup transferred '+cellsRead+' row cells instead of '+fullCells+'; two exact searches, no locks or persistent auth cache');
-let largeChallenge=ok(call('/api/otp/start','POST',{email:'large-v24@example.test',purpose:'student-register',request_id:crypto.randomUUID()}));
+let largeChallenge=ok(call('/api/otp/start','POST',{email:'large-v25@example.test',purpose:'student-register',request_id:crypto.randomUUID()}));
 let largeCode=sent.at(-1).body.match(/\b\d{6}\b/)[0];textFinders=0;
-const largeSession=ok(call('/api/otp/verify','POST',{email:'large-v24@example.test',purpose:'student-register',challenge:largeChallenge.challenge,code:largeCode,verify_request_id:crypto.randomUUID()}));
-assert(textFinders>=2);assert.equal(ok(call('/api/me','GET',{},largeSession.token)).email,'large-v24@example.test');
+const largeSession=ok(call('/api/otp/verify','POST',{email:'large-v25@example.test',purpose:'student-register',challenge:largeChallenge.challenge,code:largeCode,verify_request_id:crypto.randomUUID()}));
+assert(textFinders>=2);assert.equal(ok(call('/api/me','GET',{},largeSession.token)).email,'large-v25@example.test');
 no(call('/api/otp/verify','POST',{email:'cross@example.test',purpose:'student-register',challenge:largeChallenge.challenge,code:largeCode,verify_request_id:crypto.randomUUID()}));
 console.log('PASS: large OTP and Users table authentication and cross-inbox denial');
 
-// V24: recover a delivered OTP even if the start response and original request ID were lost.
-const recoveryEmail='lost-response-v24@example.test', recoveryPurpose='student-register';
+// V25: recover a delivered OTP even if the start response and original request ID were lost.
+const recoveryEmail='lost-response-v25@example.test', recoveryPurpose='student-register';
 const original=ok(call('/api/otp/start','POST',{email:recoveryEmail,purpose:recoveryPurpose,request_id:crypto.randomUUID()}));
-const delivered=sent.at(-1);assert.equal(delivered.to,recoveryEmail);assert.equal(delivered.inlineImages,undefined);assert.equal(delivered.htmlBody,undefined);
+const delivered=sent.at(-1);assert.equal(delivered.to,recoveryEmail);assert.equal(delivered.inlineImages,undefined);assert(delivered.htmlBody.includes('EDMIIT'));assert.equal(delivered.name,'EDMIIT');assert.equal(delivered.replyTo,'edmiit.ind@gmail.com');
 const recoveryCode=delivered.body.match(/\b\d{6}\b/)[0], fallback={email:recoveryEmail,purpose:recoveryPurpose,challenge:crypto.randomUUID(),verify_request_id:crypto.randomUUID(),recover_from_inbox:true,code:recoveryCode};
 no(call('/api/otp/verify','POST',{...fallback,recover_from_inbox:false}));
-no(call('/api/otp/verify','POST',{...fallback,email:'wrong-inbox-v24@example.test'}));
+no(call('/api/otp/verify','POST',{...fallback,email:'wrong-inbox-v25@example.test'}));
 no(call('/api/otp/verify','POST',{...fallback,purpose:'student-login'}));
 no(call('/api/otp/verify','POST',{...fallback,challenge:largeChallenge.challenge}));
 const recovered=ok(call('/api/otp/verify','POST',fallback));assert.equal(ok(call('/api/otp/verify','POST',fallback)).token,recovered.token);no(call('/api/otp/verify','POST',{...fallback,verify_request_id:crypto.randomUUID()}));
-const retryInbox='resend-v24@example.test';mailFailure=true;const failedStart=ok(call('/api/otp/start','POST',{email:retryInbox,purpose:recoveryPurpose,request_id:crypto.randomUUID()}));assert.equal(failedStart.deliveryCode,'MAIL_UNCONFIRMED');mailFailure=false;
+const retryInbox='resend-v25@example.test';mailFailure=true;const failedStart=ok(call('/api/otp/start','POST',{email:retryInbox,purpose:recoveryPurpose,request_id:crypto.randomUUID()}));assert.equal(failedStart.deliveryCode,'MAIL_UNCONFIRMED');mailFailure=false;
 const oldSent=sent.length;assert.equal(ok(call('/api/otp/start','POST',{email:retryInbox,purpose:recoveryPurpose,request_id:crypto.randomUUID()})).challenge,failedStart.challenge);assert.equal(sent.length,oldSent);
 ageOtp(retryInbox);const resendResult=ok(call('/api/otp/start','POST',{email:retryInbox,purpose:recoveryPurpose,request_id:crypto.randomUUID(),resend:true}));assert.notEqual(resendResult.challenge,failedStart.challenge);assert.equal(resendResult.delivery,'sent');assert.equal(sent.length,oldSent+1);
 const newCode=sent.at(-1).body.match(/\b\d{6}\b/)[0];no(call('/api/otp/verify','POST',{email:retryInbox,purpose:recoveryPurpose,challenge:failedStart.challenge,code:newCode,verify_request_id:crypto.randomUUID(),recover_from_inbox:true}));
 const badRecovery={email:retryInbox,purpose:recoveryPurpose,challenge:crypto.randomUUID(),code:newCode==='111111'?'222222':'111111',recover_from_inbox:true};
 for(let i=0;i<5;i++)no(call('/api/otp/verify','POST',{...badRecovery,challenge:crypto.randomUUID(),verify_request_id:crypto.randomUUID()}));
 no(call('/api/otp/verify','POST',{...badRecovery,code:newCode,verify_request_id:crypto.randomUUID()}));
-const countMailV24=sent.length;assert.equal(ctx.sendAdminMailTest().ok,true);assert.equal(sent.length,countMailV24+1);assert.equal(sent.at(-1).to,'edmiit.ind@gmail.com');adminEditor=false;assert.throws(()=>ctx.sendAdminMailTest(),/administrator/);adminEditor=true;
-console.log('PASS: V24 missing-reference OTP recovery, bounded attempts, inbox/purpose isolation, duplicate suppression, manual resend following mail failure, small OTP mail, editor-only mail test');
+const countMailV25=sent.length;assert.equal(ctx.sendAdminMailTest().ok,true);assert.equal(sent.length,countMailV25+1);assert.equal(sent.at(-1).to,'edmiit.ind@gmail.com');adminEditor=false;assert.throws(()=>ctx.sendAdminMailTest(),/administrator/);adminEditor=true;
+console.log('PASS: V25 missing-reference OTP recovery, bounded attempts, inbox/purpose isolation, duplicate suppression, manual resend following mail failure, small OTP mail, editor-only mail test');
+
+// V25: application cap, staff assessment, assisted application cap and record ownership.
+ageOtp('student@example.test');const v25s=auth('student@example.test','student-login');
+const uniNames=vm.runInContext('universityNames_()',ctx).filter(x=>x!=='University of East Anglia (UEA)');
+const apply=(country,token=v25s)=>call('/api/student/request','POST',{country,programme:'MSc Test'},token);
+assert.equal(ok(call('/api/student','GET',{},v25s)).allowance.selfLimit,1);no(apply(uniNames[0]));no(apply('University of East Anglia (UEA)'));
+no(call('/api/admin/application-create','POST',{uid,country:uniNames[0],programme:'MSc'},a));no(call('/api/admin/assessment','POST',{uid,status:'Completed'},a));
+const assessment={goals:'Study computing and software systems',readiness:'Ready',funding:'Scholarship',language:'Preparing',confirm:'yes'};
+no(call('/api/student/assessment','POST',{...assessment,confirm:''},v25s));ok(call('/api/student/assessment','POST',assessment,v25s));no(apply(uniNames[0]));no(call('/api/admin/assessment','POST',{uid,status:'Completed'},v25s));ok(call('/api/admin/assessment','POST',{uid,status:'Correction required'},a));no(call('/api/admin/assessment','POST',{uid,status:'Completed'},a));ok(call('/api/student/assessment','POST',assessment,v25s));ok(call('/api/admin/assessment','POST',{uid,status:'Completed'},a));
+assert.equal(ok(call('/api/student','GET',{},v25s)).allowance.selfLimit,3);ok(apply(uniNames[0]));ok(apply(uniNames[1]));no(apply(uniNames[2]));
+no(call('/api/admin/application-create','POST',{uid,country:uniNames[2],programme:'MSc'},v25s));ok(call('/api/admin/application-create','POST',{uid,country:uniNames[2],programme:'MSc'},a));ok(call('/api/admin/application-create','POST',{uid,country:uniNames[3],programme:'MSc'},a));no(call('/api/admin/application-create','POST',{uid,country:uniNames[4],programme:'MSc'},a));
+let student25=ok(call('/api/student','GET',{},v25s));assert.equal(student25.requests.length,5);assert.equal(student25.allowance.assistedLimit,5);assert(student25.loginAt);assert.equal(ok(call('/api/student','GET',{},s2)).allowance.used,0);
+const app25=student25.requests.at(-1);ok(call('/api/admin/application','POST',{id:app25.id,status:'Conditional offer',deadline:'2027-02-01',follow_up_date:'2027-01-01',follow_up_note:'Check offer'},a));no(call('/api/admin/application','POST',{id:app25.id,status:'Enrolled'},s2));ok(call('/api/admin/application','POST',{id:app25.id,status:'Enrolled'},a));const app25Closed=ok(call('/api/student','GET',{},v25s)).requests.find(r=>r.id===app25.id);assert(app25Closed.closed_at&&app25Closed.created_at);assert.equal(app25Closed.deadline,'2027-02-01');assert.equal(app25Closed.history.at(-1).status,'Enrolled');no(apply(uniNames[4]));
+// Fee and receipt amounts stay integer minor units, currency-separated, and staff-only.
+no(call('/api/admin/fee','POST',{uid,label:'Invalid scholarship',currency:'INR',amount:'100',scholarship:'101',status:'Due'},a));ok(call('/api/admin/fee','POST',{uid,label:'Tuition V25',currency:'INR',amount:'1000',scholarship:'200',status:'Due'},a));const f25=ok(call('/api/student','GET',{},v25s)).fees.find(r=>r.label==='Tuition V25');assert.equal(f25.balance_minor,80000);
+const receipt25={uid,id:f25.id,reference:'R-25-1',amount:'300',paid_at:'2026-01-01'};no(call('/api/admin/fee-receipt','POST',receipt25,v25s));no(call('/api/admin/fee-receipt','POST',{...receipt25,uid:uid2},a));ok(call('/api/admin/fee-receipt','POST',receipt25,a));no(call('/api/admin/fee-receipt','POST',receipt25,a));no(call('/api/admin/fee-receipt','POST',{...receipt25,reference:'R-25-2',amount:'501'},a));let fee25=ok(call('/api/student','GET',{},v25s)).fees.find(r=>r.id===f25.id);assert.equal(fee25.paid_minor,30000);assert.equal(fee25.balance_minor,50000);assert.equal(fee25.receipts.length,1);ok(call('/api/admin/fee-receipt','POST',{...receipt25,reference:'R-25-2',amount:'500'},a));fee25=ok(call('/api/student','GET',{},v25s)).fees.find(r=>r.id===f25.id);assert.equal(fee25.status,'Paid');assert.equal(fee25.balance_minor,0);assert(!ok(call('/api/student','GET',{},s2)).fees.some(r=>r.id===fee25.id));
+// Notifications are scoped to the student; marking a viewed message never marks a later one.
+const beforeMessage=ok(call('/api/student/notifications','GET',{},v25s)).unread;ok(call('/api/intake/message','POST',{uid,body:'V25 private notification'},a));assert.equal(ok(call('/api/student/notifications','GET',{},v25s)).unread,beforeMessage+1);const lastSeen=ok(call('/api/intake','GET',{},v25s)).messages.at(-1).id;ok(call('/api/intake/message','POST',{uid,body:'Later message'},a));const marked=ok(call('/api/student/messages/read','POST',{through_id:lastSeen},v25s));assert.equal(marked.unread,1);assert.equal(ok(call('/api/student/notifications','GET',{},v25s)).unread,1);assert.equal(ok(call('/api/student/notifications','GET',{},s2)).unread,0);
+props.set('V14_UPLOADS_ENABLED','YES');for(const kind of ['transcripts','cmm','provisional','english_test'])ok(call('/api/intake/upload','POST',{kind,consent:'yes',content:Buffer.from('%PDF-1.4 mock').toString('base64')},v25s));assert(ok(call('/api/intake','GET',{},v25s)).documents.some(x=>x.kind==='cmm'));no(call('/api/intake/file?kind=cmm','GET',{},s2));ok(call('/api/intake/draft','POST',{kind:'declaration',values:{name:'Student Test',body:'Genuine information',date:'2026-01-01',signature:'Student Test'}},v25s));assert.equal(ok(call('/api/intake','GET',{},v25s)).drafts.declaration.signature,'Student Test');
+assert.equal(ctx.upgradeV25().ok,true);adminEditor=false;assert.throws(()=>ctx.upgradeV25(),/administrator/);adminEditor=true;
+console.log('PASS: V25 1/3/5 server limits, assessment correction and approval, counselor-only application creation, status history, closure dates, scholarship and receipt accounting, message isolation/read markers, expanded vault and declaration');
 
 // The readiness check includes application cap, without exposing addresses or sending mail.
 for(let i=0;i<60;i++)otpTable.appendRow(encode(schema.OTP,{id:'limit-probe-'+i,created_at:Date.now(),used:true,expires:0,attempts:0,digest:'test'}));

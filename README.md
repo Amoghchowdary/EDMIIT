@@ -1,10 +1,7 @@
-# EDMIIT V24 — single-file backend and OTP recovery
+# EDMIIT V25 — integrated student workspace
 
-Complete EDMIIT website, student portal, admin portal and Apps Script backend. V24 retains the existing production design and student workspace while improving the login/verification flow. No database schema migration.
+Frontend, student/admin portal and single-file Google Apps Script backend. 39 exact API routes, 17 tables, 132 institution records. Existing production spreadsheet/Drive retained through append-only `upgradeV25` (mandatory). See APPS_SCRIPT_DEPLOYMENT.md and GITHUB_PAGES_DEPLOYMENT.md.
 
-- Exactly one Apps Script code file: `apps-script/Code.gs` (15 labelled functional blocks, 33 API routes, 8 read-only checks and one manual admin mail test).
-- Single direct send request, attachment-free OTP mail outside the lock, active challenge resume, code-entry recovery after reload or lost response, bounded verification and same-request replay.
-- Deployment: install the backend FIRST using APPS_SCRIPT_DEPLOYMENT.md. Then run Deploy-V24.ps1 using GITHUB_PAGES_DEPLOYMENT.md. Both sides must report release 24; the Apps Script API protocol stays 16.
-- Local tests: `npm run check`, `npm run test:gas`, `npm run test:auth`, `npm run test:pages`, `npm test`, `npm run test:media`. `npm run test:auth:browser` requires Playwright and Chromium.
+V25: application status dashboard, staff-approved assessment and server-side 1/3/5 university limits, counselor allotment, timeline and countdown, payment receipts and scholarships, personal profile without onboarding loop, academic vault, optional checklists, distinct education loan document categories based on supplied reference, document studio declaration/samples/drafts, unread messages at top, simplified returning-student email OTP and restored academic motion, branded lightweight HTML/plain-text OTP, one homepage CTA, public checklist resource, private routes noindex.
 
-See V24_RELEASE.md for evidence, limitations and rollback. University media collection is separate; retain existing reviewed institution assets on deployment.
+Local tests: npm run check; npm run test:gas; npm run test:auth; npm run test:student; npm run test:pages; npm test; npm run test:media. Browser gate: npm run test:auth:browser (requires Playwright + Chromium). Do not skip production health, actual inbox acceptance or browser/CORS before publishing. No credentials in this package. See V25_RELEASE.md for evidence and limitations.
