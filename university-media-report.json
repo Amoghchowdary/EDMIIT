@@ -1770,7 +1770,6 @@
     "logoStatus": "not retrieved",
     "photoStatus": "cached source candidate; identity and reuse review pending",
     "errors": [
-      "https://mtsu.edu/maps/: The operation was aborted due to timeout",
       "logo https://www.mtsu.edu/wp-content/uploads/2026/01/MTSUshort_150-png.webp: page.evaluate: Error: Blank or white-only image\n    at eval (eval at evaluate (:377:30), <anonymous>:1:728)\n    at async <anonymous>:388:23"
     ]
   },

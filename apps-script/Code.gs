@@ -13,9 +13,9 @@ const VERSION = 'EDMIIT V16 JSON OTP Sheets'; // Protocol retained for backwards
 const ACCOUNT_MODES = 18;
 const PUBLIC_ENQUIRIES = 19;
 const STUDENT_WORKSPACE = 20;
-const PERFORMANCE_RELEASE = 28;
+const PERFORMANCE_RELEASE = 29;
 const AUTH_RELEASE = 25;
-const MODULE_RELEASE = 28;
+const MODULE_RELEASE = 29;
 const LOOKUP_THRESHOLD = 250;
 let requestTables_ = null;
 let requestSheet_ = null;
@@ -1270,6 +1270,12 @@ function correctIntake_(c) {
   audit_(c.u.email,'Personal profile corrected: student '+target);
   return {intake:intakeRecord_(target),name};
 }
+function privateUploadFolder_(id) {
+  if(!id)throw Error('Document storage has not been configured');
+  const folder=DriveApp.getFolderById(id);
+  if(!folder||folder.getSharingAccess()!==DriveApp.Access.PRIVATE)throw Error('Document storage must be restricted to authorized users');
+  return folder;
+}
 function uploadFile_(c){
   const {d, uid} = c;
   if(config_('V14_UPLOADS_ENABLED') !== 'YES')throw Error('Document uploads are disabled pending privacy and malware review.');
@@ -1281,10 +1287,13 @@ function uploadFile_(c){
   let ext = h.slice(0,5).join(',') === '37,80,68,70,45'?'pdf':h.slice(0,3).join(',') === '255,216,255'?'jpg':h.join(',') === '137,80,78,71,13,10,26,10'?'png':'';
   if(!ext)throw Error('Invalid file type');
   const prev = own_('Documents',uid).find(x => x.kind === k);
-  const file = DriveApp.getFolderById(config_('V14_DRIVE_ID')).createFile(Utilities.newBlob(b,'application/octet-stream',Utilities.getUuid()+'.'+ext));
-  up_('Documents',uid,{kind:k,file_id:file.getId(),ext:ext,size:b.length,uploaded_at:now_(),status:'Submitted',note:''},'kind');
-  if(prev)DriveApp.getFileById(prev.file_id).setTrashed(true);
-  return {ok:true};
+  const folder = privateUploadFolder_(config_('V14_DRIVE_ID'));
+  const mime={pdf:'application/pdf',jpg:'image/jpeg',png:'image/png'}[ext];
+  const file = folder.createFile(Utilities.newBlob(b,mime,Utilities.getUuid()+'.'+ext));
+  const record={kind:k,ext:ext,size:b.length,uploaded_at:now_(),status:'Submitted',note:''};
+  try{up_('Documents',uid,{...record,file_id:file.getId()},'kind');}catch(e){try{DriveApp.getFileById(file.getId()).setTrashed(true)}catch(_){}throw e;}
+  if(prev){try{DriveApp.getFileById(prev.file_id).setTrashed(true)}catch(e){console.warn('Previous document cleanup requires administrator review');}}
+  return {ok:true,document:{...record,name:k+'.'+ext}};
 }
 function deleteFile_(c){
   const {d, uid} = c;
@@ -2980,9 +2989,10 @@ function health_() {
     Object.values(tableCheck_(p, Object.keys(SCHEMA))).every(Boolean) &&
     !!DriveApp.getFolderById(p.V14_DRIVE_ID);
     if (ready) MailApp.getRemainingDailyQuota();
-    return releaseInfo_(!!ready, 'deep');
+    let uploadsReady=false;try{uploadsReady=!!(p.V14_UPLOADS_ENABLED==='YES'&&privateUploadFolder_(p.V14_DRIVE_ID));}catch(_){}
+    return {...releaseInfo_(!!ready, 'deep'),uploadsReady};
   } catch (_) {
-    return releaseInfo_(false, 'deep');
+    return {...releaseInfo_(false, 'deep'),uploadsReady:false};
   }
 }
 
@@ -3068,7 +3078,7 @@ function checkDocuments() {
   return reportCheck_('Documents', () => {
     const config = readConfig_();
     const tables = tableCheck_(config, ['Documents']);
-    return {ok: tables.Documents && !!config.V14_DRIVE_ID && !!DriveApp.getFolderById(config.V14_DRIVE_ID), uploadsEnabled: config.V14_UPLOADS_ENABLED === 'YES'};
+    let restricted=false;try{restricted=!!privateUploadFolder_(config.V14_DRIVE_ID);}catch(_){}return {ok:tables.Documents&&restricted,uploadsEnabled:config.V14_UPLOADS_ENABLED==='YES',storageRestricted:restricted,uploadsReady:tables.Documents&&restricted&&config.V14_UPLOADS_ENABLED==='YES'};
   });
 }
 function checkChecklist() {
@@ -3078,6 +3088,20 @@ function checkChecklist() {
   });
 }
 function upgradeV28() { return upgradeV25(); }
+function upgradeV29() {
+  requireEditorAdmin_();
+  const result=upgradeV25();
+  if(!result.ok)throw Error('Database readiness failed');
+  return enableDocumentUploadsV29();
+}
+function enableDocumentUploadsV29() {
+  requireEditorAdmin_();
+  const cfg=readConfig_();
+  privateUploadFolder_(cfg.V14_DRIVE_ID);
+  if(!tableCheck_(cfg,['Documents']).Documents)throw Error('Documents table is not ready');
+  props_().setProperty('V14_UPLOADS_ENABLED','YES');
+  return checkDocuments();
+}
 function enableDocumentUploadsV28() {
   requireEditorAdmin_();
   const cfg=readConfig_();if(!cfg.V14_DRIVE_ID||!DriveApp.getFolderById(cfg.V14_DRIVE_ID))throw Error('Private storage unavailable');

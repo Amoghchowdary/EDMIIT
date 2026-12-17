@@ -1,4 +1,4 @@
-name: EDMIIT V28 Student Workspace Pages
+name: EDMIIT V29 Student Workspace Pages
 on:
   push:
     branches: [main]
