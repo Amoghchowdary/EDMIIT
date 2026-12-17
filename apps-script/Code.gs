@@ -13,9 +13,9 @@ const VERSION = 'EDMIIT V16 JSON OTP Sheets'; // Protocol retained for backwards
 const ACCOUNT_MODES = 18;
 const PUBLIC_ENQUIRIES = 19;
 const STUDENT_WORKSPACE = 20;
-const PERFORMANCE_RELEASE = 25;
+const PERFORMANCE_RELEASE = 28;
 const AUTH_RELEASE = 25;
-const MODULE_RELEASE = 25;
+const MODULE_RELEASE = 28;
 const LOOKUP_THRESHOLD = 250;
 let requestTables_ = null;
 let requestSheet_ = null;
@@ -254,6 +254,7 @@ function routeRegistry_() {
 
     'GET /api/intake': protectedRoute(readIntake_, 'student', false, true),
     'POST /api/intake/save': protectedRoute(saveIntake_, 'student', true, true),
+    'POST /api/intake/corrections': protectedRoute(correctIntake_, 'both', true),
     'POST /api/intake/upload': protectedRoute(uploadFile_, 'student', true),
     'POST /api/intake/delete': protectedRoute(deleteFile_, 'student', true),
     'POST /api/intake/draft': protectedRoute(saveDraft_, 'student', true),
@@ -1140,7 +1141,7 @@ function workspaceBootstrap_(c){
   const user = {id:uid,name:u.name,email:u.email,role:u.role};
   if(admin)return {user};
   const intake = intakeRecord_(uid);
-  return {user,intake,workspace:intake.onboarding_completed_at?studentData_(uid,u.login_at,u.created_at):null};
+  return {user,intake,workspace:intake.onboarding_completed_at?studentData_(uid,u.login_at,u.created_at):null,detail:intake.onboarding_completed_at?intake_(uid):null};
 }
 function studentWorkspace_(c){ return studentData_(c.uid,c.u.login_at,c.u.created_at); }
 function createApplication_(uid, d, assisted) {
@@ -1255,6 +1256,20 @@ function saveIntake_(c){
   change_('Users',uid,{name:[a.first_name,a.middle_name,a.last_name].filter(Boolean).join(' ')});
   return {ok:true};
 }
+function correctIntake_(c) {
+  const target=c.admin?student_(Number(c.d.uid)):c.uid, previous=intakeRecord_(target);
+  if(!previous.onboarding_completed_at)throw Error('Complete onboarding first');
+  const a={};
+  for(const k of ['first_name','middle_name','last_name','mobile_number','nationality','date_of_birth','passport_status'])a[k]=txt_(c.d[k],100,k!=='middle_name');
+  if(!/^\+?[\d ()-]{7,25}$/.test(a.mobile_number)||!date_(a.date_of_birth)||a.date_of_birth>now_().slice(0,10))throw Error('Invalid mobile or date of birth');
+  one_(a.passport_status,['Available','Not yet available']);
+  if(a.passport_status!=='Available')a.passport_number='';
+  up_('Intake',target,a);
+  const name=[a.first_name,a.middle_name,a.last_name].filter(Boolean).join(' ');
+  change_('Users',target,{name});
+  audit_(c.u.email,'Personal profile corrected: student '+target);
+  return {intake:intakeRecord_(target),name};
+}
 function uploadFile_(c){
   const {d, uid} = c;
   if(config_('V14_UPLOADS_ENABLED') !== 'YES')throw Error('Document uploads are disabled pending privacy and malware review.');
@@ -1312,10 +1327,11 @@ function reviewDocument_(c){
 function adminWorkspace_(c){
   const {uid, query, student} = c;
   const scope = query.scope || 'all';
-  one_(scope,['all','overview','enquiries','students','applications','checklist','plans','loans']);
+  one_(scope,['all','overview','enquiries','students','applications','checklist','plans','loans','messages']);
   const users = rows_('Users').filter(x => x.role === 'student'),namesById = new Map(users.map(s => [s.id,s.name]));
   const extended = ['all','checklist','plans'].includes(scope);
-  return {loans:['all','loans'].includes(scope)?rows_('Loans').map(clean_).reverse():[],leads:['all','overview','enquiries'].includes(scope)?rows_('Enquiries').map(clean_).reverse():[],students:users.map(s => ({id:s.id,name:s.name,email:s.email,...(extended?studentData_(s.id):{})})),requests:['all','applications'].includes(scope)?rows_('Applications').map(r => ({...clean_(r),name:namesById.get(r.uid) || ''})).reverse():[]};
+  const latest=new Map();if(scope==='messages')for(const m of rows_('Messages'))latest.set(m.uid,{sender:m.sender,created_at:m.created_at});
+  return {loans:['all','loans'].includes(scope)?rows_('Loans').map(clean_).reverse():[],leads:['all','overview','enquiries'].includes(scope)?rows_('Enquiries').map(clean_).reverse():[],students:users.map(s => ({id:s.id,name:s.name,email:s.email,...(scope==='messages'?{latest:latest.get(s.id)||null}:{}),...(extended?studentData_(s.id):{})})),requests:['all','applications'].includes(scope)?rows_('Applications').map(r => ({...clean_(r),name:namesById.get(r.uid) || ''})).reverse():[]};
 }
 function adminEnquiryStatus_(c){
   const {d} = c;
@@ -2993,7 +3009,7 @@ function reportCheck_(name, inspect) {
 function checkRouting() {
   return reportCheck_('Routing', () => {
     const routes = routeRegistry_();
-    return {ok: Object.keys(routes).length === 39 && Object.values(routes).every(r => typeof r.handler === 'function'), routes: Object.keys(routes).length};
+    return {ok: Object.keys(routes).length === 40 && Object.values(routes).every(r => typeof r.handler === 'function'), routes: Object.keys(routes).length};
   });
 }
 function checkDatabase() {
@@ -3060,6 +3076,12 @@ function checkChecklist() {
     const tables = tableCheck_(readConfig_(), ['Checklist', 'Tasks', 'Plans']);
     return {ok: Object.values(tables).every(Boolean), tables};
   });
+}
+function upgradeV28() { return upgradeV25(); }
+function enableDocumentUploadsV28() {
+  requireEditorAdmin_();
+  const cfg=readConfig_();if(!cfg.V14_DRIVE_ID||!DriveApp.getFolderById(cfg.V14_DRIVE_ID))throw Error('Private storage unavailable');
+  props_().setProperty('V14_UPLOADS_ENABLED','YES');return checkDocuments();
 }
 function checkBackendHealth() {
   return reportCheck_('Full readiness', health_);

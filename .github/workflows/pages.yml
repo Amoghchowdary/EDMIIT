@@ -1,4 +1,4 @@
-name: EDMIIT V25 OTP Recovery Pages
+name: EDMIIT V28 Student Workspace Pages
 on:
   push:
     branches: [main]

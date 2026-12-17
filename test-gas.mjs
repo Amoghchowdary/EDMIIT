@@ -47,7 +47,7 @@ console.log('PASS: V20 dependent academic catalogue parity, all four levels, cus
 let limited=false;for(let i=0;i<15;i++){const x=call('/api/account/check','POST',{email:'limit-test@example.test',purpose:'student-register'});if(!x.ok){assert(x.error.includes('Too many account checks'));limited=true;break;}}assert(limited);console.log('PASS: account check throttling fixture');
 
 // V21: authenticated bootstrap and scoped reads must not lock or reread Sheets tables.
-assert.equal(call('/api/health').data.performanceRelease,25);assert.equal(call('/api/health').data.universityCount,132);no(call('/api/workspace/bootstrap'));
+assert.equal(call('/api/health').data.performanceRelease,28);assert.equal(call('/api/health').data.universityCount,132);no(call('/api/workspace/bootstrap'));
 let boot=ok(call('/api/workspace/bootstrap','GET',{},created));assert.equal(boot.workspace,null);assert.equal(boot.user.email,newEmail);
 readCalls=0;lockCalls=0;boot=ok(call('/api/workspace/bootstrap','GET',{},s2));assert(boot.intake.onboarding_completed_at);assert(boot.workspace);assert.equal(boot.user.email,'second@example.test');assert.equal(lockCalls,0);const bootstrapReads=readCalls;assert(bootstrapReads<=13);
 readCalls=0;const overview=ok(call('/api/admin?scope=overview','GET',{},a));assert(overview.students.length>=3);assert(overview.leads.length>0);assert.equal(overview.requests.length,0);assert.equal(lockCalls,0);const adminReads=readCalls;assert(adminReads<=3);
@@ -85,11 +85,11 @@ console.log('PASS: V22 challenge reservation, mail outside lock, two table reads
 
 // V25: exact method/role registry, independently runnable private checks and cheap liveness.
 const registry=vm.runInContext('routeRegistry_()',ctx);
-assert.equal(Object.keys(registry).length,39);
-assert.equal(call('/api/health').data.moduleRelease,25);
+assert.equal(Object.keys(registry).length,40);
+assert.equal(call('/api/health').data.moduleRelease,28);
 const beforePingRead=readCalls,beforeLockService=lockServiceCalls,beforePingMail=sent.length;
 const ping=JSON.parse(ctx.doGet({parameter:{ping:'1'}}).getContent());
-assert.equal(ping.mode,'ping');assert.equal(ping.ok,true);assert.equal(ping.moduleRelease,25);
+assert.equal(ping.mode,'ping');assert.equal(ping.ok,true);assert.equal(ping.moduleRelease,28);
 assert.equal(call('/api/ping').data.mode,'ping');
 assert.equal(readCalls,beforePingRead);assert.equal(lockServiceCalls,beforeLockService);assert.equal(sent.length,beforePingMail);
 assert.equal(call('/api/health').data.mode,'deep');
@@ -103,7 +103,7 @@ no(call('/api/admin/status','POST',{id:1,status:'Closed'},s2));
 no(call('/api/student/checklist','GET',{},s2));
 no(call('/api/otp/start?x=1','POST',{email:'test@example.test',purpose:'student-register'}));
 no(call('/api/unknown','POST',{},a));
-console.log('PASS: 39 exact routes, role/method isolation, 8 read-only editor checks, admin-only execution, zero-Sheets ping');
+console.log('PASS: 40 exact routes, role/method isolation, 8 read-only editor checks, admin-only execution, zero-Sheets ping');
 
 const userTable=tables.get('Users'),sessionTable=tables.get('Sessions'),otpTable=tables.get('OTP');
 const encode=(keys,values)=>keys.map(k=>JSON.stringify(values[k]??''));
@@ -171,3 +171,13 @@ console.log('PASS: V25 1/3/5 server limits, assessment correction and approval, 
 for(let i=0;i<60;i++)otpTable.appendRow(encode(schema.OTP,{id:'limit-probe-'+i,created_at:Date.now(),used:true,expires:0,attempts:0,digest:'test'}));
 const capped=ctx.checkOTP();assert.equal(capped.ok,false);assert(capped.reservedLast24h>=60);assert.equal(capped.applicationDailyLimit,60);assert.equal(capped.sendsEmail,false);
 console.log('PASS: editor OTP check detects exhausted application daily reservation cap');
+
+// V28 student-owned corrections, admin correction access, and staff inbox routing.
+const correction={first_name:'Corrected',middle_name:'',last_name:'Student',mobile_number:'1234567890',nationality:'Indian',date_of_birth:'2000-01-01',passport_status:'Not yet available'};
+no(call('/api/intake/corrections','POST',{...correction,mobile_number:'bad'},v25s));
+const corrected=ok(call('/api/intake/corrections','POST',{...correction,uid:uid2},v25s));assert.equal(corrected.name,'Corrected Student');assert.equal(ok(call('/api/me','GET',{},v25s)).name,'Corrected Student');
+const staffCorrection=ok(call('/api/intake/corrections','POST',{...correction,uid,first_name:'Staff corrected'},a));assert.equal(staffCorrection.name,'Staff corrected Student');
+ok(call('/api/intake/message','POST',{body:'V28 directly to EDMIIT'},v25s));const inbox=ok(call('/api/admin?scope=messages','GET',{},a));assert.equal(inbox.students.find(x=>x.id===uid).latest.sender,'student');assert(ok(call('/api/intake/admin?uid='+uid,'GET',{},a)).messages.some(m=>m.body==='V28 directly to EDMIIT'));no(call('/api/admin?scope=messages','GET',{},v25s));
+assert.equal(ok(call('/api/workspace/bootstrap','GET',{},v25s)).detail.documents.length,ok(call('/api/intake','GET',{},v25s)).documents.length);
+assert.equal(ctx.upgradeV28().ok,true);adminEditor=false;assert.throws(()=>ctx.enableDocumentUploadsV28(),/administrator/);adminEditor=true;
+console.log('PASS: V28 profile corrections, student-owned routing, admin inbox and preloaded document data');
