@@ -25,3 +25,13 @@
 @media(max-width:600px){.v28-filters{grid-template-columns:1fr}.v28-university-card{flex-basis:220px}.v28-section{align-items:flex-start}}
 
 .v29-profile-form .formgrid{margin:16px 0}.v29-profile-form input[readonly]{background:#f0f4f8;color:#526278}.v29-profile-form .msg{min-height:20px;font-size:13px}.v29-profile-form small{font-weight:400;color:#667a92}.v25-vault-grid .v12-doc a{overflow-wrap:anywhere}.v25-vault-grid .msg{min-height:20px}
+
+/* V30 | overview actions and embedded academic records */
+.v30-overview-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.v30-overview-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;position:relative}
+.v30-overview-actions button,.v30-notifications summary{min-height:44px;display:inline-flex;align-items:center;gap:8px}
+.v30-notifications{position:relative}.v30-notifications summary{cursor:pointer;padding:10px 14px;border:1px solid #b9c6d6;border-radius:8px;color:#0c274a;background:white;font-weight:650;list-style:none}
+.v30-notifications summary::-webkit-details-marker{display:none}.v30-notification-panel{position:absolute;right:0;top:calc(100% + 8px);z-index:12;width:min(280px,75vw);padding:16px;border-radius:12px;background:#fff;border:1px solid #dce4ef;box-shadow:0 8px 26px #12274c20}
+.v30-count{display:inline-grid;place-items:center;background:#cf431d;color:white;font-size:12px;border-radius:99px;min-width:22px;height:22px;padding:0 4px}.v30-count[hidden]{display:none}
+.v30-academic{margin:22px 0;display:grid;gap:12px;border-top:1px solid #dce4ef;padding-top:20px}.v30-academic-card{border:1px solid #dce4ef;border-radius:12px;background:#fff;overflow:hidden}.v30-academic-card summary{padding:15px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:#f5f8fc}.v30-academic-inner{padding:16px}.v30-scan-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}.v30-academic-card .formgrid{margin:12px 0}.v30-academic-card .v25-status{white-space:normal}.v30-academic-card input{min-width:0;width:100%}
+@media(max-width:600px){.v30-overview-actions{width:100%;gap:6px}.v30-overview-actions button,.v30-notifications summary{font-size:12px;padding:9px}.v30-notification-panel{left:0;right:auto}.v30-academic-inner{padding:10px}}

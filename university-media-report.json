@@ -77,11 +77,11 @@
     "country": "United Kingdom",
     "website": "https://www.lancashire.ac.uk",
     "logo": "/static/university-6-logo.webp",
-    "photo": "",
+    "photo": "/static/university-6-photo.webp",
     "logoSource": "https://www.lancashire.ac.uk/",
-    "photoSource": "",
+    "photoSource": "https://www.lancashire.ac.uk/accommodation",
     "logoStatus": "cached source candidate; identity and reuse review pending",
-    "photoStatus": "not retrieved",
+    "photoStatus": "cached source candidate; identity and reuse review pending",
     "errors": []
   },
   {
@@ -521,7 +521,9 @@
     "photoSource": "",
     "logoStatus": "not retrieved",
     "photoStatus": "not retrieved",
-    "errors": []
+    "errors": [
+      "https://www.gre.ac.uk/: HTTP 403"
+    ]
   },
   {
     "id": 39,
@@ -1826,6 +1828,8 @@
     "photoSource": "",
     "logoStatus": "not retrieved",
     "photoStatus": "not retrieved",
-    "errors": []
+    "errors": [
+      "https://www.iit.edu/: HTTP 403"
+    ]
   }
 ]

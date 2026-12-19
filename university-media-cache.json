@@ -54,7 +54,16 @@
     "logoHeight": 180,
     "logoReviewed": false,
     "logoCandidate": true,
-    "logoEvidence": "named official organization structured data"
+    "logoEvidence": "named official organization structured data",
+    "photo": "/static/university-6-photo.webp",
+    "photoSource": "https://www.lancashire.ac.uk/accommodation",
+    "photoOriginal": "https://assets.lancashire.ac.uk/image/824122457709/image_c1g2fgil593o51t51l1078lv79/-S3840x3840-FWEBP",
+    "photoSha256": "449d7f0cc21ee6f5336809878ef1fd6c2b0249883de277c2f7d741626be00c8f",
+    "photoWidth": 1600,
+    "photoHeight": 900,
+    "photoReviewed": false,
+    "photoCandidate": true,
+    "photoEvidence": "official campus image with matching caption or location"
   },
   "7": {
     "logo": "/static/university-7-logo.webp",

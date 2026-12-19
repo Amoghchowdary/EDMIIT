@@ -4,8 +4,8 @@ const props=new Map(),tables=new Map(),files=new Map(),sent=[];let locks=0,readC
 class Sheet{constructor(){this.rows=[]}getLastRow(){return this.rows.length}setFrozenRows(){}getRange(r,c,n,m){return {getValues:()=>{readCalls++;cellsRead+=n*m;return Array.from({length:n},(_,i)=>Array.from({length:m},(_,j)=>this.rows[r-1+i]?.[c-1+j]??''));},createTextFinder:value=>{textFinders++;return {matchEntireCell(){return this},matchCase(){return this},useRegularExpression(){return this},findAll:()=>Array.from({length:n},(_,i)=>r+i).filter(row=>String(this.rows[row-1]?.[c-1]??'')===value).map(row=>({getRow:()=>row}))}},setValues:values=>{for(let i=0;i<n;i++){this.rows[r-1+i]??=[];for(let j=0;j<m;j++)this.rows[r-1+i][c-1+j]=values[i][j]}}}}appendRow(r){this.rows.push(r)}deleteRow(r){this.rows.splice(r-1,1)}}
 const ss={getId:()=> 'mock-sheet',getUrl:()=> 'https://example.test/sheet',getSheetByName:n=>tables.get(n),getSheets:()=>[...tables.values()],insertSheet:n=>{let s=new Sheet;s.getName=()=>n;tables.set(n,s);return s}};
 let driveSharing="PRIVATE";
-const mock={console,CacheService:{getScriptCache:()=>({get:k=>cache.get(k)||null,getAll:keys=>Object.fromEntries(keys.map(k=>[k,cache.get(k)||null])),put:(k,v)=>cache.set(k,String(v))})},ContentService:{MimeType:{JSON:"JSON"},createTextOutput:s=>({getContent:()=>s,setMimeType(){return this}})},PropertiesService:{getScriptProperties:()=>({getProperties:()=>Object.fromEntries(props),getProperty:k=>props.get(k)||null,setProperty:(k,v)=>props.set(k,String(v))})},Session:{getActiveUser:()=>({getEmail:()=>adminEditor?'edmiit.ind@gmail.com':'student@example.test'})},LockService:{getScriptLock:()=>{lockServiceCalls++;return {tryLock:()=>{lockCalls++;if(lockFailure)return false;locks++;return true},waitLock:()=>{locks++;lockCalls++},hasLock:()=>locks>0,releaseLock:()=>{locks--}}}},SpreadsheetApp:{openById:()=>ss,create:()=>ss,flush:()=>{}},Utilities:{getUuid:()=>crypto.randomUUID(),computeHmacSha256Signature:(s,k)=>[...crypto.createHmac('sha256',k).update(s).digest()],base64EncodeWebSafe:b=>Buffer.from(b).toString('base64url'),base64Decode:b=>[...Buffer.from(b,'base64')],base64Encode:b=>Buffer.from(b).toString('base64'),newBlob:(b,m,n)=>({getBytes:()=>b,m,n})},DriveApp:{Access:{PRIVATE:'PRIVATE'},createFolder:()=>({getId:()=> 'folder'}),getFolderById:()=>({getSharingAccess:()=>driveSharing,createFile:b=>{let id=crypto.randomUUID();files.set(id,b);return {getId:()=>id}}}),getFileById:id=>({getBlob:()=>files.get(id),setTrashed:()=>files.delete(id)})},MailApp:{getRemainingDailyQuota:()=>mailQuota,sendEmail:m=>{assert.equal(locks,0,'Mail dispatch must never hold the shared lock');if(mailFailure)throw Error('Simulated MailApp failure');sent.push(m)}}};
-const ctx=vm.createContext(mock);vm.runInContext(loadGasSource(),ctx);ctx.setupEdmiit_();ctx.setupEdmiit_();assert.equal(tables.size,17);for(const [name,n] of Object.entries({Sessions:5,Applications:5,Plans:5,Fees:6}))tables.get(name).rows[0].splice(n);tables.delete('FeeReceipts');ctx.setupEdmiit_();assert.equal(tables.size,17);assert.equal(tables.get('Applications').rows[0].at(-1),'history');assert.equal(tables.get('Fees').rows[0].at(-1),'scholarship_minor');
+const mock={console,CacheService:{getScriptCache:()=>({get:k=>cache.get(k)||null,remove:k=>cache.delete(k),getAll:keys=>Object.fromEntries(keys.map(k=>[k,cache.get(k)||null])),put:(k,v)=>cache.set(k,String(v))})},ContentService:{MimeType:{JSON:"JSON"},createTextOutput:s=>({getContent:()=>s,setMimeType(){return this}})},PropertiesService:{getScriptProperties:()=>({getProperties:()=>Object.fromEntries(props),getProperty:k=>props.get(k)||null,setProperty:(k,v)=>props.set(k,String(v))})},Session:{getActiveUser:()=>({getEmail:()=>adminEditor?'edmiit.ind@gmail.com':'student@example.test'})},LockService:{getScriptLock:()=>{lockServiceCalls++;return {tryLock:()=>{lockCalls++;if(lockFailure)return false;locks++;return true},waitLock:()=>{locks++;lockCalls++},hasLock:()=>locks>0,releaseLock:()=>{locks--}}}},SpreadsheetApp:{openById:()=>ss,create:()=>ss,flush:()=>{}},Utilities:{getUuid:()=>crypto.randomUUID(),computeHmacSha256Signature:(s,k)=>[...crypto.createHmac('sha256',k).update(s).digest()],base64EncodeWebSafe:b=>Buffer.from(b).toString('base64url'),base64Decode:b=>[...Buffer.from(b,'base64')],base64Encode:b=>Buffer.from(b).toString('base64'),newBlob:(b,m,n)=>({getBytes:()=>b,m,n})},DriveApp:{Access:{PRIVATE:'PRIVATE'},createFolder:()=>({getId:()=> 'folder'}),getFolderById:()=>({getSharingAccess:()=>driveSharing,createFile:b=>{let id=crypto.randomUUID();files.set(id,b);return {getId:()=>id}}}),getFileById:id=>({getBlob:()=>files.get(id),setTrashed:()=>files.delete(id)})},MailApp:{getRemainingDailyQuota:()=>mailQuota,sendEmail:m=>{assert.equal(locks,0,'Mail dispatch must never hold the shared lock');if(mailFailure)throw Error('Simulated MailApp failure');sent.push(m)}}};
+const ctx=vm.createContext(mock);vm.runInContext(loadGasSource(),ctx);ctx.setupEdmiit_();ctx.setupEdmiit_();assert.equal(tables.size,17);for(const [name,n] of Object.entries({Sessions:5,Applications:5,Plans:5,Fees:6,Intake:22,Documents:9}))tables.get(name).rows[0].splice(n);tables.delete('FeeReceipts');ctx.setupEdmiit_();assert.equal(tables.size,17);assert.equal(tables.get('Applications').rows[0].at(-1),'history');assert.equal(tables.get('Fees').rows[0].at(-1),'scholarship_minor');
 const call=(p,m='GET',d={},t='')=>JSON.parse(ctx.doPost({postData:{contents:JSON.stringify({protocol:16,path:p,method:m,data:d,token:t})}}).getContent());assert.equal(JSON.parse(ctx.doGet({}).getContent()).protocol,16);assert.equal(JSON.parse(ctx.doPost({postData:{contents:'bad'}}).getContent()).ok,false);assert.equal(call('/api/health').data.ok,true);assert.equal(call('/api/health').data.accountModes,18);const missing=tables.get('Tasks');tables.delete('Tasks');assert.equal(JSON.parse(ctx.doGet({}).getContent()).ok,false);tables.set('Tasks',missing);const ok=(r)=>{assert.equal(r.ok,true,JSON.stringify(r));return r.data};const no=(r)=>assert.equal(r.ok,false,JSON.stringify(r));
 const begin=(e,p)=>ok(call('/api/otp/start','POST',{email:e,purpose:p}));const verify=(e,p,c,code)=>call('/api/otp/verify','POST',{email:e,purpose:p,challenge:c,code});function auth(e,p){const c=begin(e,p),code=sent.at(-1).body.match(/\b\d{6}\b/)[0];const token=ok(verify(e,p,c.challenge,code)).token;no(verify(e,p,c.challenge,code));return token;}
 no(call('/api/admin'));no(call('/api/otp/start','POST',{email:'evil@example.test',purpose:'admin'}));no(call('/api/otp/start','POST',{email:'edmiit.ind@gmail.com',purpose:'student'}));
@@ -48,7 +48,7 @@ console.log('PASS: V20 dependent academic catalogue parity, all four levels, cus
 let limited=false;for(let i=0;i<15;i++){const x=call('/api/account/check','POST',{email:'limit-test@example.test',purpose:'student-register'});if(!x.ok){assert(x.error.includes('Too many account checks'));limited=true;break;}}assert(limited);console.log('PASS: account check throttling fixture');
 
 // V21: authenticated bootstrap and scoped reads must not lock or reread Sheets tables.
-assert.equal(call('/api/health').data.performanceRelease,29);assert.equal(call('/api/health').data.universityCount,132);no(call('/api/workspace/bootstrap'));
+assert.equal(call('/api/health').data.performanceRelease,30);assert.equal(call('/api/health').data.universityCount,132);no(call('/api/workspace/bootstrap'));
 let boot=ok(call('/api/workspace/bootstrap','GET',{},created));assert.equal(boot.workspace,null);assert.equal(boot.user.email,newEmail);
 readCalls=0;lockCalls=0;boot=ok(call('/api/workspace/bootstrap','GET',{},s2));assert(boot.intake.onboarding_completed_at);assert(boot.workspace);assert.equal(boot.user.email,'second@example.test');assert.equal(lockCalls,0);const bootstrapReads=readCalls;assert(bootstrapReads<=13);
 readCalls=0;const overview=ok(call('/api/admin?scope=overview','GET',{},a));assert(overview.students.length>=3);assert(overview.leads.length>0);assert.equal(overview.requests.length,0);assert.equal(lockCalls,0);const adminReads=readCalls;assert(adminReads<=3);
@@ -86,11 +86,11 @@ console.log('PASS: V22 challenge reservation, mail outside lock, two table reads
 
 // V25: exact method/role registry, independently runnable private checks and cheap liveness.
 const registry=vm.runInContext('routeRegistry_()',ctx);
-assert.equal(Object.keys(registry).length,40);
-assert.equal(call('/api/health').data.moduleRelease,29);
+assert.equal(Object.keys(registry).length,41);
+assert.equal(call('/api/health').data.moduleRelease,30);
 const beforePingRead=readCalls,beforeLockService=lockServiceCalls,beforePingMail=sent.length;
 const ping=JSON.parse(ctx.doGet({parameter:{ping:'1'}}).getContent());
-assert.equal(ping.mode,'ping');assert.equal(ping.ok,true);assert.equal(ping.moduleRelease,29);
+assert.equal(ping.mode,'ping');assert.equal(ping.ok,true);assert.equal(ping.moduleRelease,30);
 assert.equal(call('/api/ping').data.mode,'ping');
 assert.equal(readCalls,beforePingRead);assert.equal(lockServiceCalls,beforeLockService);assert.equal(sent.length,beforePingMail);
 assert.equal(call('/api/health').data.mode,'deep');
@@ -104,7 +104,7 @@ no(call('/api/admin/status','POST',{id:1,status:'Closed'},s2));
 no(call('/api/student/checklist','GET',{},s2));
 no(call('/api/otp/start?x=1','POST',{email:'test@example.test',purpose:'student-register'}));
 no(call('/api/unknown','POST',{},a));
-console.log('PASS: 40 exact routes, role/method isolation, 8 read-only editor checks, admin-only execution, zero-Sheets ping');
+console.log('PASS: 41 exact routes, role/method isolation, 8 read-only editor checks, admin-only execution, zero-Sheets ping');
 
 const userTable=tables.get('Users'),sessionTable=tables.get('Sessions'),otpTable=tables.get('OTP');
 const encode=(keys,values)=>keys.map(k=>JSON.stringify(values[k]??''));
@@ -187,3 +187,20 @@ console.log('PASS: V28 profile corrections, student-owned routing, admin inbox a
 props.set('V14_UPLOADS_ENABLED','NO');assert.equal(call('/api/health').data.uploadsReady,false);no(call('/api/intake/upload','POST',file,v25s));driveSharing='ANYONE_WITH_LINK';assert.throws(()=>ctx.upgradeV29(),/restricted/);assert.equal(props.get('V14_UPLOADS_ENABLED'),'NO');
 driveSharing='PRIVATE';assert.equal(ctx.upgradeV29().uploadsReady,true);assert.equal(call('/api/health').data.uploadsReady,true);const uploaded=ok(call('/api/intake/upload','POST',{...file,kind:'passport'},v25s));assert.equal(uploaded.document.status,'Submitted');assert.equal(uploaded.document.kind,'passport');assert(!('file_id' in uploaded.document));assert.equal(ok(call('/api/intake/file?kind=passport','GET',{},v25s)).content,file.content);driveSharing='ANYONE_WITH_LINK';assert.equal(call('/api/health').data.uploadsReady,false);no(call('/api/intake/upload','POST',file,v25s));driveSharing='PRIVATE';adminEditor=false;assert.throws(()=>ctx.upgradeV29(),/administrator/);adminEditor=true;
 console.log('PASS: V29 upload activation, restricted storage guard, readiness gate, metadata and saved file retrieval');
+
+// V30: OCR conversion fixture and ownership, persistent editable values, no global lock during conversion.
+let conversions=0,removed=0;
+ctx.Drive={About:{get:()=>({kind:'drive#about'})},Files:{create:()=>{assert.equal(locks,0);conversions++;return {id:'temporary-doc'}},remove:()=>{removed++;}}};
+ctx.DocumentApp={openById:()=>({getBody:()=>({getText:()=> 'Name of Candidate: A Test Student\nDate of Birth: 01/02/2000\nCGPA: 8.75 / 10\nPercentage: 82.5%\nYear of Passing: 2024\nBoard: State Board\nRoll Number: AB1234'})})};
+assert.equal(ctx.upgradeV30().ocrReady,true);
+const resultOCR=ok(call('/api/intake/upload','POST',{...file,kind:'ssc'},v25s));
+no(call('/api/intake/ocr','POST',{kind:'ssc'},s2));
+const detected=ok(call('/api/intake/ocr','POST',{kind:'ssc'},v25s)).ocr;
+assert.equal(detected.fields.student_name,'A Test Student');assert.equal(detected.fields.date_of_birth,'2000-02-01');assert.equal(detected.fields.cgpa,'8.75 / 10');
+assert.equal(detected.fields.percentage,'82.5%');assert.equal(detected.fields.year,'2024');assert.equal(removed,1);
+assert.equal(ok(call('/api/intake/ocr','POST',{kind:'ssc'},v25s)).ocr.status,'review');assert.equal(conversions,1);
+const current=ok(call('/api/intake','GET',{},v25s));assert.equal(current.documents.find(d=>d.kind==='ssc').ocr.fields.cgpa,'8.75 / 10');
+const patch={...current.intake,academic_records:{ssc:{cgpa:'8.80 / 10',student_name:'Correct Name'}}};
+ok(call('/api/intake/corrections','POST',patch,v25s));assert.equal(ok(call('/api/intake','GET',{},v25s)).intake.academic_records.ssc.cgpa,'8.80 / 10');
+ok(call('/api/intake/upload','POST',{...file,kind:'ssc'},v25s));assert.equal(ok(call('/api/intake','GET',{},v25s)).documents.find(d=>d.kind==='ssc').ocr,null);
+assert.equal(locks,0);console.log('PASS: V30 OCR parser, private ownership, deduplicated scans, temporary cleanup, editable academic persistence and replacement reset');
