@@ -936,7 +936,9 @@
     "photoSource": "",
     "logoStatus": "cached source candidate; identity and reuse review pending",
     "photoStatus": "not retrieved",
-    "errors": []
+    "errors": [
+      "https://saskpolytech.ca/: fetch failed"
+    ]
   },
   {
     "id": 70,
@@ -1457,7 +1459,9 @@
     "photoSource": "",
     "logoStatus": "cached source candidate; identity and reuse review pending",
     "photoStatus": "not retrieved",
-    "errors": []
+    "errors": [
+      "https://atmc.ac.nz/: fetch failed"
+    ]
   },
   {
     "id": 107,

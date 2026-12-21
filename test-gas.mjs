@@ -48,7 +48,7 @@ console.log('PASS: V20 dependent academic catalogue parity, all four levels, cus
 let limited=false;for(let i=0;i<15;i++){const x=call('/api/account/check','POST',{email:'limit-test@example.test',purpose:'student-register'});if(!x.ok){assert(x.error.includes('Too many account checks'));limited=true;break;}}assert(limited);console.log('PASS: account check throttling fixture');
 
 // V21: authenticated bootstrap and scoped reads must not lock or reread Sheets tables.
-assert.equal(call('/api/health').data.performanceRelease,30);assert.equal(call('/api/health').data.universityCount,132);no(call('/api/workspace/bootstrap'));
+assert.equal(call('/api/health').data.performanceRelease,32);assert.equal(call('/api/health').data.universityCount,132);no(call('/api/workspace/bootstrap'));
 let boot=ok(call('/api/workspace/bootstrap','GET',{},created));assert.equal(boot.workspace,null);assert.equal(boot.user.email,newEmail);
 readCalls=0;lockCalls=0;boot=ok(call('/api/workspace/bootstrap','GET',{},s2));assert(boot.intake.onboarding_completed_at);assert(boot.workspace);assert.equal(boot.user.email,'second@example.test');assert.equal(lockCalls,0);const bootstrapReads=readCalls;assert(bootstrapReads<=13);
 readCalls=0;const overview=ok(call('/api/admin?scope=overview','GET',{},a));assert(overview.students.length>=3);assert(overview.leads.length>0);assert.equal(overview.requests.length,0);assert.equal(lockCalls,0);const adminReads=readCalls;assert(adminReads<=3);
@@ -87,10 +87,10 @@ console.log('PASS: V22 challenge reservation, mail outside lock, two table reads
 // V25: exact method/role registry, independently runnable private checks and cheap liveness.
 const registry=vm.runInContext('routeRegistry_()',ctx);
 assert.equal(Object.keys(registry).length,41);
-assert.equal(call('/api/health').data.moduleRelease,30);
+assert.equal(call('/api/health').data.moduleRelease,32);
 const beforePingRead=readCalls,beforeLockService=lockServiceCalls,beforePingMail=sent.length;
 const ping=JSON.parse(ctx.doGet({parameter:{ping:'1'}}).getContent());
-assert.equal(ping.mode,'ping');assert.equal(ping.ok,true);assert.equal(ping.moduleRelease,30);
+assert.equal(ping.mode,'ping');assert.equal(ping.ok,true);assert.equal(ping.moduleRelease,32);
 assert.equal(call('/api/ping').data.mode,'ping');
 assert.equal(readCalls,beforePingRead);assert.equal(lockServiceCalls,beforeLockService);assert.equal(sent.length,beforePingMail);
 assert.equal(call('/api/health').data.mode,'deep');
@@ -204,3 +204,12 @@ const patch={...current.intake,academic_records:{ssc:{cgpa:'8.80 / 10',student_n
 ok(call('/api/intake/corrections','POST',patch,v25s));assert.equal(ok(call('/api/intake','GET',{},v25s)).intake.academic_records.ssc.cgpa,'8.80 / 10');
 ok(call('/api/intake/upload','POST',{...file,kind:'ssc'},v25s));assert.equal(ok(call('/api/intake','GET',{},v25s)).documents.find(d=>d.kind==='ssc').ocr,null);
 assert.equal(locks,0);console.log('PASS: V30 OCR parser, private ownership, deduplicated scans, temporary cleanup, editable academic persistence and replacement reset');
+
+const sscText="Name of Candidate: A Test Student\nFather's Name: Test Father\nMother's Name: Test Mother\nDate of Birth: 01 February 2000\nSchool Name: Example School\nBoard: Example Board\nHall Ticket No: AB1234\nCertificate No: SSC12345\nYear of Passing: 2024\nGPA: 9.2 / 10\nEnglish 95 A1";
+const ssc=ctx.parseAcademicText_(sscText,'ssc');
+assert.equal(ssc.student_name,'A Test Student');assert.equal(ssc.father_name,'Test Father');assert.equal(ssc.mother_name,'Test Mother');assert.equal(ssc.date_of_birth,'2000-02-01');assert.equal(ssc.institution,'Example School');assert.equal(ssc.certificate_number,'SSC12345');assert.equal(ssc.gpa,'9.2 / 10');assert.equal(ssc.subject_results,'English 95 A1');
+const pass=ctx.parseAcademicText_('Surname: TEST\nGiven Names: SAMPLE STUDENT\nPassport No: A1234567\nNationality: Indian\nDate of Birth: 01/02/2000','passport');
+assert.equal(pass.first_name,'SAMPLE');assert.equal(pass.last_name,'TEST');assert.equal(pass.passport_number,'A1234567');
+assert.equal(ctx.parseAcademicText_('Name: Recommender Name','lor').student_name,undefined);
+for(const kind of ['passport','inter','transcripts','cmm','provisional','degree','lor','sop','moi','english_test']){ok(call('/api/intake/upload','POST',{...file,kind},v25s));assert.equal(ok(call('/api/intake/ocr','POST',{kind},v25s)).ocr.parser_version,32);}
+assert.equal(locks,0);console.log('PASS: V32 SSC details, passport fields, safe recommendation name handling and all 11 supported upload scans');

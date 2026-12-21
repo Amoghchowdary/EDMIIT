@@ -1,4 +1,4 @@
-name: EDMIIT V29 Student Workspace Pages
+name: EDMIIT V32 OCR & SEO Pages
 on:
   push:
     branches: [main]
@@ -25,6 +25,7 @@ jobs:
       - run: npm run test:auth
       - run: npm run test:student
       - run: npm run test:pages
+      - run: npm run test:seo
       - name: Configure Pages
         if: github.event_name != 'pull_request'
         id: pages
@@ -70,6 +71,7 @@ jobs:
         env:
           EDMIIT_PAGES_URL: https://www.edmiit.in/
           EDMIIT_ALLOW_INDEXING: ${{ vars.EDMIIT_ALLOW_INDEXING }}
+          EDMIIT_GSC_VERIFICATION: ${{ vars.EDMIIT_GSC_VERIFICATION }}
         run: npm run build:pages
       - name: Upload public artifact only
         if: github.event_name != 'pull_request'
@@ -96,3 +98,6 @@ jobs:
           node-version: '22'
       - name: Verify published canonical release and media responses
         run: npm run verify:published
+      - name: Verify public SEO routes after publication
+        if: vars.EDMIIT_ALLOW_INDEXING != 'false'
+        run: npm run verify:seo

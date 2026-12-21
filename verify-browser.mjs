@@ -14,6 +14,6 @@ try{
    const response=await fetch(endpoint,{method:'POST',mode:'cors',credentials:'omit',redirect:'follow',referrerPolicy:'no-referrer',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({protocol:16,path:'/api/ping',method:'GET',data:{},token:''}),signal:AbortSignal.timeout(45000)});
    if(!response.ok)throw Error('HTTP '+response.status);return response.json();
  },{endpoint:c.appsScriptUrl});
- if(result?.ok!==true||result.data?.ok!==true||result.data?.mode!=='ping'||result.data?.protocol!==16||result.data?.accountModes!==18||result.data?.publicEnquiries!==19||result.data?.studentWorkspace!==20||result.data?.performanceRelease!==30||result.data?.authRelease!==25||result.data?.moduleRelease!==30||result.data?.universityCount!==132||result.data?.service!=='EDMIIT V16 JSON OTP Sheets')throw Error('Incorrect V28 workspace browser response');
+ if(result?.ok!==true||result.data?.ok!==true||result.data?.mode!=='ping'||result.data?.protocol!==16||result.data?.accountModes!==18||result.data?.publicEnquiries!==19||result.data?.studentWorkspace!==20||result.data?.performanceRelease!==32||result.data?.authRelease!==25||result.data?.moduleRelease!==32||result.data?.universityCount!==132||result.data?.service!=='EDMIIT V16 JSON OTP Sheets')throw Error('Incorrect V28 workspace browser response');
  console.log('PASS: real Chromium cross-origin POST from production origin.');
 }catch(e){console.error('BLOCKED: live browser CORS/API test: '+e.message);process.exitCode=1;}finally{if(browser)await browser.close()}

@@ -13,9 +13,9 @@ const VERSION = 'EDMIIT V16 JSON OTP Sheets'; // Protocol retained for backwards
 const ACCOUNT_MODES = 18;
 const PUBLIC_ENQUIRIES = 19;
 const STUDENT_WORKSPACE = 20;
-const PERFORMANCE_RELEASE = 30;
+const PERFORMANCE_RELEASE = 32;
 const AUTH_RELEASE = 25;
-const MODULE_RELEASE = 30;
+const MODULE_RELEASE = 32;
 const LOOKUP_THRESHOLD = 250;
 let requestTables_ = null;
 let requestSheet_ = null;
@@ -1265,6 +1265,12 @@ function correctIntake_(c) {
   if(!/^\+?[\d ()-]{7,25}$/.test(a.mobile_number)||!date_(a.date_of_birth)||a.date_of_birth>now_().slice(0,10))throw Error('Invalid mobile or date of birth');
   one_(a.passport_status,['Available','Not yet available']);
   if(a.passport_status!=='Available')a.passport_number='';
+  if(c.d.passport_number!==undefined&&a.passport_status==='Available'){
+    const passport=txt_(c.d.passport_number,20,false).toUpperCase().replace(/\s/g,'');
+    if(passport&&config_('V14_UPLOADS_ENABLED')!=='YES'&&passport!==previous.passport_number)throw Error('Passport number collection is not enabled.');
+    if(passport&&!/^[A-Z0-9]{5,20}$/.test(passport))throw Error('Check passport number.');
+    a.passport_number=passport;
+  }
   if(c.d.academic_records!==undefined)a.academic_records=validateAcademicRecords_(c.d.academic_records);
   up_('Intake',target,a);
   const name=[a.first_name,a.middle_name,a.last_name].filter(Boolean).join(' ');
@@ -3115,8 +3121,8 @@ function checkBackendHealth() {
 
 // V30 | Academic OCR: private source, no global lock during conversion.
 // Store only structured suggestions; never store the raw OCR text.
-const OCR_KINDS_=['ssc','inter','transcripts','cmm','provisional','degree'];
-const OCR_FIELDS_=['student_name','date_of_birth','institution','board','qualification','year','roll_number','cgpa','percentage','marks_obtained','total_marks','grade','subject_results'];
+const OCR_KINDS_=DOCS.slice();
+const OCR_FIELDS_=['student_name','date_of_birth','institution','board','qualification','year','roll_number','cgpa','percentage','marks_obtained','total_marks','grade','subject_results','first_name','middle_name','last_name','father_name','mother_name','gender','nationality','passport_number','certificate_number','school_code','exam_session','gpa','test_name','test_score','student_email','mobile_number','reviewed_scan_at'];
 function validateAcademicRecords_(value){
   if(!value||typeof value!=='object'||Array.isArray(value))throw Error('Invalid academic records');
   const result={};
@@ -3126,23 +3132,56 @@ function validateAcademicRecords_(value){
     result[kind]={};
     for(const key of Object.keys(row)){one_(key,OCR_FIELDS_);result[kind][key]=txt_(row[key],key==='subject_results'?1500:150,false);}
     if(result[kind].date_of_birth)date_(result[kind].date_of_birth);
+    if(result[kind].reviewed_scan_at&&!/^\d{4}-\d{2}-\d{2}T[0-9:.]+Z$/.test(result[kind].reviewed_scan_at))throw Error('Invalid scan reference');
   }
   return result;
 }
-function parseAcademicText_(raw){
-  const text=String(raw||'').replace(/\r/g,'').slice(0,100000);
+function parseAcademicText_(raw,kind='ssc'){
+  const text=String(raw||'').replace(/\r/g,'').replace(/[\u00a0\t]+/g,' ').slice(0,250000);
   const field=(pattern)=>{const m=text.match(pattern);return m?m[1].trim().slice(0,150):'';};
   const result={};
   const set=(key,value)=>{if(value)result[key]=value;};
-  set('student_name',field(/^(?:name of (?:the )?(?:student|candidate|pupil)|(?:student|candidate|pupil)(?:'s)? name|name)\s*[:–-]\s*([\p{L} .'-]{2,100})\s*$/imu));
-  const dob=field(/(?:date of birth|d\.?o\.?b\.?)\s*[:–-]?\s*(\d{1,2}[\/.-]\d{1,2}[\/.-]\d{4}|\d{4}-\d{2}-\d{2})/i);
-  if(dob){const bits=dob.split(/[\/.-]/);const iso=bits[0].length===4?dob:[bits[2],bits[1].padStart(2,'0'),bits[0].padStart(2,'0')].join('-');try{if(date_(iso)&&iso<=now_().slice(0,10))set('date_of_birth',iso);}catch(_){}}
-  set('institution',field(/^(?:name of (?:the )?(?:school|college|institution|university)|school|college|institution|university)\s*[:–-]\s*([^\n]{2,150})/im));
-  set('board',field(/^(?:board(?: of education)?|examining authority)\s*[:–-]\s*([^\n]{2,150})/im));
+  const academic=['ssc','inter','transcripts','cmm','provisional','degree'].includes(kind);
+  const labeledName=field(/^(?:name of (?:the )?(?:student|candidate|pupil)|(?:student|candidate|pupil)(?:'s)? name)\s*[:–-]?\s*([\p{L} .'-]{2,100})\s*$/imu);
+  set('student_name',labeledName||(academic?field(/^name\s*[:–-]\s*([\p{L} .'-]{2,100})\s*$/imu):''));
+  const mobile=field(/^(?:student|candidate|applicant)(?:'s)? (?:mobile(?: number)?|phone(?: number)?)\s*[:–-]\s*(\+?[\d ()-]{7,25})\s*$/im);
+  if(mobile&&/\d/.test(mobile))set('mobile_number',mobile);
+  set('student_email',field(/^(?:student|candidate|applicant)(?:'s)? e-?mail(?: address)?\s*[:–-]\s*([^\s@]+@[^\s@]+\.[^\s@]+)\s*$/im));
+  if(academic||kind==='passport'||kind==='english_test'){
+    const dob=field(/(?:date of birth|d\.?o\.?b\.?)\s*[:–-]?\s*(\d{1,2}[\/.-]\d{1,2}[\/.-]\d{4}|\d{4}-\d{2}-\d{2}|\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4})/i);
+    if(dob){let iso='';const bits=dob.split(/[\/.-]/);
+      if(bits.length===3)iso=bits[0].length===4?dob:[bits[2],bits[1].padStart(2,'0'),bits[0].padStart(2,'0')].join('-');
+      else{const parts=dob.split(/\s+/),months=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'],month=months.indexOf(parts[1]?.slice(0,3).toLowerCase())+1;if(month)iso=[parts[2],String(month).padStart(2,'0'),parts[0].padStart(2,'0')].join('-');}
+      try{if(date_(iso)&&iso<=now_().slice(0,10))set('date_of_birth',iso);}catch(_){}
+    }
+    set('gender',field(/^(?:gender|sex)\s*[:–-]?\s*(female|male|other|[FMX])\b/im));
+    set('nationality',field(/^nationality\s*[:–-]?\s*([\p{L} ]{2,50})\s*$/imu));
+  }
+  if(academic){
+    set('father_name',field(/^(?:father(?:'s)? name|name of (?:the )?father|father)\s*[:–-]?\s*([\p{L} .'-]{2,100})\s*$/imu));
+    set('mother_name',field(/^(?:mother(?:'s)? name|name of (?:the )?mother|mother)\s*[:–-]?\s*([\p{L} .'-]{2,100})\s*$/imu));
+    set('certificate_number',field(/(?:certificate(?: number| no\.?)|serial(?: number| no\.?))\s*[:–-]?\s*([A-Z0-9/-]{3,40})/i));
+    set('school_code',field(/(?:school code|institution code)\s*[:–-]?\s*([A-Z0-9/-]{2,30})/i));
+    set('exam_session',field(/^(?:month (?:and|&) year of (?:exam(?:ination)?|passing)|exam(?:ination)? session|session)\s*[:–-]?\s*([^\n]{3,80})/im));
+  }
+  if(kind==='passport'){
+    const surname=field(/^surname\s*[:–-]?\s*([\p{L} .'-]{1,100})\s*$/imu);
+    const given=field(/^given names?\s*[:–-]?\s*([\p{L} .'-]{1,100})\s*$/imu);
+    if(given){const names=given.split(/\s+/);set('first_name',names[0]);if(names.length>1)set('middle_name',names.slice(1).join(' '));}
+    set('last_name',surname);if(given&&surname)set('student_name',given+' '+surname);
+    set('passport_number',field(/(?:passport (?:number|no\.?))\s*[:–-]?\s*([A-Z0-9]{5,20})\b/i).toUpperCase());
+  }
+  if(kind==='english_test'){
+    set('test_name',field(/^(?:test name|test type|examination)\s*[:–-]?\s*([^\n]{2,80})/im));
+    set('test_score',field(/(?:overall band(?: score)?|overall score|total score)\s*[:=–-]?\s*(\d{1,3}(?:\.\d+)?)/i));
+  }
+  set('institution',field(/^(?:name of (?:the )?(?:school|college|institution|university)|(?:school|college|institution|university)(?: name)?)\b\s*[:–-]?\s*([^\n]{2,150})/im));
+  set('board',field(/^(?:board(?: of education)?|examining authority)\b\s*[:–-]\s*([^\n]{2,150})/im));
   set('qualification',field(/^(?:qualification|course|programme|program|degree)\s*[:–-]\s*([^\n]{2,150})/im));
-  set('year',field(/(?:year of passing|passing year|year of completion)\s*[:–-]?\s*((?:19|20)\d{2})/i));
+  set('year',field(/(?:year of passing|passing year|year of completion|year of examination)\s*[:–-]?\s*((?:19|20)\d{2})/i));
   set('roll_number',field(/(?:roll(?: number| no\.?)|hall ticket(?: number| no\.?)|registration(?: number| no\.?))\s*[:–-]?\s*([A-Z0-9/-]{3,40})/i));
   set('cgpa',field(/(?:\bcgpa\b|cumulative grade point average)\s*[:=–-]?\s*(\d{1,2}(?:\.\d{1,3})?(?:\s*\/\s*\d{1,2}(?:\.\d+)?)?)/i));
+  set('gpa',field(/(?:\bgpa\b|grade point average)\s*[:=–-]?\s*(\d{1,2}(?:\.\d{1,3})?(?:\s*\/\s*\d{1,2}(?:\.\d+)?)?)/i));
   set('percentage',field(/(?:overall percentage|aggregate percentage|percentage)\s*[:=–-]?\s*(\d{1,3}(?:\.\d{1,3})?\s*%?)/i));
   set('marks_obtained',field(/(?:total marks obtained|marks obtained|aggregate marks)\s*[:=–-]?\s*(\d{1,5}(?:\.\d+)?)/i));
   set('total_marks',field(/(?:maximum marks|max\.? marks|marks out of)\s*[:=–-]?\s*(\d{1,5}(?:\.\d+)?)/i));
@@ -3157,21 +3196,21 @@ function scanAcademicDocument_(c){
   if(config_('V14_UPLOADS_ENABLED')!=='YES')throw Error('Document storage unavailable');
   const record=own_('Documents',c.uid).find(x=>x.kind===kind);
   if(!record)throw Error('Upload the document first');
-  if(record.ocr&&record.ocr.status==='review')return {ocr:record.ocr};
+  if(record.ocr&&record.ocr.status==='review'&&record.ocr.parser_version===32)return {ocr:record.ocr};
   if(typeof Drive==='undefined')throw Error('OCR service is not enabled. Your document is saved.');
   const folderId=config_('V14_DRIVE_ID');privateUploadFolder_(folderId);
   let temp='',ocr;
   // Limit duplicate conversions for one uploaded file; cache stores no document data.
   const cache=CacheService.getScriptCache(),key='ocr:'+mac_('ocr:'+record.file_id).slice(0,40);
   const reserve=LockService.getScriptLock();reserve.waitLock(2500);
-  try{invalidateTable_('Documents');const fresh=own_('Documents',c.uid).find(x=>x.kind===kind);if(!fresh||fresh.file_id!==record.file_id)throw Error('Document changed; scan the latest upload.');if(fresh.ocr?.status==='review')return {ocr:fresh.ocr};if(cache.get(key))throw Error('Document scan is already running. Check Personal details shortly.');cache.put(key,'1',180);}finally{reserve.releaseLock();}
+  try{invalidateTable_('Documents');const fresh=own_('Documents',c.uid).find(x=>x.kind===kind);if(!fresh||fresh.file_id!==record.file_id)throw Error('Document changed; scan the latest upload.');if(fresh.ocr?.status==='review'&&fresh.ocr.parser_version===32)return {ocr:fresh.ocr};if(cache.get(key))throw Error('Document scan is already running. Check Personal details shortly.');cache.put(key,'1',180);}finally{reserve.releaseLock();}
   try{
     const blob=DriveApp.getFileById(record.file_id).getBlob();
     const converted=Drive.Files.create({name:'EDMIIT temporary OCR',mimeType:'application/vnd.google-apps.document',parents:[folderId]},blob,{ocrLanguage:'en',fields:'id'});
     temp=converted.id;
-    const fields=parseAcademicText_(DocumentApp.openById(temp).getBody().getText());
-    ocr={status:Object.keys(fields).length?'review':'manual',fields,scanned_at:now_()};
-  }catch(_){ocr={status:'manual',fields:{},scanned_at:now_()};}
+    const fields=parseAcademicText_(DocumentApp.openById(temp).getBody().getText(),kind);
+    ocr={status:Object.keys(fields).length?'review':'manual',fields,scanned_at:now_(),parser_version:32};
+  }catch(_){ocr={status:'manual',fields:{},scanned_at:now_(),parser_version:32};}
   finally{if(temp){try{Drive.Files.remove(temp);}catch(_){try{DriveApp.getFileById(temp).setTrashed(true);}catch(_){console.warn('Temporary OCR document cleanup requires administrator review');}}}}
   const lock=LockService.getScriptLock();lock.waitLock(4000);
   try{
@@ -3187,3 +3226,5 @@ function upgradeV30(){
   if(!ocrAvailable_())throw Error('Enable the Drive API advanced service and authorize the updated manifest.');
   return {...upload,ocrReady:true};
 }
+
+function upgradeV32(){return upgradeV30();}
