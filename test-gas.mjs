@@ -48,7 +48,7 @@ console.log('PASS: V20 dependent academic catalogue parity, all four levels, cus
 let limited=false;for(let i=0;i<15;i++){const x=call('/api/account/check','POST',{email:'limit-test@example.test',purpose:'student-register'});if(!x.ok){assert(x.error.includes('Too many account checks'));limited=true;break;}}assert(limited);console.log('PASS: account check throttling fixture');
 
 // V21: authenticated bootstrap and scoped reads must not lock or reread Sheets tables.
-assert.equal(call('/api/health').data.performanceRelease,32);assert.equal(call('/api/health').data.universityCount,132);no(call('/api/workspace/bootstrap'));
+assert.equal(call('/api/health').data.performanceRelease,35);assert.equal(call('/api/health').data.universityCount,132);no(call('/api/workspace/bootstrap'));
 let boot=ok(call('/api/workspace/bootstrap','GET',{},created));assert.equal(boot.workspace,null);assert.equal(boot.user.email,newEmail);
 readCalls=0;lockCalls=0;boot=ok(call('/api/workspace/bootstrap','GET',{},s2));assert(boot.intake.onboarding_completed_at);assert(boot.workspace);assert.equal(boot.user.email,'second@example.test');assert.equal(lockCalls,0);const bootstrapReads=readCalls;assert(bootstrapReads<=13);
 readCalls=0;const overview=ok(call('/api/admin?scope=overview','GET',{},a));assert(overview.students.length>=3);assert(overview.leads.length>0);assert.equal(overview.requests.length,0);assert.equal(lockCalls,0);const adminReads=readCalls;assert(adminReads<=3);
@@ -87,10 +87,10 @@ console.log('PASS: V22 challenge reservation, mail outside lock, two table reads
 // V25: exact method/role registry, independently runnable private checks and cheap liveness.
 const registry=vm.runInContext('routeRegistry_()',ctx);
 assert.equal(Object.keys(registry).length,41);
-assert.equal(call('/api/health').data.moduleRelease,32);
+assert.equal(call('/api/health').data.moduleRelease,35);
 const beforePingRead=readCalls,beforeLockService=lockServiceCalls,beforePingMail=sent.length;
 const ping=JSON.parse(ctx.doGet({parameter:{ping:'1'}}).getContent());
-assert.equal(ping.mode,'ping');assert.equal(ping.ok,true);assert.equal(ping.moduleRelease,32);
+assert.equal(ping.mode,'ping');assert.equal(ping.ok,true);assert.equal(ping.moduleRelease,35);
 assert.equal(call('/api/ping').data.mode,'ping');
 assert.equal(readCalls,beforePingRead);assert.equal(lockServiceCalls,beforeLockService);assert.equal(sent.length,beforePingMail);
 assert.equal(call('/api/health').data.mode,'deep');
@@ -193,6 +193,7 @@ let conversions=0,removed=0;
 ctx.Drive={About:{get:()=>({kind:'drive#about'})},Files:{create:()=>{assert.equal(locks,0);conversions++;return {id:'temporary-doc'}},remove:()=>{removed++;}}};
 ctx.DocumentApp={openById:()=>({getBody:()=>({getText:()=> 'Name of Candidate: A Test Student\nDate of Birth: 01/02/2000\nCGPA: 8.75 / 10\nPercentage: 82.5%\nYear of Passing: 2024\nBoard: State Board\nRoll Number: AB1234'})})};
 assert.equal(ctx.upgradeV30().ocrReady,true);
+props.set("EDMIIT_OCR_V35_PROBE",ctx.ocrProbeKey_());
 const resultOCR=ok(call('/api/intake/upload','POST',{...file,kind:'ssc'},v25s));
 no(call('/api/intake/ocr','POST',{kind:'ssc'},s2));
 const detected=ok(call('/api/intake/ocr','POST',{kind:'ssc'},v25s)).ocr;
@@ -211,5 +212,108 @@ assert.equal(ssc.student_name,'A Test Student');assert.equal(ssc.father_name,'Te
 const pass=ctx.parseAcademicText_('Surname: TEST\nGiven Names: SAMPLE STUDENT\nPassport No: A1234567\nNationality: Indian\nDate of Birth: 01/02/2000','passport');
 assert.equal(pass.first_name,'SAMPLE');assert.equal(pass.last_name,'TEST');assert.equal(pass.passport_number,'A1234567');
 assert.equal(ctx.parseAcademicText_('Name: Recommender Name','lor').student_name,undefined);
-for(const kind of ['passport','inter','transcripts','cmm','provisional','degree','lor','sop','moi','english_test']){ok(call('/api/intake/upload','POST',{...file,kind},v25s));assert.equal(ok(call('/api/intake/ocr','POST',{kind},v25s)).ocr.parser_version,32);}
-assert.equal(locks,0);console.log('PASS: V32 SSC details, passport fields, safe recommendation name handling and all 11 supported upload scans');
+for(const kind of ['passport','inter','transcripts','cmm','provisional','degree','lor','sop','moi','english_test']){ok(call('/api/intake/upload','POST',{...file,kind},v25s));assert.equal(ok(call('/api/intake/ocr','POST',{kind},v25s)).ocr.parser_version,35);}
+assert.equal(locks,0);console.log('PASS: V35 SSC details, passport fields, safe recommendation name handling and all 11 supported upload scans');
+const splitOCR='BOARD OF SECONDARY EDUCATION\nCandidate Name\n\nSAMPLE TEST STUDENT\nFather Name: SAMPLE PARENT\nDate of Birth: 12-06-2004\nHall Ticket No: 1234567890\nGPA: 9.2\nEnglish 95 A1';
+const split=ctx.parseAcademicText_(splitOCR,'ssc');
+assert.equal(split.student_name,'SAMPLE TEST STUDENT');assert.equal(split.date_of_birth,'2004-06-12');assert.equal(split.gpa,'9.2');assert.equal(split.board,'BOARD OF SECONDARY EDUCATION');
+const sentence=ctx.parseAcademicText_('This is to certify that SAMPLE STUDENT son of SAMPLE PARENT has passed the Secondary School Certificate examination.','ssc');
+assert.equal(sentence.student_name,'SAMPLE STUDENT');assert.equal(sentence.father_name,'SAMPLE PARENT');
+ctx.Utilities.sleep=()=>{};
+ctx.Drive.Files.export=()=>({getDataAsString:()=>splitOCR});
+ctx.DocumentApp.openById=()=>{throw Error('not ready')};
+assert.equal(ctx.convertAcademicBlob_({},'ssc','folder').fields.gpa,'9.2');
+ctx.Drive.Files.export=()=>{throw Error('export failed')};let delayed=0;
+ctx.DocumentApp.openById=()=>{if(++delayed<2)throw Error('not ready');return {getBody:()=>({getText:()=>splitOCR})}};
+assert.equal(ctx.convertAcademicBlob_({},'ssc','folder').status,'review');
+ctx.DocumentApp.openById=()=>({getBody:()=>({getText:()=>''})});
+assert.equal(ctx.convertAcademicBlob_({},'ssc','folder').reason,'text_unavailable');
+ctx.DocumentApp.openById=()=>({getBody:()=>({getText:()=>'UNMATCHED TEXT'})});
+assert.equal(ctx.convertAcademicBlob_({},'ssc','folder').reason,'fields_unmatched');
+ctx.Drive.Files.export=()=>({getDataAsString:()=>splitOCR});
+assert.equal(ctx.checkOCRV35().ok,true);assert.equal(call('/api/health').data.ocrProbePassed,true);
+adminEditor=false;assert.throws(()=>ctx.checkOCRV35(),/administrator/);adminEditor=true;
+ctx.Drive.Files.create=()=>{throw Error('conversion unavailable')};
+assert.equal(ctx.convertAcademicBlob_({},'ssc','folder').reason,'conversion_failed');
+assert.equal(ctx.checkOCRV35().ok,false);assert.equal(call('/api/health').data.ocrProbePassed,false);
+console.log('PASS: V35 multiline SSC, sentence format, export fallback, delayed document availability, distinct failure stages, and editor probe gate');
+
+const actualLocal=ctx.parseAcademicText_(fs.readFileSync('qa/ocr-sample.txt','utf8'),'ssc');
+assert.equal(actualLocal.student_name,'SAMPLE TEST STUDENT');assert.equal(actualLocal.date_of_birth,'2004-06-12');assert.equal(actualLocal.gpa,'9.2');
+console.log('PASS: actual local Tesseract output from fictional certificate parses key fields');
+
+// V35 end-to-end contract tests for explicit conversion and genuine second engine.
+{
+const makeResponse=(code,payload)=>({getResponseCode:()=>code,getContentText:()=>typeof payload==='string'?payload:JSON.stringify(payload)});
+const imgBytes=[...fs.readFileSync('qa/ocr-sample.png')],pdfBytes=[...fs.readFileSync('qa/ocr-sample.pdf')];
+const makeBlob=(bytes,mime)=>({getBytes:()=>bytes,getContentType:()=>mime});
+const oldNewBlob=ctx.Utilities.newBlob;
+ctx.Utilities.newBlob=(bytes,mime,name)=>({getBytes:()=>typeof bytes==='string'?[...Buffer.from(bytes,'utf8')]:bytes,getContentType:()=>mime,m:mime,n:name});
+ctx.ScriptApp={getOAuthToken:()=>'fixture-token'};
+let created=0,deleted=[],calls34=[];
+ctx.Drive.Files.create=()=>({id:'empty-v3',mimeType:'application/vnd.google-apps.document'});
+ctx.Drive.Files.remove=id=>deleted.push(id);
+ctx.Drive.Files.export=()=>({getDataAsString:()=>''});
+ctx.DocumentApp.openById=()=>({getBody:()=>({getText:()=>''})});
+ctx.UrlFetchApp={fetch:(url,opts)=>{
+  assert.equal(locks,0);assert.equal(opts.headers.Authorization,'Bearer fixture-token');assert.equal(opts.followRedirects,false);
+  calls34.push(url);
+  if(url.includes('/upload/drive/v2/files')){
+    assert(url.includes('convert=true&ocr=true'));assert.equal(opts.method,'post');
+    const body=Buffer.from(opts.payload);assert(body.includes(Buffer.from(imgBytes)));assert(body.includes('application/vnd.google-apps.document'));assert(body.includes('image/png'));assert(body.includes('EDMIIT temporary OCR.png'));created++;
+    return makeResponse(200,{id:'explicit-doc',mimeType:'application/vnd.google-apps.document'});
+  }
+  if(url.includes('empty-v3/export'))return makeResponse(200,'');
+  if(url.includes('explicit-doc/export'))return makeResponse(200,splitOCR);
+  throw Error('Unexpected endpoint');
+}};
+const explicit=ctx.convertAcademicBlob_(makeBlob(imgBytes,'image/png'),'ssc','folder');
+assert.equal(explicit.fields.student_name,'SAMPLE TEST STUDENT');assert.equal(explicit.engine,'drive-explicit');assert.equal(created,1);assert.deepEqual(deleted,['empty-v3','explicit-doc']);
+assert(calls34.some(x=>x.includes('/export?mimeType=text%2Fplain')));
+ctx.UrlFetchApp.fetch=(url)=>url.includes('/upload/')?makeResponse(403,{}):makeResponse(200,'');
+const fail=ctx.convertAcademicBlob_(makeBlob(imgBytes,'image/png'),'ssc','folder');
+assert.equal(fail.reason,'http_403');assert.equal(fail.attempts[0].reason,'text_unavailable');assert.equal(fail.attempts[1].reason,'http_403');
+
+props.set('EDMIIT_V34_VISION_PROJECT','edmiit-test-project');
+assert.equal(call('/api/health').data.ocrProbePassed,false);
+let visionCalls=0,failVision=false;
+ctx.UrlFetchApp.fetch=(url,opts)=>{
+  assert.equal(locks,0);assert.equal(opts.headers['x-goog-user-project'],'edmiit-test-project');assert.equal(opts.headers.Authorization,'Bearer fixture-token');
+  assert.equal(opts.contentType,'application/json');assert.equal(opts.method,'post');assert(url.startsWith('https://vision.googleapis.com/v1/'));visionCalls++;
+  const req=JSON.parse(opts.payload).requests[0];assert.equal(req.features[0].type,'DOCUMENT_TEXT_DETECTION');
+  if(failVision)return makeResponse(403,{error:{message:'not exposed'}});
+  if(url.endsWith('files:annotate')){assert.equal(req.inputConfig.mimeType,'application/pdf');assert.deepEqual(Buffer.from(req.inputConfig.content,'base64'),Buffer.from(pdfBytes));return makeResponse(200,{responses:[{totalPages:7,responses:[{fullTextAnnotation:{text:splitOCR}}]}]});}
+  assert(url.endsWith('images:annotate'));assert.deepEqual(Buffer.from(req.image.content,'base64'),Buffer.from(imgBytes));return makeResponse(200,{responses:[{fullTextAnnotation:{text:splitOCR}}]});
+};
+const imResult=ctx.convertAcademicBlob_(makeBlob(imgBytes,'image/png'),'ssc','folder');assert.equal(imResult.engine,'cloud-vision');assert.equal(imResult.fields.gpa,'9.2');
+const pdfResult=ctx.convertAcademicBlob_(makeBlob(pdfBytes,'application/pdf'),'ssc','folder');assert.equal(pdfResult.partial,true);assert.equal(pdfResult.totalPages,7);assert.equal(pdfResult.pagesProcessed,1);
+assert.equal(ctx.checkOCRV35().ok,true);assert.equal(call('/api/health').data.ocrProbePassed,true);
+props.set('EDMIIT_V34_VISION_PROJECT','different-project');assert.equal(call('/api/health').data.ocrProbePassed,false);props.set('EDMIIT_V34_VISION_PROJECT','edmiit-test-project');
+failVision=true;const vf=ctx.convertAcademicBlob_(makeBlob(imgBytes,'image/png'),'ssc','folder');assert.equal(vf.reason,'vision_http_403');assert.equal(vf.fields.student_name,undefined);assert(!JSON.stringify(vf).includes('not exposed'));
+props.set('EDMIIT_V34_VISION_DAILY_UNITS','1');const beforeVision=visionCalls;assert.equal(ctx.convertAcademicBlob_(makeBlob(imgBytes,'image/png'),'ssc','folder').reason,'vision_daily_limit');assert.equal(visionCalls,beforeVision);
+props.delete('EDMIIT_V34_VISION_PROJECT');assert.equal(call('/api/health').data.ocrProbePassed,false);
+ctx.Utilities.newBlob=oldNewBlob;
+console.log('PASS: V35 explicit Drive v2 OCR multipart bytes, REST export recovery, cleanup, safe stage diagnostics, Vision PNG/PDF request and response, partial pages, quota, live proof invalidation');
+}
+const rasterText=ctx.parseAcademicText_(fs.readFileSync('qa/ocr-sample-pdf.txt','utf8'),'ssc');
+assert.equal(rasterText.student_name,'SAMPLE TEST STUDENT');assert.equal(rasterText.date_of_birth,'2004-06-12');assert.equal(rasterText.gpa,'9.2');
+console.log('PASS: local OCR text from genuine raster PDF fixture parses identity, DOB and GPA');
+{
+  // Optional OCR must never prevent secure uploads or copying certificate text.
+  ctx.pauseOCRV35();assert.equal(call('/api/health').data.ocrEnabled,false);
+  const before=ok(call('/api/intake','GET',{},v25s));assert.equal(before.ocrEnabled,false);
+  ok(call('/api/intake/upload','POST',{...file,kind:'ssc'},v25s));
+  const paused=ok(call('/api/intake/ocr','POST',{kind:'ssc'},v25s)).ocr;assert.equal(paused.reason,'ocr_not_enabled');
+  const copied=ok(call('/api/intake/ocr','POST',{kind:'ssc',sourceText:splitOCR},v25s)).ocr;
+  assert.equal(copied.engine,'user-text');assert.equal(copied.fields.gpa,'9.2');assert(!JSON.stringify(copied).includes('Hall Ticket No:'));
+  assert.equal(ok(call('/api/intake','GET',{},v25s)).documents.find(d=>d.kind==='ssc').ocr.engine,'user-text');
+  assert.equal(ok(call('/api/intake/ocr','POST',{kind:'ssc',sourceText:'unmatched text'},v25s)).ocr.status,'manual');
+  assert.equal(ok(call('/api/intake','GET',{},v25s)).documents.find(d=>d.kind==='ssc').ocr.fields.gpa,'9.2');
+  no(call('/api/intake/ocr','POST',{kind:'ssc',sourceText:'x'.repeat(20001)},v25s));
+  no(call('/api/intake/ocr','POST',{kind:'ssc',sourceText:splitOCR},s2));
+  assert.equal(call('/api/health').data.ocrEnabled,false);
+  ctx.UrlFetchApp.fetch=()=>{throw Error('Permission required: script.external_request')};
+  const diag=ctx.checkOCRAccessV35();assert.equal(diag.reason,'authorization_required');assert.equal(diag.driveHttp,0);
+  adminEditor=false;assert.throws(()=>ctx.pauseOCRV35(),/administrator/);assert.throws(()=>ctx.checkOCRAccessV35(),/administrator/);adminEditor=true;
+  console.log('PASS: V35 pauses unverified OCR, secure upload and manual copied-text extraction remain operational, ownership and authorization diagnostics');
+}

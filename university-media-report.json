@@ -841,7 +841,12 @@
     "photoSource": "",
     "logoStatus": "cached source candidate; identity and reuse review pending",
     "photoStatus": "not retrieved",
-    "errors": []
+    "errors": [
+      "https://www.nait.ca/nait/contact/services-directory: The operation was aborted due to timeout",
+      "https://www.nait.ca/nait/about/our-campuses: The operation was aborted due to timeout",
+      "https://www.nait.ca/nait/student-life/on-campus: The operation was aborted due to timeout",
+      "https://www.nait.ca/nait/student-life/on-campus/campus-map: The operation was aborted due to timeout"
+    ]
   },
   {
     "id": 63,

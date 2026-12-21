@@ -21,3 +21,14 @@ assert.equal(run('v30AcademicKinds.length'),11);
 console.log('PASS: V32 direct scanner above one profile form, automatic identity fields, reviewed values preserved and every vault type supported');
 
 assert.equal((scanned.match(/data-v28-correction/g)||[]).length,1);assert(scanned.includes('data-v32-rescan'));assert(!scanned.includes('name=\"ocr__ssc__student_name\" type=\"text\"'));
+ctx.scanDocs.push({kind:'inter',ocr:{status:'review',scanned_at:'2026-12-21T11:00:00.000Z',fields:{student_name:'Latest Student',gpa:'9.4'}}});
+assert.equal(run('v32DraftProfile(intake,scanDocs).first_name'),'Latest');
+const multiple=run('v25Personal(intake,user,scanDocs)');
+assert.equal((multiple.match(/data-v32-upload/g)||[]).length,2); // scanner form and status target
+assert.equal((multiple.match(/data-v32-record="[^"]+" open/g)||[]).length,1);
+assert(multiple.includes('data-v32-record="inter" open'));
+assert(multiple.includes('Identity'));assert(multiple.includes('Contact information'));assert(multiple.includes('data-v33-progress'));
+console.log('PASS: V33 one certificate active, one editable form, grouped identity/contact and accessible progress');
+const paused=run('v25Personal(intake,user,scanDocs,true,false)');
+assert(paused.includes('Upload certificate'));assert(!paused.includes('Upload &amp; scan'));assert(!paused.includes('data-v32-rescan'));assert(paused.includes('data-v35-text'));assert(paused.includes('data-v35-parse'));assert(paused.includes('Update personal information'));
+console.log('PASS: V35 paused OCR mode keeps upload, copied text and editable profile and hides unavailable scan actions');
