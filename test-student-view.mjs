@@ -36,3 +36,37 @@ console.log('PASS: V35 paused OCR mode keeps upload, copied text and editable pr
 assert(run('v25Action(d,intake)').includes('Action plan review'));assert(run('v25Action(d,intake)').includes('Portal activity'));assert(run('v25Personal(intake,user)').includes('v36-profile-grid'));assert(run('v25Applications(d,intake)').includes('data-v36-uni-search'));assert(run('v25LoanChecklist(d)').includes('edmiit-loan-guide.mp4'));assert(!run('v25LoanChecklist(d)').includes('youtu.be'));console.log('PASS: V37 redesigned profile, searchable university form, actual activity charts and branded loan video');
 const loanV38=run('v38LoanDownload()');assert(loanV38.includes('data-v38-loan-document'));assert(!/<form|<iframe|<video|download>/.test(loanV38));assert(loanV38.includes('once EDMIIT publishes it'));assert(run("v38Icon('Messages')").includes('<svg'));assert(!run("v38Icon('Messages')").includes('undefined'));
 console.log('PASS: V38 checklist-only student loans, honest pending document state, navigation icons.');
+
+// V39 graphical regression: exact existing overview structure and actual homepage colours.
+const tileLabels=['Total applications','Assessments pending','Assessments completed','Assessment corrections','Applications on hold','Offers pending','Conditional offers','Unconditional offers','Fee paid','Visa lodged','Visa granted','Enrollment','Visa refused','Rejected applications'];
+assert.deepEqual([...overview.matchAll(/<article class="v25-stat [^"]*"><div><span>([^<]+)<\/span>/g)].map(x=>x[1]),tileLabels);
+const css39=fs.readFileSync('static/v38.css','utf8'),homepageStory=fs.readFileSync('static/v3.js','utf8').split('const pendulumArt=')[0];
+const brandPalette=new Set([...homepageStory.matchAll(/#[0-9a-f]{6}/gi)].map(x=>x[0].toLowerCase()));
+for(const color of ['#ff7800','#081b36','#061425'])assert(fs.readFileSync('static/style.css','utf8').includes(color)),brandPalette.add(color);
+const tilePairs=[...css39.matchAll(/\.student-shell \.v25-stat:nth-child\((\d+)\)\{--tile-bg:(#[0-9a-f]{6});--tile-ink:(#[0-9a-f]{6})\}/g)];
+const certificatePairs=[...css39.matchAll(/\.student-shell \[data-v39-document="([^"]+)"\]\{--doc-bg:(#[0-9a-f]{6});--doc-ink:(#[0-9a-f]{6})\}/g)];
+function lum(hex){const values=hex.slice(1).match(/../g).map(x=>parseInt(x,16)/255).map(x=>x<=0.04045?x/12.92:((x+0.055)/1.055)**2.4);return .2126*values[0]+.7152*values[1]+.0722*values[2];}
+assert.equal(tilePairs.length,14);assert.equal(new Set(tilePairs.map(x=>x[2])).size,14);
+const documentKinds=run('vaultTypes.join(",")').split(',');
+assert.equal(documentKinds.length,11);assert.equal(new Set(certificatePairs.filter(x=>documentKinds.includes(x[1])).map(x=>x[2])).size,11);
+for(const [,key,bg,ink] of [...tilePairs,...certificatePairs]){
+ assert(brandPalette.has(bg)&&brandPalette.has(ink),key+' is not a main website colour');
+ const ratio=(Math.max(lum(bg),lum(ink))+.05)/(Math.min(lum(bg),lum(ink))+.05);
+ assert(ratio>=4.5,key+' foreground contrast '+ratio);
+}
+assert(css39.includes('background:var(--tile-bg,#132b53)'));
+assert(css39.includes('background:var(--doc-bg);color:var(--doc-ink)'));
+assert(css39.includes('background:#132b53;color:#fff4df;box-shadow:'));
+const documentIcons=documentKinds.map(k=>run('v39DocumentSvg('+JSON.stringify(k)+')'));assert.equal(new Set(documentIcons).size,11);
+for(const kind of documentKinds){
+ assert(vault.includes('data-v25-vault-card="'+kind+'" data-v39-document="'+kind+'"'));
+ assert(vault.includes('class="v39-document-icon" data-v39-document="'+kind+'"'));
+ assert(vault.includes('data-v12-upload="'+kind+'"')); // unchanged upload contract
+}
+assert(scanned.includes('data-v39-scan-icon'));assert(scanned.includes('summary data-v39-document="ssc"'));
+assert(!run('v39DocumentIcon(\'<img onerror="alert(1)">\')').includes('onerror'));
+ctx.chatMessages=[{sender:'staff',body:'<script>untrusted</script>',created_at:'2026-12-22'}];
+const messageView=run('v12MessagePanel(chatMessages)');
+assert.equal((messageView.match(/class="v36-avatar v39-brand-avatar"><img src="\/static\/logo.webp"/g)||[]).length,2);
+assert(!messageView.includes('>E</span>'));assert(!messageView.includes('<script>untrusted</script>'));assert(messageView.includes('id="v12-message-form"'));
+console.log('PASS: V39 unchanged 14 overview cards, exact brand colours, contrast >= 4.5:1 for 27 colour pairs, 11 unique certificate icons, branded inbox avatars, upload controls preserved.');

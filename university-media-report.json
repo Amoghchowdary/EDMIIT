@@ -192,7 +192,7 @@
     "logoStatus": "not retrieved",
     "photoStatus": "not retrieved",
     "errors": [
-      "logo https://virtual.reading.ac.uk/wp-content/themes/uor-virtual-open-day/inc/images/UoR_reversed.svg: page.evaluate: Error: Blank or white-only image\n    at eval (eval at evaluate (:377:30), <anonymous>:1:728)\n    at async <anonymous>:388:23"
+      "https://www.reading.ac.uk/: The operation was aborted due to timeout"
     ]
   },
   {
@@ -737,7 +737,9 @@
     "photoSource": "",
     "logoStatus": "cached source candidate; identity and reuse review pending",
     "photoStatus": "not retrieved",
-    "errors": []
+    "errors": [
+      "https://www.northwood.edu/: The operation was aborted due to timeout"
+    ]
   },
   {
     "id": 55,
@@ -1326,9 +1328,7 @@
     "photoSource": "",
     "logoStatus": "cached source candidate; identity and reuse review pending",
     "photoStatus": "not retrieved",
-    "errors": [
-      "https://www.toiohomai.ac.nz/: HTTP 525"
-    ]
+    "errors": []
   },
   {
     "id": 97,
@@ -1382,7 +1382,9 @@
     "photoSource": "https://www.sit.ac.nz/",
     "logoStatus": "not retrieved",
     "photoStatus": "cached source candidate; identity and reuse review pending",
-    "errors": []
+    "errors": [
+      "https://www.sit.ac.nz/: The operation was aborted due to timeout"
+    ]
   },
   {
     "id": 101,
@@ -1558,9 +1560,7 @@
     "photoSource": "",
     "logoStatus": "not retrieved",
     "photoStatus": "not retrieved",
-    "errors": [
-      "https://www.fau.edu/: The operation was aborted due to timeout"
-    ]
+    "errors": []
   },
   {
     "id": 114,
@@ -1612,9 +1612,7 @@
     "photoSource": "",
     "logoStatus": "cached source candidate; identity and reuse review pending",
     "photoStatus": "not retrieved",
-    "errors": [
-      "https://map.memphis.edu/: The operation was aborted due to timeout"
-    ]
+    "errors": []
   },
   {
     "id": 117,
