@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {seoRoutes,DESTINATIONS,destinationRoute} from './seo-content.mjs';
 const canonical='https://www.edmiit.in/';
-const publicRoutes=['','study-abroad-counselling/','education-loan-guidance/','application-checklist/',...seoRoutes];
+const publicRoutes=['','about-edmiit/','study-abroad-counselling/','education-loan-guidance/','application-checklist/',...seoRoutes];
 const privateRoutes=['student/','student/sign-in/','student/register/','workspace/operations/','privacy/'];
 const html=r=>fs.readFileSync('dist/'+r+'index.html','utf8');
 const build=(site,allow='true')=>execFileSync(process.execPath,['build-live.mjs'],{env:{...process.env,EDMIIT_PAGES_URL:site,EDMIIT_ALLOW_INDEXING:allow},stdio:'ignore'});
@@ -12,7 +12,7 @@ const links=s=>[...s.matchAll(/<a\b[^>]*href="([^"]+)"/gi)].map(m=>m[1]);
 build(canonical);
 const urls=[...fs.readFileSync('dist/sitemap.xml','utf8').matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]);
 assert.deepEqual(urls,publicRoutes.map(r=>canonical+r));
-assert.equal(new Set(urls).size,16);
+assert.equal(new Set(urls).size,17);
 const titles=new Set(),descriptions=new Set(),seen=new Set(),visit=[''];
 for(const route of publicRoutes){
  const s=html(route),title=s.match(/<title>([^<]+)<\/title>/)[1],desc=s.match(/<meta name="description" content="([^"]+)"/)[1];
@@ -51,4 +51,4 @@ assert(html('study-destinations/').includes('href="/EDMIIT/study-destinations/uk
 assert(!fs.readFileSync('dist/sitemap.xml','utf8').includes('<loc>'));
 build(canonical,'false');assert(html('').includes('noindex,nofollow'));assert(!fs.readFileSync('dist/sitemap.xml','utf8').includes('<loc>'));
 build(canonical);
-console.log('PASS: 16 canonical crawlable pages, distinct metadata, 132 official institution links, validated schema, private routes excluded, preview noindex, intentional indexing opt-out.');
+console.log('PASS: 17 canonical crawlable pages, distinct metadata, 132 official institution links, validated schema, private routes excluded, preview noindex, intentional indexing opt-out.');

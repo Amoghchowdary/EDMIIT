@@ -1,0 +1,60 @@
+/* V38 – student only; calm surfaces and distinct section accents. */
+.student-shell{--section-accent:#395bb9;--section-soft:#e9efff}
+.student-shell .workspace{background:#f6f7fc}
+.student-shell .sidebar{background:#122447;color:#f4f7ff}
+.student-shell .sidebar button[data-tab]{border-radius:12px;margin:3px 0;padding:10px 12px;font-weight:600;min-height:48px}
+.student-shell .sidebar .v26-nav-icon{background:#ffffff10;color:#bcd0ff;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;flex:none}
+.student-shell .sidebar button[data-tab="Messages"]{background:#383363;color:#fff}
+.student-shell .sidebar button[data-tab="Messages"] .v26-nav-icon{background:#ac86ff38;color:#f1dfff}
+.student-shell .sidebar button[data-tab="Personal details"]{background:#15444e;color:#fff}
+.student-shell .sidebar button[data-tab="Personal details"] .v26-nav-icon{background:#2ebebc35;color:#a7fff0}
+.student-shell .sidebar button[data-tab].active{background:#4d63df;color:#fff;box-shadow:0 5px 18px #0003}
+.student-shell .sidebar button[data-tab="Messages"].active{background:#6845b7}
+.student-shell .sidebar button[data-tab="Personal details"].active{background:#087e81}
+.student-shell .sidebar button[data-tab]:hover{filter:brightness(1.14)}
+.student-shell .topbar{display:flex;align-items:center;gap:16px;background:#fff;box-shadow:0 4px 20px #182d5310;border-bottom:1px solid #e7eaf2;padding:12px 16px;border-radius:0 0 16px 16px}
+.v38-top-brand{display:flex;align-items:center;flex:none}
+.v38-top-brand img{width:90px;max-height:43px;object-fit:contain}
+.v38-inbox{margin-left:auto;display:inline-flex;align-items:center;gap:8px;background:#f0eaff;color:#5633a0;border:1px solid #ded1fa;border-radius:12px;padding:10px 13px;font-weight:700;cursor:pointer;min-height:44px}
+.v38-inbox:hover{background:#e6d9ff}
+.student-shell #content[data-v38-section="Messages"]{--section-accent:#6b45b3;--section-soft:#f1eaff}
+.student-shell #content[data-v38-section="Personal details"]{--section-accent:#087c7d;--section-soft:#e6f8f4}
+.student-shell #content[data-v38-section="Applications"]{--section-accent:#315bb8;--section-soft:#e9efff}
+.student-shell #content[data-v38-section="Action plan"]{--section-accent:#a05b16;--section-soft:#fff2df}
+.student-shell #content[data-v38-section="Fee records"]{--section-accent:#24794e;--section-soft:#e7f7ec}
+.student-shell #content[data-v38-section="Education loans"]{--section-accent:#8254a7;--section-soft:#f5eafa}
+.student-shell #content[data-v38-section="Document vault"]{--section-accent:#3b6caa;--section-soft:#e9f3ff}
+.student-shell #content[data-v38-section="Document studio"]{--section-accent:#ad4c65;--section-soft:#ffeaf0}
+.student-shell .v25-heading{display:flex;align-items:center;gap:13px;padding:16px 18px;background:linear-gradient(110deg,var(--section-soft),#fff);border-radius:17px;border:1px solid #e3e8f2;flex:1;margin-bottom:15px}
+.student-shell .v25-heading h2{color:#172b4a;margin:0}
+.student-shell .v25-heading p{margin:4px 0 0;color:#4c5974}
+.v38-page-icon{display:none}
+.student-shell .v38-page-icon{display:grid;place-items:center;width:48px;height:48px;background:var(--section-accent);color:#fff;border-radius:14px;flex:none}
+.student-shell .panel{border-radius:17px;border:1px solid #e0e6ef;box-shadow:0 5px 15px #25427408}
+.student-shell #content .btn:not(.outline):not(:disabled){background:var(--section-accent);border-color:var(--section-accent);color:#fff}
+.student-shell #content .btn:hover:not(:disabled){filter:brightness(.94)}
+.student-shell #content .field input:focus,.student-shell #content .field select:focus,.student-shell #content textarea:focus{outline:2px solid var(--section-accent);outline-offset:2px}
+.student-shell .v25-stat{background:#fff;border:1px solid #dbe3f7;color:#1a2c52;box-shadow:0 4px 13px #203e6c0d}
+.student-shell .v25-stat:nth-child(4n+1){background:#e9efff;color:#2d4e9d}
+.student-shell .v25-stat:nth-child(4n+2){background:#f2eaff;color:#613e95}
+.student-shell .v25-stat:nth-child(4n+3){background:#e5f7ee;color:#216849}
+.student-shell .v25-stat:nth-child(4n+4){background:#fff2df;color:#8e4c11}
+.student-shell .v25-stat i{background:#fff9;color:inherit}
+.student-shell .v25-stat strong,.student-shell .v25-stat span{color:inherit}
+.student-shell .v36-chat-side{background:#f1eaff}
+.student-shell .v36-bubble.sent{background:#e9ddff;color:#35215c}
+.student-shell .v36-bubble.received{background:#e7f5f4;color:#17474b}
+.student-shell .v33-scanner{background:linear-gradient(130deg,#e8f8f4,#fff 70%)}
+.student-shell .v38-loan-document{display:flex;gap:20px;align-items:center;max-width:780px;padding:28px;background:linear-gradient(130deg,#f4eafa,#fff)}
+.v38-loan-icon{display:grid;place-items:center;background:#8254a7;color:#fff;border-radius:20px;width:70px;height:70px;flex:none}
+.v38-loan-icon svg{width:34px;height:34px}
+@media(max-width:900px){.student-shell .topbar{gap:9px;padding:10px}.v38-top-brand img{width:68px}.v38-inbox{padding:9px}.student-shell .sidebar button[data-tab]{margin:0}.student-shell .v25-heading{padding:12px}.student-shell .v38-page-icon{width:40px;height:40px}}
+@media(max-width:480px){.v38-inbox>span:not(.v30-count){display:none}.v38-inbox{margin-left:auto}.v27-welcome{flex:1;min-width:0;font-size:16px}.student-shell .v38-loan-document{align-items:flex-start;padding:18px;gap:12px}.v38-loan-icon{width:45px;height:45px}}
+@media(prefers-reduced-motion:reduce){.student-shell *{scroll-behavior:auto!important;transition:none!important}}
+
+.student-shell .v28-university-card.v38-selected{outline:2px solid var(--section-accent);outline-offset:-2px;background:var(--section-soft)}
+.student-shell .v28-university-card.v38-selected .btn{background:var(--section-accent);color:white}
+.student-shell .v36-charts .panel{background:linear-gradient(145deg,var(--section-soft),#fff 62%)}
+.student-shell .v25-fee-summary>div{background:var(--section-soft);border-color:#d5eadb}
+.student-shell .v30-academic-card summary{background:#e6f8f4}
+.student-shell .v25-vault-card:hover{border-color:var(--section-accent)}

@@ -467,7 +467,9 @@
     "photoSource": "",
     "logoStatus": "cached source candidate; identity and reuse review pending",
     "photoStatus": "not retrieved",
-    "errors": []
+    "errors": [
+      "https://www.leedsbeckett.ac.uk/: The operation was aborted due to timeout"
+    ]
   },
   {
     "id": 35,
@@ -1324,7 +1326,9 @@
     "photoSource": "",
     "logoStatus": "cached source candidate; identity and reuse review pending",
     "photoStatus": "not retrieved",
-    "errors": []
+    "errors": [
+      "https://www.toiohomai.ac.nz/: HTTP 525"
+    ]
   },
   {
     "id": 97,
@@ -1459,9 +1463,7 @@
     "photoSource": "",
     "logoStatus": "cached source candidate; identity and reuse review pending",
     "photoStatus": "not retrieved",
-    "errors": [
-      "https://atmc.ac.nz/: fetch failed"
-    ]
+    "errors": []
   },
   {
     "id": 107,
@@ -1556,7 +1558,9 @@
     "photoSource": "",
     "logoStatus": "not retrieved",
     "photoStatus": "not retrieved",
-    "errors": []
+    "errors": [
+      "https://www.fau.edu/: The operation was aborted due to timeout"
+    ]
   },
   {
     "id": 114,
@@ -1608,7 +1612,9 @@
     "photoSource": "",
     "logoStatus": "cached source candidate; identity and reuse review pending",
     "photoStatus": "not retrieved",
-    "errors": []
+    "errors": [
+      "https://map.memphis.edu/: The operation was aborted due to timeout"
+    ]
   },
   {
     "id": 117,

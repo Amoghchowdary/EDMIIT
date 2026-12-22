@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import {seoRoutes} from './seo-content.mjs';
 const c=JSON.parse(fs.readFileSync(new URL('./deployment.json',import.meta.url)));
 const root=c.siteUrl;
-const paths=['','study-abroad-counselling/','education-loan-guidance/','application-checklist/',...seoRoutes];
+const paths=['','about-edmiit/','study-abroad-counselling/','education-loan-guidance/','application-checklist/',...seoRoutes];
 const request=async r=>{
  const url=new URL(r,root);
  const response=await fetch(url,{redirect:'follow',signal:AbortSignal.timeout(30000)});
@@ -12,7 +12,7 @@ const request=async r=>{
 };
 try{
  const manifest=JSON.parse((await request('release.json')).body);
- assert.equal(manifest.release,37,'V37 is not live yet');
+ assert.equal(manifest.release,38,'V38 is not live yet');
  assert.equal(manifest.moduleRelease,37,'Existing V37 backend compatibility');
  const sitemap=(await request('sitemap.xml')).body;
  const actual=[...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]);
@@ -29,5 +29,5 @@ try{
  for(const p of ['student/','student/sign-in/','student/register/']){
   assert((await request(p)).body.includes('noindex,nofollow'),p+' private noindex');
  }
- console.log('PASS: V37 public crawlability and sitemap. This does not establish Google indexing.');
+ console.log('PASS: V38 public crawlability and sitemap. This does not establish Google indexing.');
 }catch(e){console.error('BLOCKED: '+e.message);process.exitCode=1;}

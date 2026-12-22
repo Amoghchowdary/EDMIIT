@@ -1,4 +1,4 @@
-name: EDMIIT V37 OCR & SEO Pages
+name: EDMIIT V38 Workspace & SEO Pages
 on:
   push:
     branches: [main]

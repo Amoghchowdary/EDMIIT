@@ -1,6 +1,6 @@
 // Student workspace presentation layer; original forms and permissions remain intact.
 const v36Tracked=new Set();
-function v36TrackTab(tab,uid){const key=String(uid)+':'+tab;if(v36Tracked.has(key))return;v36Tracked.add(key);void api('/api/student/activity','POST',{section:tab}).catch(()=>v36Tracked.delete(key));}
+function v36TrackTab(tab,uid){const key=String(uid)+':'+tab;if(v36Tracked.has(key))return;v36Tracked.add(key);const token=typeof portalToken==='undefined'?null:portalToken;setTimeout(()=>{if(!token||token!==portalToken){v36Tracked.delete(key);return;}void api('/api/student/activity','POST',{section:tab},token).catch(()=>v36Tracked.delete(key));},650);}
 const v36OriginalApplications=v25Applications;
 v25Applications=function(d,initial){
  const html=v36OriginalApplications(d,initial);
