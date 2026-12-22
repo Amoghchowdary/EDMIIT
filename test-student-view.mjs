@@ -67,6 +67,64 @@ assert(scanned.includes('data-v39-scan-icon'));assert(scanned.includes('summary 
 assert(!run('v39DocumentIcon(\'<img onerror="alert(1)">\')').includes('onerror'));
 ctx.chatMessages=[{sender:'staff',body:'<script>untrusted</script>',created_at:'2026-12-22'}];
 const messageView=run('v12MessagePanel(chatMessages)');
-assert.equal((messageView.match(/class="v36-avatar v39-brand-avatar"><img src="\/static\/logo.webp"/g)||[]).length,2);
+assert.equal((messageView.match(/class="v36-avatar v39-brand-avatar"><img src="\/static\/logo.webp"/g)||[]).length,1);
 assert(!messageView.includes('>E</span>'));assert(!messageView.includes('<script>untrusted</script>'));assert(messageView.includes('id="v12-message-form"'));
 console.log('PASS: V39 unchanged 14 overview cards, exact brand colours, contrast >= 4.5:1 for 27 colour pairs, 11 unique certificate icons, branded inbox avatars, upload controls preserved.');
+// V40 compact vault: one shared guide, a specific title/icon, required consent and upload.
+const compactCards=[...vault.matchAll(/<article class="v12-doc v40-document"[\s\S]*?<\/article>/g)].map(m=>m[0]);
+assert.equal(compactCards.length,11);
+for(const card of compactCards){
+ assert.equal((card.match(/type="file"/g)||[]).length,1);
+ assert.equal((card.match(/type="checkbox" required/g)||[]).length,1);
+ assert(card.includes('I consent to EDMIIT receiving and processing this file.'));
+ assert(card.includes('<p data-v29-document-info></p>'));
+ assert(card.includes('<p data-v29-document-note></p>'));
+ assert(card.includes('<div class="v40-doc-actions" data-v40-document-actions hidden></div>'));assert(card.includes('data-v41-file-state="empty"'));
+ assert(card.includes('>Upload</button>'));
+ assert(!/Awaiting your document|Awaiting review feedback|Download sample|Download submission checklist|Documents will be scanned to suggest/.test(card));
+}
+assert.equal((vault.match(/Up to 10 MB each/g)||[]).length,1);
+ctx.vaultWithFile={...ctx.vault,documents:[{kind:'passport',name:'passport.pdf',size:1024,status:'Submitted',note:'Please review page 2.'}]};
+const received=run('v12Vault(vaultWithFile)');
+assert(received.includes('data-v41-file-state="saved"'));assert(received.includes('passport.pdf · 1 KB'));assert(received.includes('Please review page 2.'));
+assert(received.includes('data-v12-delete="passport"'));assert(received.includes('>Download</a>'));assert(received.includes('>Replace</button>'));
+ctx.vaultWithoutUpload={...ctx.vault,uploadsEnabled:false};assert(!run('v12Vault(vaultWithoutUpload)').includes('data-v12-upload='));
+const compactCss=fs.readFileSync('static/v38.css','utf8');assert(compactCss.includes('.v40-doc-actions:empty{display:none}'));
+assert(compactCss.includes('.v40-document .msg:empty{height:0;min-height:0;padding:0;margin:0;overflow:hidden;border:0}'));
+console.log('PASS: V40 compact upload-only cards, required sharing consent, one shared guide, no repeated filler; saved file actions and review notes preserved.');
+
+// V41: test actual saved-card update using a DOM contract fixture (no browser needed).
+let removed=null;
+const fakeElements={
+ '[data-v40-document-actions]':{hidden:true,children:[],replaceChildren(...children){this.children=children;}},
+ '.v12-tag':{textContent:'Not submitted'},
+ '[data-v29-document-info]':{textContent:''},
+ '[data-v29-document-note]':{textContent:''}
+};
+ctx.document={createElement:tag=>({tagName:tag.toUpperCase(),dataset:{},textContent:''})};
+ctx.fakeCard={querySelector:selector=>fakeElements[selector]||null,dataset:{v41FileState:'empty'}};
+ctx.acknowledgedFile={kind:'cmm',name:'cmm.pdf',size:1024,status:'Submitted',note:''};
+ctx.removeFixture=kind=>{removed=kind;};
+assert.equal(run('v41CommitVaultDocument(fakeCard,acknowledgedFile,removeFixture)'),true);
+assert.equal(ctx.fakeCard.dataset.v41FileState,'saved');
+assert.equal(fakeElements['.v12-tag'].textContent,'Submitted');
+assert.equal(fakeElements['[data-v40-document-actions]'].hidden,false);
+assert.equal(fakeElements['[data-v40-document-actions]'].children.length,2);
+assert.equal(fakeElements['[data-v40-document-actions]'].children[0].dataset.privateFile,'/api/intake/file?kind=cmm');
+assert.equal(fakeElements['[data-v29-document-info]'].textContent,'cmm.pdf · 1 KB');
+fakeElements['[data-v40-document-actions]'].children[1].onclick();
+assert.equal(removed,'cmm');
+ctx.acknowledgedFile={...ctx.acknowledgedFile,name:'replacement.pdf',size:2048};
+assert.equal(run('v41CommitVaultDocument(fakeCard,acknowledgedFile,removeFixture)'),true);
+assert.equal(fakeElements['[data-v40-document-actions]'].children.length,2,'A replacement must not duplicate controls');
+assert.equal(fakeElements['[data-v29-document-info]'].textContent,'replacement.pdf · 2 KB');
+assert.equal(run('v41CommitVaultDocument(fakeCard,{kind:"unknown"},removeFixture)'),false);
+assert(messageView.includes('v41-chat'));assert(!messageView.includes('v36-chat-side'));assert(messageView.includes('<h3>Admissions</h3>'));
+assert.equal((messageView.match(/EDMIIT/g)||[]).length,1,'Only the actual logo alt text should use the brand name in the conversation');
+assert(messageView.includes('role="log"'));assert(messageView.includes('aria-label="Message"'));
+assert(run('v12MessagePanel(chatMessages,true,1)').includes('Student conversation'),'Admin chat must remain unchanged');
+assert(!/^Submitted$/.test('Not submitted'));assert(/^Submitted$/.test('Submitted'));
+const browserTest=fs.readFileSync('test-auth-browser.mjs','utf8');
+assert(browserTest.includes('[data-v25-vault-card="cmm"][data-v41-file-state="saved"]'));
+assert(!browserTest.includes("hasText:'Submitted'"));
+console.log('PASS: V41 exact saved-state selector, idempotent document action-row update, file controls, single admissions logo, student/administrator conversation separation.');

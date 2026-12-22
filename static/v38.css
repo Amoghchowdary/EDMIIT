@@ -152,3 +152,52 @@
  .student-shell .v39-document-icon{width:42px;height:42px}
  .student-shell .v39-brand-avatar{max-width:35%}
 }
+
+/* V40: compact document upload tiles, with the V39 palette and icons retained. */
+.student-shell .v40-vault .v40-vault-guide{font-size:13px;margin:0 0 12px;color:#25354a}
+.student-shell .v40-vault .v25-vault-grid{gap:12px;align-items:start}
+.student-shell .v40-vault .v40-document{padding:13px;border-radius:13px}
+.student-shell .v40-vault .v39-document-top{justify-content:flex-start;align-items:flex-start;gap:10px;flex-wrap:nowrap;margin:0}
+.student-shell .v40-vault .v39-document-icon{width:38px;height:38px;border-radius:9px}
+.student-shell .v40-vault .v39-document-icon svg{width:23px;height:23px}
+.student-shell .v40-vault .v40-doc-heading{min-width:0;flex:1}
+.student-shell .v40-vault .v40-document h4{margin:0 0 4px;font-size:14px;line-height:1.35;font-weight:700}
+.student-shell .v40-vault .v12-tag{padding:3px 7px;font-size:11px;line-height:1.3}
+.student-shell .v40-vault .v40-document form{margin:10px 0 0;display:grid;gap:7px}
+.student-shell .v40-vault input[type=file]{padding:5px;font-size:12px;min-height:38px;max-width:100%}
+.student-shell .v40-vault input[type=file]::file-selector-button{padding:5px 7px;font:600 12px Arial,sans-serif}
+.student-shell .v40-vault .v8-consent{margin:0;gap:7px;font-size:12px;line-height:1.4;align-items:flex-start;min-height:32px}
+.student-shell .v40-vault .v8-consent input{width:16px;height:16px;margin:2px 0 0;flex:none}
+.student-shell .v40-vault .btn{min-height:40px;padding:8px 12px;font-size:13px}
+.student-shell .v40-vault [data-v29-document-info],.student-shell .v40-vault [data-v29-document-note]{font-size:12px;margin:6px 0 0;line-height:1.4;overflow-wrap:anywhere}
+.student-shell .v40-vault [data-v29-document-info]:empty,.student-shell .v40-vault [data-v29-document-note]:empty,.student-shell .v40-vault .v40-doc-actions:empty{display:none}
+.student-shell .v40-vault .v40-doc-actions{display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-size:12px;margin:3px 0}
+.student-shell .v40-vault .v40-doc-actions a,.student-shell .v40-vault .v40-doc-actions button{font-size:12px;margin:0;padding:5px 0}
+.student-shell .v40-vault .v40-document .msg:empty{height:0;min-height:0;padding:0;margin:0;overflow:hidden;border:0}
+.student-shell .v40-vault .v40-document .msg:not(:empty){font-size:12px;margin:0;padding:5px 7px}
+
+/* V41: saved actions are explicitly hidden until the acknowledged file is rendered. */
+.student-shell .v40-vault .v40-doc-actions[hidden]{display:none!important}
+/* One conversation, a single admissions identity and compact controls. */
+.student-shell .v41-chat{display:block;min-height:0;width:100%;max-width:1000px;margin:0 auto;border:1px solid #e8e1d6;border-radius:16px}
+.student-shell .v41-chat .v36-chat-main>header{justify-content:flex-start;gap:12px;padding:12px 18px;min-height:60px;background:#d8d4ef;border-bottom:1px solid #c7c1e3}
+.student-shell .v41-chat .v36-chat-main>header h3{font-size:16px;margin:0;color:#132b53}
+.student-shell .v41-chat .v36-chat-list{padding:18px;height:clamp(280px,42vh,480px);max-height:none;gap:10px}
+.student-shell .v41-chat .v36-bubble{padding:10px 13px;max-width:min(86%,600px)}
+.student-shell .v41-chat .v36-bubble small{font-size:11px}
+.student-shell .v41-chat .v36-bubble p{font-size:14px;line-height:1.45}
+.student-shell .v41-chat form{padding:14px 18px;display:grid;gap:8px;background:#fff}
+.student-shell .v41-chat textarea{display:block;width:100%;min-height:68px;resize:vertical;padding:10px 12px;border:1px solid #c9d2de;border-radius:10px;color:#132b53;background:#fff;font-size:14px}
+.student-shell .v41-chat .v36-composer{gap:8px;flex-wrap:wrap}
+.student-shell .v41-chat .v36-composer small{font-size:11px}
+.student-shell #content .v41-chat .btn:not(.outline):not(:disabled){background:#ff7800;color:#081b36}
+.student-shell .v41-chat .btn{min-height:40px;padding:9px 15px}
+.student-shell .v41-chat .msg:empty{padding:0;margin:0;height:0;min-height:0;overflow:hidden}
+.student-shell .v41-chat .v36-empty{padding:12px;font-size:14px}
+@media(max-width:640px){
+ .student-shell .v41-chat .v36-chat-main>header{padding:10px 12px}
+ .student-shell .v41-chat .v36-chat-list{height:clamp(220px,40vh,350px);padding:12px}
+ .student-shell .v41-chat form{padding:12px}
+ .student-shell .v41-chat .v36-composer{align-items:stretch;flex-direction:column}
+ .student-shell .v41-chat .v36-composer .btn{align-self:stretch}
+}
