@@ -1,83 +1,52 @@
-# EDMIIT V35 — core deployment independent from optional OCR
+# EDMIIT V37 — Student experience and local certificate recognition
 
-Keep the existing Apps Script project, spreadsheet, restricted Drive folder,
-script properties and Web app deployment URL. Back up Code.gs and manifest.
-No database migration or student-record deletion is required.
+## Installation
+1. Back up the current Apps Script Code.gs and manifest. Do not delete the production spreadsheet or private document folder.
+2. Use the existing Apps Script project: replace the single Code.gs with apps-script/Code.gs, and appsscript.json with the supplied manifest. Save. Run upgradeV37 as the editor administrator and authorize if prompted. It retains the existing storage and pauses optional unproven Google OCR.
+3. Run checkDatabase and checkBackendHealth. Confirm all tables and uploadsReady are true. In Deploy > Manage deployments, edit the existing web app, select New version, execute as Me, access Anyone. Retain the current /exec deployment URL; if it changes, update deployment.json before running the script.
+4. In Windows PowerShell from the extracted release folder:
+   Set-ExecutionPolicy -Scope Process Bypass -Force
+   .\Deploy-V37.ps1 -Repo "$env:USERPROFILE\OneDrive\Desktop\EDMIIT\Delpoyment_Folder\EDMIIT"
+   If your normal Desktop is not redirected to OneDrive, supply its actual cloned repository path. This script checks the Git origin and clean state, preserves existing university media, runs tests, verifies the live Apps Script, runs actual Chromium fixture tests and stops on failure before pushing. Do not bypass a failed gate.
+5. Wait for GitHub Actions Pages deployment to pass. Verify real OTP and private file upload with an authorized, non-production test account; use fictional certificates for OCR acceptance. Do not upload actual student data into chat or logs.
 
-## A. Safely publish the website and portal now
+## Student portal
+- New student conversation layout, inline personal profile and certificate scanner, university search input plus existing dropdown/carousel and allowance checks.
+- Action plan task review doughnut chart, actual recorded engagement chart by IST date: sampled section views, uploads, messages, submission updates and sign-ins. Data starts at deployment except prior recorded sign-ins; older document dates remain visible. No invented events.
+- Fee section redesign, per-currency totals and receipts unchanged. Education loan preparation video is original EDMIIT-branded, silent, captioned on-screen, locally hosted.
+- Public roadmap tiles widen on hover, highlight and lift. Keyboard focus and reduced-motion behavior supported.
 
-1. In Apps Script > Project Settings, display appsscript.json. Replace BOTH
-   Code.gs and appsscript.json using the V35 backend package. Save.
-2. Run upgradeV35 as the EDMIIT administrator. Accept authorization prompts.
-   This resets OCR proof to PENDING but retains private upload and core portal.
-3. Run checkBackendHealth. Expect ok:true, uploadsReady:true,
-   performanceRelease:35, moduleRelease:35, authRelease:25, protocol:16,
-   ocrEnabled:false. OCR may remain paused without blocking core deployment.
-4. Deploy > Manage deployments > Edit existing Web app > New version > Deploy.
-   Execute as Me, access Anyone. Preserve the existing /exec URL.
-5. From the extracted frontend package run Deploy-V35.ps1 -Repo "<existing clone>".
-   npm run verify:apps verifies core health; warning about paused OCR is
-   intentional and exit 0. It does not skip the normal syntax, browser, security
-   and Git checks. GitHub Actions also verifies the core backend before Pages.
-6. Once Pages is published, npm run verify:published. Test signup/login/OTP,
-   private upload, document details, student/admin messages, saving and
-   reopening Personal details with a test account.
-   If the Git working tree is dirty, stop and inspect git status; preserve
-   unrelated changes, do not force-push or reset production.
+## OCR
+- Self-hosted Tesseract.js 7.0.0 + English model (WASM) and PDF.js 5.6.205 are lazy-loaded when scanning; no vendor CDN. Private file is saved using the existing protected upload; text extraction happens locally, and at most 200,000 characters of extracted text are sent to the authenticated EDMIIT parser. Backend saves structured proposed fields, not raw OCR text. Student must review/edit/save; OCR is not identity or certificate verification.
+- JPG/PNG, text and scanned PDFs (up to first 20 pages), 10 MB file limit. English only; handwritten, blurry, rotated, complex marks tables and other languages may need correction. Optional Google Cloud OCR fallback is available only after live probe success. Device scanning does not depend on a Google OCR probe or Google Lens.
+- The local engine read fictional image and raster PDF fixtures in V36; V37 additionally verified actual vendored PDF.js text extraction from page seven, extended text parsing, and the exact 10 MiB simulated upload boundary. The full Chromium test still could not run here (browser executable missing); Windows deployment and GitHub Actions require it. Cloud OCR live proof, real OTP delivery, live upload and deployment are still unverified.
 
-With OCR paused, students see Upload certificate and manual editable fields.
-Optional saved-certificate text import accepts text they independently copied
-using device OCR such as Google Lens. It is clearly labeled user-provided;
-the portal does not submit a document to Lens. No raw copied text is retained;
-only recognized field suggestions are persisted. Review and save remains required.
+## Test commands
+npm run check
+npm test
+npm run test:gas
+npm run test:auth
+npm run test:student
+npm run test:pages
+npm run test:seo
+npm run test:media
+npm run test:ocr:assets
+npm run test:gate
+npm run test:auth:browser
+npm run verify:apps
 
-## B. Restore automatic scanning separately
+Optional cloud diagnostic commands: authorizeOCRV37, checkOCRAccessV37, checkOCRV37. Only run these if you intend to use Google cloud OCR. The normal release can proceed with cloud OCR paused, provided the browser OCR test passes.
 
-Run authorizeOCRV35 in Apps Script to request the precise Drive/Docs/UrlFetch
-scopes (also Cloud Vision scope if selected), then checkOCRAccessV35.
-Expected Drive REST response is driveHttp:200. A zero status with
-authorization_required indicates missing authorization; ensure the manifest
-was updated, authorize and rerun. Do not reveal OAuth tokens.
-Then run checkOCRV35. This processes actual fictional PNG and raster PDF.
-Both must return ok:true. Successful result enables OCR through Script
-Properties; failed result leaves it paused. No second Git push is needed
-when the installed V35 backend passes and students reload the page.
-If required, pauseOCRV35 disables automatic scanning immediately, without
-deleting uploaded documents. npm run verify:ocr is the strict separate check.
+## V37 homepage and enquiry updates
+- Replaced three repeated photographs with distinct campus, library and airport photographs, bundled locally as WebP; retained the consultation image in an independent local asset.
+- Removed visible illustrative tags in the four journey cards. Images are licensed stock imagery, not photographs of EDMIIT customers or partner institutions.
+- Added preferred-country selector, live country-to-university filtering and the official LinkedIn link in the footer and Organization structured data.
+- Added the Enquiries.destination column via a prefix-validated additive migration. Historical entries are preserved; older records may show Not recorded.
+- Upload accepts 10 MiB per PDF/JPEG/PNG; the server envelope limit accounts for base64 overhead. OCR handles up to 20 PDF pages, up to 200,000 characters, at most four minutes per scan; progress and partial results are shown. Recognition is English and best-effort. No cloud OCR service is required for the browser path. Large or complex images and documents can take more time.
+- New fictional seven-page PDF exercises recognition beyond the prior five-page limit. Real live file upload, OTP, full Chromium UI, and live backend must still pass the deployment gates.
 
-## C. Independent Google Cloud Vision (recommended after Drive failures)
-
-Google Lens is a user-facing feature. For automatic integration, use Google's
-document-text OCR API (Cloud Vision). It requires a Google Cloud project with
-Vision API enabled and billing configured; usage can incur charges. No API
-key is required in website files. Administrator authorizes server calls.
-
-1. Open Google Cloud Console and choose the existing linked standard Cloud
-   project if available. Enable Cloud Vision API and Google Drive API; link
-   billing and set a budget/alerts and API quota. If linked to a default
-   Apps Script project, using a standard project may be necessary.
-   Switching from a default project is irreversible, requires reauthorization,
-   and may affect deployed services: plan the change before modifying live.
-   Configure the OAuth consent screen and re-enable required APIs.
-   https://developers.google.com/apps-script/guides/cloud-platform-projects
-   https://cloud.google.com/vision/docs/setup
-2. Ensure the executing administrator can consume services on the Cloud
-   project (serviceusage.services.use, e.g. Service Usage Consumer role).
-3. Apps Script Project Settings > Script properties:
-   EDMIIT_V34_VISION_PROJECT = your real Cloud project ID (not number).
-   The V34 property name is retained deliberately for continuity. Leave
-   absent/empty to use Drive. Optional EDMIIT_V34_VISION_DAILY_UNITS defaults
-   to 100 worst-case reserved units/day UTC (1 for image, 5 for PDF).
-   This is not a guarantee of total Cloud project spend.
-4. Run authorizeOCRV35, checkOCRAccessV35, checkOCRV35. Expect mode:vision
-   and both checks engine:cloud-vision, ok:true. The gate is tied to the
-   selected engine/project. A 403 usually requires checking IAM, API, billing
-   or scopes. 429 indicates quota/rate limit. Do not blindly retry.
-   https://cloud.google.com/vision/pricing
-5. Run npm run verify:ocr and test the supplied fictional PNG/PDF in the
-   live portal. Vision synchronous PDF reads the first five pages; partial
-   scans are flagged when more pages are reported. Remove test values/files
-   afterward. Review permissions and retention before using real documents.
-
-Raw OCR text is not stored. OCR is best effort, not proof of authenticity.
-No actual student data should be sent to unapproved external OCR providers.
+## Stock image sources
+- Campus: George Pak, Pexels https://www.pexels.com/photo/students-walking-by-an-university-building-7972502/
+- Library: Tima Miroshnichenko, Pexels https://www.pexels.com/photo/students-studying-in-the-library-9572464/
+- Airport: tim liao, Pexels https://www.pexels.com/photo/traveler-waiting-with-luggage-at-modern-airport-35421850/
+- Consultation: existing Pexels image ID 3184291, https://www.pexels.com/photo/3184291/

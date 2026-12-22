@@ -13,9 +13,9 @@ const VERSION = 'EDMIIT V16 JSON OTP Sheets'; // Protocol retained for backwards
 const ACCOUNT_MODES = 18;
 const PUBLIC_ENQUIRIES = 19;
 const STUDENT_WORKSPACE = 20;
-const PERFORMANCE_RELEASE = 35;
+const PERFORMANCE_RELEASE = 37;
 const AUTH_RELEASE = 25;
-const MODULE_RELEASE = 35;
+const MODULE_RELEASE = 37;
 const LOOKUP_THRESHOLD = 250;
 let requestTables_ = null;
 let requestSheet_ = null;
@@ -26,7 +26,7 @@ const SCHEMA = {
 Users: ["id","email","name","role","created_at"],
 OTP: ["id","email","purpose","digest","expires","attempts","used","created_at"],
 Sessions: ["id","uid","role","email","expires","created_at"],
-Enquiries: ["id","name","email","country","level","status","created_at","mobile_number","request_id"],
+Enquiries: ["id","name","email","country","level","status","created_at","mobile_number","request_id","destination"],
 Loans: ["id","uid","name","email","country","amount","admission","status","note","created_at","mobile_number","request_id"],
 Intake: ["id","uid","first_name","middle_name","last_name","passport_number","date_of_birth","email","mobile_number","nationality","destination","study_level","last_qualification","last_qualification_stream","specialization","target_programme","target_intake","university_id","passport_status","target_university","onboarding_completed_at","consent_at","academic_records"],
 Profiles: ["id","uid","qualification","subject","study_level","preferred_country","intake"],
@@ -89,7 +89,7 @@ function doGet(e) {
 function doPost(e) {
   try {
     const raw = e && e.postData && e.postData.contents;
-    if (typeof raw !== 'string' || raw.length > 7300000) throw Error('Invalid request body');
+    if (typeof raw !== 'string' || raw.length > 14500000) throw Error('Invalid request body');
 
     const request = JSON.parse(raw);
     if (!request || request.protocol !== 16 || typeof request.path !== 'string' ||
@@ -128,7 +128,7 @@ function readConfig_() {
 function validateRequest_(path, method, data, token) {
   if (!['GET', 'POST'].includes(method) || typeof path !== 'string' || path.length > 200 ||
       typeof token !== 'string' || !data || typeof data !== 'object' || Array.isArray(data) ||
-      JSON.stringify(data).length > (path === '/api/intake/upload' ? 7100000 : 65000)) {
+      JSON.stringify(data).length > (path === '/api/intake/upload' ? 14000000 : path === '/api/intake/ocr' ? 1250000 : 65000)) {
     throw Error('Invalid request');
   }
 }
@@ -247,6 +247,7 @@ function routeRegistry_() {
     'POST /api/student/assessment': protectedRoute(submitAssessment_, 'student', true),
     'GET /api/student/notifications': protectedRoute(studentNotifications_, 'student'),
     'POST /api/student/messages/read': protectedRoute(markMessagesRead_, 'student', true),
+    'POST /api/student/activity': protectedRoute(studentActivity_, 'student', true),
     'POST /api/student/loan': protectedRoute(submitLoan_, 'student', true),
     'POST /api/student/checklist': protectedRoute(updateChecklist_, 'student', true),
     'POST /api/student/profile': protectedRoute(updateProfile_, 'student', true),
@@ -322,6 +323,10 @@ function executeRoute_(resolved, d, token) {
   Object.assign(c, {u, uid: u.id, student, admin});
   const result = route.handler(c);
   if (route.audit) audit_(u.email, path);
+  if(student){
+    const event={'/api/intake/upload':'uploads','/api/intake/message':'messages','/api/student/request':'actions','/api/student/assessment':'actions','/api/student/task':'actions','/api/student/loan':'actions','/api/intake/corrections':'actions'}[path];
+    if(event)try{audit_(u.email,'portal_activity:'+event);}catch(_){}
+  }
   return result;
 }
 
@@ -1128,10 +1133,30 @@ function feeRecords_(uid) {
     return {...f,scholarship_minor:scholarship,net_minor:net,paid_minor:paid,balance_minor:f.status==='Waived'?0:Math.max(0,net-paid),receipts:receiptRows,legacyPaid:f.status==='Paid'&&!receiptRows.length};
   });
 }
-function studentData_(uid, loginAt, accountCreatedAt) {
+function activityDay_(ms){return new Date(ms+19800000).toISOString().slice(0,10);}
+function studentActivity_(c){
+ const section=one_(c.d.section,['Overview','Messages','Personal details','Applications','Action plan','Fee records','Education loans','Document vault','Document studio']);
+ const key='activity:'+mac_(c.uid+':'+section+':'+activityDay_(Date.now())).slice(0,40);
+ const cache=CacheService.getScriptCache();
+ if(!cache.get(key)){audit_(c.u.email,'portal_activity:visits');cache.put(key,'1',21600);}
+ return {ok:true};
+}
+function dailyActivity_(email){
+ if(!email)return [];
+ const days={},now=Date.now();
+ for(let i=29;i>=0;i--){const day=activityDay_(now-i*86400000);days[day]={day,visits:0,uploads:0,messages:0,actions:0,signins:0};}
+ for(const row of lookupRows_('Audit','actor',email)){
+   const ms=Date.parse(row.created_at);if(!Number.isFinite(ms))continue;
+   const date=activityDay_(ms),action=String(row.action||'');
+   const kind=action.startsWith('Email verified:')?'signins':action.startsWith('portal_activity:')?action.slice(16):'';
+   if(days[date]&&['visits','uploads','messages','actions','signins'].includes(kind))days[date][kind]++;
+ }
+ return Object.values(days);
+}
+function studentData_(uid, loginAt, accountCreatedAt,email) {
   const requests = own_('Applications',uid), plan = studentPlan_(uid);
   const documents = own_('Documents',uid).map(r=>({kind:r.kind,uploaded_at:r.uploaded_at,status:r.status}));
-  return {requests,checklist:checklist_(uid),fees:feeRecords_(uid),profile:get_('Profiles',uid,{qualification:'',subject:'',study_level:'',preferred_country:'',intake:''}),plan,tasks:own_('Tasks',uid),loans:own_('Loans',uid),allowance:applicationAllowance_(uid,plan,requests),documents,loginAt:loginAt||'',accountCreatedAt:accountCreatedAt||'',notifications:studentNotifications_({uid})};
+  return {requests,checklist:checklist_(uid),fees:feeRecords_(uid),profile:get_('Profiles',uid,{qualification:'',subject:'',study_level:'',preferred_country:'',intake:''}),plan,tasks:own_('Tasks',uid),loans:own_('Loans',uid),allowance:applicationAllowance_(uid,plan,requests),documents,loginAt:loginAt||'',accountCreatedAt:accountCreatedAt||'',notifications:studentNotifications_({uid}),activity:dailyActivity_(email)};
 }
 function currentUser_(c){
   const {u, uid} = c;
@@ -1142,9 +1167,9 @@ function workspaceBootstrap_(c){
   const user = {id:uid,name:u.name,email:u.email,role:u.role};
   if(admin)return {user};
   const intake = intakeRecord_(uid);
-  return {user,intake,workspace:intake.onboarding_completed_at?studentData_(uid,u.login_at,u.created_at):null,detail:intake.onboarding_completed_at?intake_(uid):null};
+  return {user,intake,workspace:intake.onboarding_completed_at?studentData_(uid,u.login_at,u.created_at,u.email):null,detail:intake.onboarding_completed_at?intake_(uid):null};
 }
-function studentWorkspace_(c){ return studentData_(c.uid,c.u.login_at,c.u.created_at); }
+function studentWorkspace_(c){ return studentData_(c.uid,c.u.login_at,c.u.created_at,c.u.email); }
 function createApplication_(uid, d, assisted) {
   const country = one_(d.country,universityNames_()), programme = txt_(d.programme,100,true);
   if (!intakeRecord_(uid).onboarding_completed_at)throw Error('Complete student onboarding first');
@@ -1290,7 +1315,7 @@ function uploadFile_(c){
   const k = one_(d.kind,DOCS);
   if(d.consent !== 'yes' || typeof d.content !== 'string' || ! /^[A-Za-z0-9+/]+={0,2}$/.test(d.content) || d.content.length%4)throw Error('Invalid file or consent');
   const b = Utilities.base64Decode(d.content);
-  if(b.length<8 || b.length>5242880)throw Error('Invalid size');
+  if(b.length<8 || b.length>10485760)throw Error('Invalid size');
   const h = b.slice(0,8).map(x => x&255);
   let ext = h.slice(0,5).join(',') === '37,80,68,70,45'?'pdf':h.slice(0,3).join(',') === '255,216,255'?'jpg':h.join(',') === '137,80,78,71,13,10,26,10'?'png':'';
   if(!ext)throw Error('Invalid file type');
@@ -1451,7 +1476,10 @@ function publicEnquiry_(p,d,token){
   let record;
   if(table === 'Enquiries'){
     one_(country,['Not decided',...DIRECTORY_.map(x => x.name)]);
-    record = {...common,level:one_(d.level,['Undergraduate','Postgraduate','Other'])};
+    const university=DIRECTORY_.find(x=>x.name===country);
+    const destination=one_(String(d.destination||university?.country||'Not decided'),['Not decided',...universityCountries_()]);
+    if(university&&destination!=='Not decided'&&university.country!==destination)throw Error('Select a university in your preferred country');
+    record = {...common,destination,level:one_(d.level,['Undergraduate','Postgraduate','Other'])};
   } else{
     one_(country,['Not decided',...DIRECTORY_.map(x => x.country)]);
     record = {...common,uid,amount:one_(d.amount,['Not decided','Below 10 lakh','10–25 lakh','25–50 lakh','Above 50 lakh']),admission:one_(d.admission,['Exploring','Applied','Offer received']),note:''};
@@ -1459,7 +1487,7 @@ function publicEnquiry_(p,d,token){
   const all = rows_('Enquiries').concat(rows_('Loans'));
   const prior = rid && rows_(table).find(x => x.request_id === rid);
   if(prior){
-    if(prior.email !== email || prior.mobile_number !== mobile || prior.name !== name || prior.country !== country || (table === 'Enquiries'?prior.level !== record.level:prior.amount !== record.amount || prior.admission !== record.admission))throw Error('Request reference already used');
+    if(prior.email !== email || prior.mobile_number !== mobile || prior.name !== name || prior.country !== country || (table === 'Enquiries'?(prior.level !== record.level || (prior.destination||DIRECTORY_.find(x=>x.name===prior.country)?.country||'Not decided')!==record.destination):prior.amount !== record.amount || prior.admission !== record.admission))throw Error('Request reference already used');
     return {ok:true,reference:rid};
   }
   const now = Date.now(),recent = all.filter(x => Date.parse(x.created_at)>now-3600000);
@@ -2927,7 +2955,7 @@ function setupEdmiit_(){
         const expected = SCHEMA[n],actual = s.getRange(1,1,1,expected.length).getValues()[0];
         if(JSON.stringify(actual) !== JSON.stringify(expected)){
           const priorLengths={Enquiries:expected.length-2,Loans:expected.length-2,Sessions:5,Applications:5,Plans:5,Fees:6,Intake:expected.length-1,Documents:expected.length-1};
-          const oldLength=priorLengths[n];
+          const oldLength=n==='Enquiries'?[9,7].find(len=>actual.slice(0,len).every((v,i)=>v===expected[i])&&actual.slice(len).every(v=>v==='')):priorLengths[n];
           if(!oldLength || actual.slice(0,oldLength).some((v,i)=>v!==expected[i]) || actual.slice(oldLength).some(v=>v!==''))throw Error('Schema mismatch: '+n);
           s.getRange(1,oldLength+1,1,expected.length-oldLength).setValues([expected.slice(oldLength)]);
         }
@@ -3027,7 +3055,7 @@ function reportCheck_(name, inspect) {
 function checkRouting() {
   return reportCheck_('Routing', () => {
     const routes = routeRegistry_();
-    return {ok: Object.keys(routes).length === 41 && Object.values(routes).every(r => typeof r.handler === 'function'), routes: Object.keys(routes).length};
+    return {ok: Object.keys(routes).length === 42 && Object.values(routes).every(r => typeof r.handler === 'function'), routes: Object.keys(routes).length};
   });
 }
 function checkDatabase() {
@@ -3175,7 +3203,7 @@ function parseAcademicText_(raw,kind='ssc'){
   }
   if(academic){
     if(!result.father_name)set('father_name',field(/(?:\bson of|\bdaughter of|\bs\s*\/\s*o|\bd\s*\/\s*o)\s+([\p{L} .'-]{3,100}?)(?=\s+(?:has|of the|bearing|appeared|passed)\b|[,;\n])/iu));
-    if(!result.board)set('board',field(/^((?:board of (?:secondary|intermediate|school) education|central board of secondary education|council for the indian school certificate examinations)[^\n]{0,80})$/im));
+    if(!result.board)set('board',field(/^((?:board of (?:secondary|intermediate|school) education|central board of secondary education|council for the indian school certificate examinations|board of intermediate education)[^\n]{0,80})$/im));
     if(!result.qualification&&kind==='ssc'&&/secondary school (?:certificate|examination)|\bssc\b/i.test(text))set('qualification','Secondary School Certificate');
     if(!result.year&&result.exam_session)set('year',(result.exam_session.match(/\b(?:19|20)\d{2}\b/)||[])[0]);
   }
@@ -3194,11 +3222,11 @@ function parseAcademicText_(raw,kind='ssc'){
   set('board',field(/^(?:board(?: of education)?|examining authority)\b\s*[:–-]\s*([^\n]{2,150})/im));
   set('qualification',field(/^(?:qualification|course|programme|program|degree)\s*[:–-]\s*([^\n]{2,150})/im));
   set('year',field(/(?:year of passing|passing year|year of completion|year of examination)\s*[:–-]?\s*((?:19|20)\d{2})/i));
-  set('roll_number',field(/(?:roll(?: number| no\.?)|hall ticket(?: number| no\.?)|registration(?: number| no\.?))\s*[:–-]?\s*([A-Z0-9/-]{3,40})/i));
+  set('roll_number',field(/(?:roll(?: number| no\.?)|hall ticket(?: number| no\.?)|registration(?: number| no\.?)|enrol(?:l)?ment(?: number| no\.?)|student(?: id| number))\s*[:–-]?\s*([A-Z0-9/-]{3,40})/i));
   set('cgpa',field(/(?:\bcgpa\b|cumulative grade point average)\s*[:=–-]?\s*(\d{1,2}(?:\.\d{1,3})?(?:\s*\/\s*\d{1,2}(?:\.\d+)?)?)/i));
   set('gpa',field(/(?:\bgpa\b|grade point average)\s*[:=–-]?\s*(\d{1,2}(?:\.\d{1,3})?(?:\s*\/\s*\d{1,2}(?:\.\d+)?)?)/i));
-  set('percentage',field(/(?:overall percentage|aggregate percentage|percentage)\s*[:=–-]?\s*(\d{1,3}(?:\.\d{1,3})?\s*%?)/i));
-  set('marks_obtained',field(/(?:total marks obtained|marks obtained|aggregate marks)\s*[:=–-]?\s*(\d{1,5}(?:\.\d+)?)/i));
+  set('percentage',field(/(?:overall percentage|aggregate percentage|percentage of marks|percentage)\s*[:=–-]?\s*(\d{1,3}(?:\.\d{1,3})?\s*%?)/i));
+  set('marks_obtained',field(/(?:total marks obtained|marks obtained|aggregate marks|grand total obtained)\s*[:=–-]?\s*(\d{1,5}(?:\.\d+)?)/i));
   set('total_marks',field(/(?:maximum marks|max\.? marks|marks out of)\s*[:=–-]?\s*(\d{1,5}(?:\.\d+)?)/i));
   set('grade',field(/^(?:overall grade|final grade|grade)\s*[:–-]\s*([A-Za-z0-9+ -]{1,30})\s*$/im));
   const subjectRows=text.split('\n').map(line=>line.trim()).filter(line=>/^(?:english|telugu|hindi|sanskrit|mathematics|maths|physical science|general science|biological science|science|social studies|social science|physics|chemistry|biology|botany|zoology|economics|commerce|civics|history|geography|computer science)\s*[:|–-]?\s+(?:\d{1,3}(?:\.\d+)?|[A-F][12+]?)(?:\s+[A-Z0-9+.-]+){0,6}$/i.test(line)).slice(0,30);
@@ -3237,10 +3265,10 @@ function ocrHttpJson_(response){
 }
 function ocrResult_(kind,raw,engine,details={}){
   const fields=raw&&raw.trim()?parseAcademicText_(raw,kind):{};
-  return {status:Object.keys(fields).length?'review':raw&&raw.trim()?'manual':'retry',reason:Object.keys(fields).length?'':raw&&raw.trim()?'fields_unmatched':'text_unavailable',fields,scanned_at:now_(),parser_version:35,engine,...details};
+  return {status:Object.keys(fields).length?'review':raw&&raw.trim()?'manual':'retry',reason:Object.keys(fields).length?'':raw&&raw.trim()?'fields_unmatched':'text_unavailable',fields,scanned_at:now_(),parser_version:37,engine,...details};
 }
 function ocrFailure_(reason,engine,details={}){
-  return {status:'retry',reason,fields:{},scanned_at:now_(),parser_version:35,engine,...details};
+  return {status:'retry',reason,fields:{},scanned_at:now_(),parser_version:37,engine,...details};
 }
 function readOcrDoc_(id,kind,engine){
   let best=ocrFailure_('text_unavailable',engine),exportHttp=0,exportError='';
@@ -3334,20 +3362,20 @@ function scanAcademicDocument_(c){
   const record=own_('Documents',c.uid).find(x=>x.kind===kind);
   if(!record)throw Error('Upload the document first');
   const pasted=c.d.sourceText!==undefined;
-  if(pasted&&(typeof c.d.sourceText!=='string'||!c.d.sourceText.trim()||c.d.sourceText.length>20000))throw Error('Paste certificate text up to 20,000 characters.');
+  if(pasted&&(typeof c.d.sourceText!=='string'||!c.d.sourceText.trim()||c.d.sourceText.length>200000))throw Error('Paste certificate text up to 200,000 characters.');
   if(!pasted&&!ocrEnabled_())return {ocr:ocrFailure_('ocr_not_enabled','disabled')};
-  if(!pasted&&record.ocr&&record.ocr.status==='review'&&record.ocr.parser_version===35&&record.ocr.engine!=='user-text')return {ocr:record.ocr};
+  if(!pasted&&record.ocr&&record.ocr.status==='review'&&record.ocr.parser_version===37&&record.ocr.engine!=='user-text')return {ocr:record.ocr};
   if(!pasted&&typeof Drive==='undefined')throw Error('OCR service is not enabled. Your document is saved.');
   const folderId=config_('V14_DRIVE_ID');privateUploadFolder_(folderId);
   let ocr;
   // Limit duplicate conversions for one uploaded file; cache stores no document data.
   const cache=CacheService.getScriptCache(),key='ocr:'+mac_('ocr:'+record.file_id).slice(0,40);
   const reserve=LockService.getScriptLock();reserve.waitLock(2500);
-  try{invalidateTable_('Documents');const fresh=own_('Documents',c.uid).find(x=>x.kind===kind);if(!fresh||fresh.file_id!==record.file_id)throw Error('Document changed; scan the latest upload.');if(!pasted&&fresh.ocr?.status==='review'&&fresh.ocr.parser_version===35&&fresh.ocr.engine!=='user-text')return {ocr:fresh.ocr};if(cache.get(key))throw Error('Document scan is already running. Check Personal details shortly.');cache.put(key,'1',180);}finally{reserve.releaseLock();}
+  try{invalidateTable_('Documents');const fresh=own_('Documents',c.uid).find(x=>x.kind===kind);if(!fresh||fresh.file_id!==record.file_id)throw Error('Document changed; scan the latest upload.');if(!pasted&&fresh.ocr?.status==='review'&&fresh.ocr.parser_version===37&&fresh.ocr.engine!=='user-text')return {ocr:fresh.ocr};if(cache.get(key))throw Error('Document scan is already running. Check Personal details shortly.');cache.put(key,'1',180);}finally{reserve.releaseLock();}
   try{
-    if(pasted)ocr=ocrResult_(kind,c.d.sourceText,'user-text');
+    if(pasted){const local=c.d.source==='local-ocr',pages=Math.min(20,Math.max(1,Math.floor(Number(c.d.pagesProcessed)||1))),total=Math.max(pages,Math.min(10000,Number(c.d.totalPages)||pages));ocr=ocrResult_(kind,c.d.sourceText,local?'local-ocr':'user-text',local?{pagesProcessed:pages,totalPages:total,partial:pages<total||c.d.textTruncated===true}:{});}
     else {const blob=DriveApp.getFileById(record.file_id).getBlob();ocr=convertAcademicBlob_(blob,kind,folderId);}
-  }catch(_){ocr={status:'retry',reason:'source_unavailable',fields:{},scanned_at:now_(),parser_version:35};}
+  }catch(_){ocr={status:'retry',reason:'source_unavailable',fields:{},scanned_at:now_(),parser_version:37};}
   const lock=LockService.getScriptLock();lock.waitLock(4000);
   try{
     invalidateTable_('Documents');
@@ -3368,16 +3396,16 @@ function upgradeV32(){return upgradeV30();}
 function upgradeV33(){requireEditorAdmin_();props_().setProperty('EDMIIT_OCR_V33_PROBE','PENDING');return upgradeV30();}
 
 // V34 editor-only diagnostics; real OCR of two fictional certificates, no student records touched.
-function upgradeV35(){requireEditorAdmin_();props_().setProperty('EDMIIT_OCR_V35_PROBE','PENDING');return {...upgradeV29(),ocrEnabled:false};}
-function pauseOCRV35(){requireEditorAdmin_();props_().setProperty('EDMIIT_OCR_V35_PROBE','PENDING');return {ok:true,ocrEnabled:false};}
-function authorizeOCRV35(){
+function upgradeV37(){requireEditorAdmin_();props_().setProperty('EDMIIT_OCR_V35_PROBE','PENDING');return {...upgradeV29(),ocrEnabled:false};}
+function pauseOCRV37(){requireEditorAdmin_();props_().setProperty('EDMIIT_OCR_V35_PROBE','PENDING');return {ok:true,ocrEnabled:false};}
+function authorizeOCRV37(){
   requireEditorAdmin_();
   const scopes=['https://www.googleapis.com/auth/script.external_request','https://www.googleapis.com/auth/drive','https://www.googleapis.com/auth/documents'];
   if(ocrMode_()==='vision')scopes.push('https://www.googleapis.com/auth/cloud-vision');
   ScriptApp.requireScopes(ScriptApp.AuthMode.FULL,scopes);
-  return checkOCRAccessV35();
+  return checkOCRAccessV37();
 }
-function checkOCRAccessV35(){
+function checkOCRAccessV37(){
   requireEditorAdmin_();
   const scopes=['https://www.googleapis.com/auth/script.external_request','https://www.googleapis.com/auth/drive','https://www.googleapis.com/auth/documents'];
   if(ocrMode_()==='vision')scopes.push('https://www.googleapis.com/auth/cloud-vision');
@@ -3388,7 +3416,7 @@ function checkOCRAccessV35(){
   const result={ok:driveHttp===200,mode:ocrMode_(),authorization,driveHttp,reason,visionConfigured:ocrMode_()==='vision'};
   console.log(JSON.stringify(result));return result;
 }
-function checkOCRV35(){
+function checkOCRV37(){
   requireEditorAdmin_();props_().setProperty('EDMIIT_OCR_V35_PROBE','PENDING');
   const folder=config_('V14_DRIVE_ID');privateUploadFolder_(folder);
   const samples=[

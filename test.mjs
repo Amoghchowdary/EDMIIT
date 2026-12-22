@@ -17,14 +17,14 @@ assert.equal((await fetch(base+'/static/academic-motion.mp4',{headers:{Range:'by
 assert.equal((await fetch(base+'/static/academic-poster.webp')).status,200);
 console.log('PASS: local MP4, poster, MIME, seek ranges and invalid range rejection');
 
-const exactSocials = ["https://x.com/edmiit", "https://www.youtube.com/@EDMIIT", "https://www.instagram.com/edmiit.in/", "https://www.facebook.com/profile.php?id=61597289234641"];
+const exactSocials = ["https://www.linkedin.com/company/edmiit/", "https://x.com/edmiit", "https://www.youtube.com/@EDMIIT", "https://www.instagram.com/edmiit.in/", "https://www.facebook.com/profile.php?id=61597289234641"];
 const homeHtml=await (await fetch(base+'/')).text();
 const jsonLd=JSON.parse(homeHtml.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1]);
 assert.deepEqual(jsonLd.sameAs,exactSocials);
 const footerJs=await (await fetch(base+'/static/v8.js')).text();
 assert.deepEqual([...footerJs.matchAll(/href="(https:\/\/[^" ]+)" target="_blank" rel="noopener noreferrer"/g)].map(m=>m[1]),exactSocials);
 assert.ok(!(await (await fetch(base+'/student')).text()).includes('application/ld+json'));
-console.log('PASS: four exact social links, secure new-tab attributes, homepage Organization sameAs');
+console.log('PASS: five exact social links, secure new-tab attributes, homepage Organization sameAs');
 
 await call('/api/admin','GET',null,null,401);await call('/api/leads','POST',{name:'Test Lead',email:'lead@example.com',country:uni,level:'Postgraduate'},null,201);await call('/api/leads','POST',{name:'Test Lead',email:'lead@example.com',country:uni,level:'Postgraduate'},null,403,{Origin:'https://invalid.example'});
 const s=(await call('/api/register','POST',{name:'Student One',email:'one@example.com',password:'TestPass123'})).cookie;const s2=(await call('/api/register','POST',{name:'Student Two',email:'two@example.com',password:'TestPass456'})).cookie;

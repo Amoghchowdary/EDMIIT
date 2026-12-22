@@ -1,4 +1,4 @@
-name: EDMIIT V35 OCR & SEO Pages
+name: EDMIIT V37 OCR & SEO Pages
 on:
   push:
     branches: [main]
@@ -26,6 +26,7 @@ jobs:
       - run: npm run test:student
       - run: npm run test:pages
       - run: npm run test:seo
+      - run: npm run test:ocr:assets
       - run: npm run test:gate
       - name: Configure Pages
         if: github.event_name != 'pull_request'

@@ -1,0 +1,33 @@
+// Student workspace presentation layer; original forms and permissions remain intact.
+const v36Tracked=new Set();
+function v36TrackTab(tab,uid){const key=String(uid)+':'+tab;if(v36Tracked.has(key))return;v36Tracked.add(key);void api('/api/student/activity','POST',{section:tab}).catch(()=>v36Tracked.delete(key));}
+const v36OriginalApplications=v25Applications;
+v25Applications=function(d,initial){
+ const html=v36OriginalApplications(d,initial);
+ return '<div class="v36-applications">'+html.replace('<label class="field">University<select name="country"', '<label class="field v36-search-field">Search university<input type="search" data-v36-uni-search placeholder="Type a university or country" autocomplete="off"></label><label class="field">University<select name="country"')+'</div>';
+};
+function v36BindUniversity(c){
+ const input=c.querySelector('[data-v36-uni-search]'),select=c.querySelector('form[data-v25-action="/api/student/request"] select[name="country"]');if(!input||!select)return;
+ const options=Array.from(select.options).map(x=>x.cloneNode(true));
+ input.oninput=()=>{const q=input.value.trim().toLowerCase(),selected=select.value;select.replaceChildren(...options.filter(o=>!q||!o.value||o.value===selected||((o.textContent+' '+(universities.find(u=>u.name===o.value)?.country||'')).toLowerCase().includes(q))).map(o=>o.cloneNode(true)));if(Array.from(select.options).some(o=>o.value===selected))select.value=selected;};
+}
+const v36OriginalPersonal=v25Personal;
+v25Personal=function(...args){return v36OriginalPersonal(...args).replace('<section class="panel v32-scanner','<div class="v36-profile-grid"><section class="panel v32-scanner').replace('<section class="panel"><div class="v25-section-head"><h3>Academic preferences','</div><section class="panel v36-preferences"><div class="v25-section-head"><h3>Academic preferences');};
+const v36OriginalMessage=v12MessagePanel;
+v12MessagePanel=function(messages,staff=false,uid){
+ if(staff)return v36OriginalMessage(messages,staff,uid);
+ return `<section class="v36-chat"><aside class="v36-chat-side"><h3>Admissions inbox</h3><div class="v36-chat-contact"><span class="v36-avatar">E</span><div><strong>EDMIIT team</strong><small>Admissions &amp; student support</small></div></div><p>Keep all your application questions in one conversation.</p></aside><div class="v36-chat-main"><header><span class="v36-avatar">E</span><div><h3>Messages with EDMIIT</h3><small>Private conversation</small></div></header><div class="v12-message-list v36-chat-list" aria-live="polite">${messages.map(m=>`<article class="v36-bubble ${m.sender==='staff'?'received':'sent'}"><small>${m.sender==='staff'?'EDMIIT team':'You'} · ${esc(v25Date(m.created_at))}</small><p>${esc(m.body)}</p></article>`).join('')||'<div class="v36-empty">Start your conversation with EDMIIT. Ask about your application, documents or next steps.</div>'}</div><form id="v12-message-form"><label class="field">Your message<textarea name="body" placeholder="Write a message…" required maxlength="1000"></textarea></label><div class="v36-composer"><small>Never share passwords or document identifiers in chat.</small><button class="btn" type="submit">Send message</button></div><p class="msg" role="status"></p></form></div></section>`;
+};
+const v36OriginalBindMessages=v12BindMessages;
+v12BindMessages=function(c,...args){v36OriginalBindMessages(c,...args);const list=c.querySelector('.v36-chat-list');if(list)list.scrollTop=list.scrollHeight;};
+function v36ActionCharts(d){
+ const groups=[['Open','#e98929'],['Ready for review','#5486d8'],['Correction required','#bd6673'],['Completed','#23967e']];
+ const tasks=d.tasks||[],counts=groups.map(([label,color])=>({label,color,n:tasks.filter(t=>t.status===label).length}));const unknown=tasks.length-counts.reduce((s,x)=>s+x.n,0);if(unknown)counts.push({label:'Other',color:'#9aa8ba',n:unknown});
+ let start=0;const segments=counts.filter(x=>x.n).map(x=>{const from=start;start+=x.n/tasks.length*100;return x.color+' '+from+'% '+start+'%';});
+ const daily=(d.activity||[]).slice(-30),series=[['visits','Views','#6589cf'],['uploads','Uploads','#f79a42'],['messages','Messages','#38a994'],['actions','Updates','#a88bdc'],['signins','Sign-ins','#344a6f']];
+ const sum=x=>series.reduce((s,[k])=>s+(Number(x[k])||0),0),max=Math.max(1,...daily.map(sum));
+ return `<div class="v36-charts"><section class="panel v36-chart-card"><h3>Action plan review</h3><p>Assigned tasks by current review status</p><div class="v36-donut-wrap"><div class="v36-donut" style="--ring:${segments.length?'conic-gradient('+segments.join(',')+')':'#e6ebf1'}" role="img" aria-label="${esc(counts.map(x=>x.label+': '+x.n).join(', '))}"><div><strong>${tasks.length}</strong><small>Total tasks</small></div></div><div class="v36-legend">${counts.map(x=>`<div><i style="--swatch:${x.color}"></i><span>${x.label}</span><strong>${x.n}</strong></div>`).join('')}</div></div></section><section class="panel v36-chart-card"><h3>Portal activity</h3><p>Last 30 days · recorded activity (IST)</p><div class="v36-series">${series.map(([k,label,color])=>`<span><i style="--swatch:${color}"></i>${label}</span>`).join('')}</div><div class="v36-activity" role="img" aria-label="${esc(daily.map(x=>x.day+': '+series.map(([k,label])=>label+' '+(x[k]||0)).join(', ')).join('; ')||'No recorded activity')}">${daily.map(x=>`<div class="v36-day" title="${esc(x.day+' · '+series.map(([k,label])=>label+': '+(x[k]||0)).join(' · '))}"><div class="v36-bars">${series.map(([k,label,color])=>`<i style="height:${Math.max(0,Number(x[k])||0)/max*100}%;background:${color}"></i>`).join('')}</div><small>${esc(x.day.slice(8))}</small></div>`).join('')||'<div class="v36-empty">Activity will appear as you use the portal.</div>'}</div><p class="v36-note">Views are sampled; activity before this release may be incomplete. Document dates remain below.</p></section></div>`;
+}
+const v36OriginalAction=v25Action;v25Action=function(d,initial){return v36OriginalAction(d,initial).replace('<div class="v25-two">',v36ActionCharts(d)+'<div class="v25-two v36-action-details">');};
+const v36OriginalFees=v25FeeRecords;v25FeeRecords=function(d){return '<div class="v36-fees">'+v36OriginalFees(d)+'</div>';};
+const v36OriginalLoan=v25LoanChecklist;v25LoanChecklist=function(d){return `<section class="panel v36-loan-guide"><div><h3>Prepare for your education loan</h3><p>EDMIIT’s guide to organising your application before speaking with a lender.</p><small>Requirements vary by lender and country.</small></div><video controls playsinline preload="metadata" aria-label="EDMIIT education loan preparation guide" src="${esc((typeof v36AssetRoot!=='undefined'?v36AssetRoot:'')+'edmiit-loan-guide.mp4')}"></video></section>`+v36OriginalLoan(d);};
