@@ -48,7 +48,7 @@ console.log('PASS: V20 dependent academic catalogue parity, all four levels, cus
 let limited=false;for(let i=0;i<15;i++){const x=call('/api/account/check','POST',{email:'limit-test@example.test',purpose:'student-register'});if(!x.ok){assert(x.error.includes('Too many account checks'));limited=true;break;}}assert(limited);console.log('PASS: account check throttling fixture');
 
 // V21: authenticated bootstrap and scoped reads must not lock or reread Sheets tables.
-assert.equal(call('/api/health').data.performanceRelease,37);assert.equal(call('/api/health').data.universityCount,132);no(call('/api/workspace/bootstrap'));
+assert.equal(call('/api/health').data.performanceRelease,42);assert.equal(call('/api/health').data.universityCount,132);no(call('/api/workspace/bootstrap'));
 let boot=ok(call('/api/workspace/bootstrap','GET',{},created));assert.equal(boot.workspace,null);assert.equal(boot.user.email,newEmail);
 readCalls=0;lockCalls=0;boot=ok(call('/api/workspace/bootstrap','GET',{},s2));assert(boot.intake.onboarding_completed_at);assert(boot.workspace);assert.equal(boot.user.email,'second@example.test');assert.equal(lockCalls,0);const bootstrapReads=readCalls;assert(bootstrapReads<=13);
 readCalls=0;const overview=ok(call('/api/admin?scope=overview','GET',{},a));assert(overview.students.length>=3);assert(overview.leads.length>0);assert.equal(overview.requests.length,0);assert.equal(lockCalls,0);const adminReads=readCalls;assert(adminReads<=3);
@@ -86,11 +86,11 @@ console.log('PASS: V22 challenge reservation, mail outside lock, two table reads
 
 // V25: exact method/role registry, independently runnable private checks and cheap liveness.
 const registry=vm.runInContext('routeRegistry_()',ctx);
-assert.equal(Object.keys(registry).length,42);
-assert.equal(call('/api/health').data.moduleRelease,37);
+assert.equal(Object.keys(registry).length,45);
+assert.equal(call('/api/health').data.moduleRelease,42);
 const beforePingRead=readCalls,beforeLockService=lockServiceCalls,beforePingMail=sent.length;
 const ping=JSON.parse(ctx.doGet({parameter:{ping:'1'}}).getContent());
-assert.equal(ping.mode,'ping');assert.equal(ping.ok,true);assert.equal(ping.moduleRelease,37);
+assert.equal(ping.mode,'ping');assert.equal(ping.ok,true);assert.equal(ping.moduleRelease,42);
 assert.equal(call('/api/ping').data.mode,'ping');
 assert.equal(readCalls,beforePingRead);assert.equal(lockServiceCalls,beforeLockService);assert.equal(sent.length,beforePingMail);
 assert.equal(call('/api/health').data.mode,'deep');
@@ -104,7 +104,7 @@ no(call('/api/admin/status','POST',{id:1,status:'Closed'},s2));
 no(call('/api/student/checklist','GET',{},s2));
 no(call('/api/otp/start?x=1','POST',{email:'test@example.test',purpose:'student-register'}));
 no(call('/api/unknown','POST',{},a));
-console.log('PASS: 42 exact routes, role/method isolation, 8 read-only editor checks, admin-only execution, zero-Sheets ping');
+console.log('PASS: 45 exact routes, role/method isolation, 8 read-only editor checks, admin-only execution, zero-Sheets ping');
 
 const userTable=tables.get('Users'),sessionTable=tables.get('Sessions'),otpTable=tables.get('OTP');
 const encode=(keys,values)=>keys.map(k=>JSON.stringify(values[k]??''));
@@ -212,7 +212,7 @@ assert.equal(ssc.student_name,'A Test Student');assert.equal(ssc.father_name,'Te
 const pass=ctx.parseAcademicText_('Surname: TEST\nGiven Names: SAMPLE STUDENT\nPassport No: A1234567\nNationality: Indian\nDate of Birth: 01/02/2000','passport');
 assert.equal(pass.first_name,'SAMPLE');assert.equal(pass.last_name,'TEST');assert.equal(pass.passport_number,'A1234567');
 assert.equal(ctx.parseAcademicText_('Name: Recommender Name','lor').student_name,undefined);
-for(const kind of ['passport','inter','transcripts','cmm','provisional','degree','lor','sop','moi','english_test']){ok(call('/api/intake/upload','POST',{...file,kind},v25s));assert.equal(ok(call('/api/intake/ocr','POST',{kind},v25s)).ocr.parser_version,37);}
+for(const kind of ['passport','inter','transcripts','cmm','provisional','degree','lor','sop','moi','english_test']){ok(call('/api/intake/upload','POST',{...file,kind},v25s));assert.equal(ok(call('/api/intake/ocr','POST',{kind},v25s)).ocr.parser_version,42);}
 assert.equal(locks,0);console.log('PASS: V37 SSC details, passport fields, safe recommendation name handling and all 11 supported upload scans');
 const splitOCR='BOARD OF SECONDARY EDUCATION\nCandidate Name\n\nSAMPLE TEST STUDENT\nFather Name: SAMPLE PARENT\nDate of Birth: 12-06-2004\nHall Ticket No: 1234567890\nGPA: 9.2\nEnglish 95 A1';
 const split=ctx.parseAcademicText_(splitOCR,'ssc');
@@ -354,3 +354,39 @@ console.log('PASS: extended certificate text and accurate partial-page metadata'
 console.log('PASS: 10 MB upload boundary (exact limit accepted, one byte over rejected) and V36-to-V37 schema upgrade');
 
 const multi=ctx.parseAcademicText_(fs.readFileSync('qa/ocr-multipage-text.txt','utf8'),'degree');assert.equal(multi.student_name,'SAMPLE TEST STUDENT');assert.equal(multi.gpa,'9.2');assert.equal(multi.certificate_number,'TEST-0007');console.log('PASS: actual PDF.js seven-page extraction feeds structured academic parser');
+
+// V42 migration, canonical profile persistence and private media contracts.
+{
+ const intakeSheet=tables.get('Intake'),messagesSheet=tables.get('Messages');
+ intakeSheet.rows=intakeSheet.rows.map(r=>r.slice(0,23));messagesSheet.rows=messagesSheet.rows.map(r=>r.slice(0,5));
+ const beforeIntake=JSON.stringify(intakeSheet.rows.slice(1)),beforeMessages=JSON.stringify(messagesSheet.rows.slice(1));
+ assert.equal(ctx.upgradeV42().ok,true);assert.equal(JSON.stringify(intakeSheet.rows.slice(1)),beforeIntake);assert.equal(JSON.stringify(messagesSheet.rows.slice(1)),beforeMessages);
+ assert.equal(intakeSheet.rows[0].at(-1),'profile_photo');assert.equal(messagesSheet.rows[0].at(-1),'client_request_id');
+ const old=ok(call('/api/intake','GET',{},v25s)).intake;
+ const profile={profile_degree:{highest:'Bachelor’s degree',gap:'2',years:'6',type:'BTech',specialisation:'Civil engineering',scheme:'CGPA',grades:'6.75',graduation_year:'2026',backlogs:'No',backlog_count:'2',accreditation:'A+',university:'Fictional University'},profile_ssc:{grades:'9.8',scheme:'CGPA',graduation_year:'2018'},profile_inter:{stream:'Science',board:'Andhra Pradesh Board',grades:'8.69'},profile_test:{exam:'IELTS',score:'7.5'},profile_work:{organisation:'Fictional Organisation',joining:'2023-01-01',exit:'2024-03-01',experience_years:'1',experience_months:'2',designation:'Engineer'}};
+ const saved=ok(call('/api/intake/corrections','POST',{...old,academic_records:profile},v25s)).intake;
+ assert.equal(saved.academic_records.profile_degree.grades,'6.75');assert.equal(saved.academic_records.profile_degree.backlog_count,'');assert.equal(saved.academic_records.profile_work.experience_months,'2');assert(saved.academic_records.ssc);
+ no(call('/api/intake/corrections','POST',{...old,academic_records:{profile_work:{joining:'2024-01-01',exit:'2023-01-01'}}},v25s));
+ no(call('/api/intake/corrections','POST',{...old,academic_records:{profile_degree:{unknown:'x'}}},v25s));
+ const recognized=ctx.parseAcademicText_('Name of Candidate: Fictional Student\nDegree: BTech\nBranch: Civil Engineering\nGraduation Year: 2026\nCGPA: 6.75\nUniversity: Fictional University\nNAAC Grade: A+','degree');
+ assert.equal(recognized.specialisation,'Civil Engineering');assert.equal(recognized.accreditation,'A+');assert.equal(recognized.year,'2026');assert.equal(recognized.cgpa,'6.75');
+ const png=fs.readFileSync('qa/ocr-sample.png').toString('base64');
+ const photo=ok(call('/api/intake/photo','POST',{content:png,consent:'yes'},v25s));assert.equal(photo.profile_photo,true);
+ assert.equal(ok(call('/api/intake/photo','GET',{},v25s)).content,png);
+ assert.equal(ok(call('/api/workspace/bootstrap','GET',{},v25s)).intake.profile_photo,true);
+ assert.equal(ok(call('/api/intake','GET',{},v25s)).intake.profile_photo,true);
+ no(call('/api/intake/photo','GET',{},s2));no(call('/api/intake/photo','POST',{content:png},v25s));no(call('/api/intake/photo','POST',{content:Buffer.from('%PDF-1.4 photo').toString('base64'),consent:'yes'},v25s));
+ const attachment={name:'admissions.pdf',content:Buffer.from('%PDF-1.4 attachment fixture').toString('base64')},request_id=crypto.randomUUID();
+ no(call('/api/intake/message','POST',{body:'',attachment,request_id},v25s));
+ ok(call('/api/intake/message','POST',{body:'',attachment,request_id,consent:'yes'},v25s));
+ ok(call('/api/intake/message','POST',{body:'',attachment,request_id,consent:'yes'},v25s));
+ const messages=ok(call('/api/intake','GET',{},v25s)).messages.filter(m=>m.attachment?.name==='admissions.pdf');assert.equal(messages.length,1);assert(!messages[0].attachment.file_id);
+ const id=messages[0].id;
+ assert.equal(ok(call('/api/intake/attachment?id='+id,'GET',{},v25s)).content,attachment.content);
+ assert.equal(ok(call('/api/intake/attachment?id='+id+'&uid='+uid,'GET',{},a)).content,attachment.content);
+ no(call('/api/intake/attachment?id='+id+'&uid='+uid,'GET',{},s2));no(call('/api/intake/attachment?id='+id));
+ const adminMessages=ok(call('/api/intake/admin?uid='+uid,'GET',{},a)).messages;assert(adminMessages.some(m=>m.id===id&&m.attachment.name==='admissions.pdf'));
+ ok(call('/api/intake/photo','POST',{remove:true},v25s));no(call('/api/intake/photo','GET',{},v25s));assert.equal(ok(call('/api/intake','GET',{},v25s)).intake.profile_photo,false);
+ assert.equal(locks,0);
+ console.log('PASS: V42 non-destructive schema migration, canonical academic/work fields, better OCR extraction, private profile image upload/remove, idempotent student messages and attachment ownership/admin download.');
+}

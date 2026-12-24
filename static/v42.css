@@ -1,0 +1,103 @@
+/* Student portal only: the public website and existing overview tile colours are unchanged. */
+.student-shell{display:grid;grid-template-columns:235px minmax(0,1fr);align-items:start;min-width:0}
+.student-shell.v42-collapsed{grid-template-columns:76px minmax(0,1fr)}
+.student-shell .sidebar{position:sticky;top:0;height:100vh;height:100dvh;align-self:start;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;align-items:stretch;gap:5px;padding:13px 12px;z-index:35;overscroll-behavior:contain}
+.student-shell .sidebar .tag{margin:9px 0 3px;white-space:nowrap}
+.student-shell .sidebar button[data-tab]{flex:none;margin:0;min-height:48px;padding:7px 9px;gap:9px;white-space:normal}
+.student-shell .sidebar .end,.student-shell .sidebar #logout{display:flex;align-items:center;gap:9px;padding:10px;color:#fff4df;min-height:44px}
+.student-shell .sidebar .end{margin-top:auto}
+.student-shell .sidebar .end svg,.student-shell .sidebar #logout svg{flex:none}
+.student-shell.v42-collapsed .sidebar{padding:12px 8px}
+.student-shell.v42-collapsed .sidebar .v26-nav-label,.student-shell.v42-collapsed .sidebar .tag,.student-shell.v42-collapsed .v42-side-name{display:none}
+.student-shell.v42-collapsed .sidebar button[data-tab]{justify-content:center;padding:7px 0}
+.student-shell.v42-collapsed .sidebar .end,.student-shell.v42-collapsed .sidebar #logout{justify-content:center;padding:10px 0}
+.student-shell.v42-collapsed .v25-inbox-count{position:absolute;right:1px;top:1px}
+.v42-sidebar-tools{display:grid;grid-template-columns:40px 1fr;align-items:center;gap:8px;margin:0 0 8px}
+.v42-sidebar-tools [data-v42-toggle]{display:grid;place-items:center;height:40px;width:40px;border:1px solid #ffffff26;border-radius:10px;background:#132b53;color:#fff4df;cursor:pointer;padding:0}
+.v42-sidebar-tools .v42-photo-menu{justify-self:center}
+.v42-side-name{grid-column:1/-1;font-weight:700;text-align:center;font-size:13px;overflow-wrap:anywhere;line-height:1.35}
+.v42-collapsed .v42-sidebar-tools{grid-template-columns:1fr;justify-items:center;gap:10px}
+.v42-photo-menu summary{list-style:none;position:relative;cursor:pointer}
+.v42-photo-menu summary::-webkit-details-marker,.v42-bell summary::-webkit-details-marker{display:none}
+.v42-avatar{display:grid;place-items:center;width:51px;height:51px;border-radius:50%;background:#d8d4ef;color:#26213f;font-size:17px;font-weight:800;overflow:hidden;border:2px solid #fff4df}
+.v42-avatar img{width:100%;height:100%;object-fit:cover}
+.v42-avatar [hidden],.v42-photo-panel [hidden],.v42-attachment-preview[hidden],.v42-profile-section [hidden]{display:none!important}
+.v42-camera{position:absolute;right:-2px;bottom:-1px;display:grid;place-items:center;background:#f2c57c;color:#132b53;border-radius:50%;width:22px;height:22px;border:1px solid #061425}
+.v42-camera svg{width:13px;height:13px}
+.v42-photo-panel{position:fixed;top:80px;left:80px;z-index:60;width:min(290px,calc(100vw - 95px));background:white;color:#132b53;border:1px solid #dce2e7;border-radius:14px;box-shadow:0 10px 32px #06142538;display:grid;gap:9px;padding:14px}
+.v42-photo-panel .field input{max-width:100%;font-size:12px}
+.v42-photo-panel .btn{min-height:38px;padding:7px 10px;font-size:13px}
+.v42-photo-consent{display:flex;align-items:flex-start;gap:7px;font-size:12px;line-height:1.4}
+.v42-photo-consent input{width:16px;height:16px;flex:none;margin:2px 0}
+.v42-photo-panel p{font-size:12px;margin:0;overflow-wrap:anywhere}
+.student-shell .workspace{min-width:0;width:100%;padding:0 clamp(12px,2.3vw,32px) 30px}
+.student-shell .topbar{position:sticky;top:0;z-index:30;display:flex;flex-wrap:nowrap;align-items:center;gap:12px;margin:0 0 20px;border-radius:0 0 13px 13px;min-height:65px;padding:10px 13px}
+.student-shell .v27-welcome{color:#fff4df;flex:1;min-width:0;font-size:clamp(15px,1.5vw,22px);line-height:1.2}
+.student-shell .v42-header-actions{display:flex;gap:8px;align-items:center;margin-left:auto;flex:none}
+.student-shell .v42-header-actions .v38-inbox,.student-shell .v42-bell summary{display:flex;align-items:center;gap:7px;position:relative;min-height:42px;background:#f2c57c;color:#25231e;border:1px solid #f2c57c;border-radius:10px;cursor:pointer;padding:8px 11px;font-size:13px;font-weight:700;margin:0;list-style:none}
+.student-shell .v42-bell summary{background:#d8d4ef;color:#26213f;border-color:#d8d4ef}
+.student-shell .v42-bell{position:relative;margin:0}
+.student-shell .v42-bell .v30-notification-panel{position:absolute;top:calc(100% + 9px);right:0;left:auto;width:min(260px,calc(100vw - 85px));color:#132b53;background:#fff;border-radius:12px;box-shadow:0 9px 22px #06142533;padding:14px;z-index:40}
+.student-shell .v42-header-actions .v30-count{position:absolute;right:0;top:-6px;background:#db8e69;color:#081b36;border:1px solid #fff4df;min-width:19px;height:19px;font-size:11px}
+.student-shell .v42-header-actions .v30-count[hidden]{display:none!important}
+.student-shell .v42-profile-layout{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:15px;align-items:start}
+.student-shell .v42-profile-layout h3{font-size:18px;margin:0 0 12px;color:#132b53}
+.student-shell .v42-academic{min-width:0;display:grid;gap:11px}
+.student-shell .v42-academic>h3{margin:3px 0}
+.student-shell .v42-profile-section,.student-shell .v42-personal{padding:16px;margin:0;min-width:0;background:#fff}
+.student-shell .v42-profile-section h4{margin:0 0 12px;font-size:16px;border-radius:9px;padding:9px 12px;background:#dce7cb;color:#263e36}
+.student-shell .v42-profile-section[data-v42-group=profile_inter] h4{background:#d8d4ef;color:#26213f}
+.student-shell .v42-profile-section[data-v42-group=profile_ssc] h4{background:#b7d8e4;color:#17334a}
+.student-shell .v42-profile-section[data-v42-group=profile_test] h4{background:#f2c57c;color:#25231e}
+.student-shell .v42-profile-section[data-v42-group=profile_work] h4{background:#efcbd6;color:#39243d}
+.student-shell .v42-personal{background:#f6e5cf;position:sticky;top:83px}
+.student-shell .v42-profile-layout .formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.student-shell .v42-personal .formgrid{grid-template-columns:1fr}
+.student-shell .v42-profile-layout .field{min-width:0;margin:0;font-size:13px;line-height:1.4}
+.student-shell .v42-profile-layout .field input,.student-shell .v42-profile-layout .field select{width:100%;min-width:0;min-height:42px;border-radius:9px;background:white}
+.student-shell .v42-save{margin-top:16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.student-shell .v42-save .msg:empty{display:none}
+.v42-compose-actions{display:flex;gap:9px;align-items:center;justify-content:flex-end}
+.v42-clip{position:relative;display:grid;place-items:center;background:#d8d4ef;color:#26213f;min-height:42px;width:42px;border-radius:10px;cursor:pointer;flex:none}
+.v42-clip input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.v42-clip:focus-within{outline:3px solid #ff7800;outline-offset:2px}
+.v42-attachment-preview{background:#f6e5cf;border-radius:9px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px;font-size:12px}
+.v42-attachment-preview [data-v42-attachment-name]{overflow-wrap:anywhere;flex:1;min-width:0}
+.v42-attachment-preview label{display:flex;align-items:center;gap:6px;width:100%}
+.v42-attachment-preview input{width:16px;height:16px}
+.v42-attachment-preview button{background:none;border:0;color:#132b53;font-size:20px;cursor:pointer}
+.v42-attachment{display:inline-flex;gap:6px;align-items:center;background:#fff8;padding:6px 8px;border-radius:8px;color:#132b53;font-size:13px;overflow-wrap:anywhere;max-width:100%;text-decoration:underline}
+.v42-attachment svg{flex:none;width:17px;height:17px}
+@media(max-width:1100px){.student-shell .v42-header-label{display:none!important}.student-shell .v42-profile-layout{grid-template-columns:minmax(0,1fr) minmax(0,.8fr)}}
+@media(max-width:900px){
+ .student-shell,.student-shell.v42-collapsed{grid-template-columns:60px minmax(0,1fr)}
+ .student-shell .sidebar{width:235px;position:sticky;top:0;box-shadow:12px 0 28px #06142533}
+ .student-shell.v42-collapsed .sidebar{width:60px;box-shadow:none;padding:10px 4px}
+ .student-shell .v42-profile-layout{grid-template-columns:1fr}
+ .student-shell .v42-personal{position:static;grid-row:1}
+ .student-shell .v42-personal .formgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .student-shell .workspace{padding:0 10px 20px}
+ .student-shell .topbar{padding:8px;gap:7px;flex-wrap:wrap;min-height:62px}
+ .student-shell .v38-top-brand img{width:62px}
+ .student-shell .v42-header-actions{gap:5px}
+ .student-shell .v42-header-actions .v38-inbox,.student-shell .v42-bell summary{padding:7px;min-height:37px}
+}
+@media(max-width:480px){
+ .student-shell .v27-welcome{order:3;flex:0 0 100%;font-size:15px;line-height:1.25}
+ .student-shell .v42-profile-layout .formgrid{grid-template-columns:1fr}
+ .student-shell .v42-profile-section,.student-shell .v42-personal{padding:12px}
+ .student-shell .v25-heading{gap:7px;padding:10px;min-width:0}
+ .student-shell .v25-heading h2{font-size:19px;overflow-wrap:anywhere}
+ .student-shell .v25-stat-grid{grid-template-columns:minmax(0,1fr)}
+ .student-shell .v42-bell .v30-notification-panel{right:-41px}
+ .student-shell .v42-compose-actions{justify-content:flex-end}
+}
+@media(max-width:480px){
+ .student-shell .v33-scanner{padding:12px}
+ .student-shell .v33-file{padding:10px}
+ .student-shell .v33-file input,.student-shell .v42-profile-layout input,.student-shell .v42-profile-layout select{max-width:100%;min-width:0}
+ .student-shell .v33-scan-copy{gap:8px;align-items:flex-start}
+ .student-shell .v33-scan-copy h3{font-size:16px;overflow-wrap:anywhere}
+ .student-shell .v33-progress .v33-steps{flex-wrap:wrap}
+ .student-shell .v42-photo-panel{left:64px;width:min(290px,calc(100vw - 80px))}
+}

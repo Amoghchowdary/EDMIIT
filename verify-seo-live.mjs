@@ -12,8 +12,8 @@ const request=async r=>{
 };
 try{
  const manifest=JSON.parse((await request('release.json')).body);
- assert.equal(manifest.release,41,'V41 is not live yet');
- assert.equal(manifest.moduleRelease,37,'Existing V37 backend compatibility');
+ assert.equal(manifest.release,42,'V42 is not live yet');
+ assert.equal(manifest.moduleRelease,42,'V42 backend compatibility');
  const sitemap=(await request('sitemap.xml')).body;
  const actual=[...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]);
  assert.deepEqual(actual,paths.map(p=>new URL(p,root).href));
@@ -29,5 +29,5 @@ try{
  for(const p of ['student/','student/sign-in/','student/register/']){
   assert((await request(p)).body.includes('noindex,nofollow'),p+' private noindex');
  }
- console.log('PASS: V41 public crawlability and sitemap. This does not establish Google indexing.');
+ console.log('PASS: V42 public crawlability and sitemap. This does not establish Google indexing.');
 }catch(e){console.error('BLOCKED: '+e.message);process.exitCode=1;}

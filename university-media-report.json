@@ -234,9 +234,7 @@
     "photoSource": "",
     "logoStatus": "cached source candidate; identity and reuse review pending",
     "photoStatus": "not retrieved",
-    "errors": [
-      "https://www.kent.ac.uk/: The operation was aborted due to timeout"
-    ]
+    "errors": []
   },
   {
     "id": 18,
@@ -469,9 +467,7 @@
     "photoSource": "",
     "logoStatus": "cached source candidate; identity and reuse review pending",
     "photoStatus": "not retrieved",
-    "errors": [
-      "https://www.leedsbeckett.ac.uk/: The operation was aborted due to timeout"
-    ]
+    "errors": []
   },
   {
     "id": 35,
@@ -859,7 +855,7 @@
     "logoStatus": "cached source candidate; identity and reuse review pending",
     "photoStatus": "not retrieved",
     "errors": [
-      "photo https://www.capilanou.ca/media/capilanouca/images/homepage-hero/Visit-CapU-feature-2026.jpg: The operation was aborted due to timeout"
+      "photo https://www.capilanou.ca/media/capilanouca/images/homepage-hero/Visit-CapU-feature-2026.jpg: page.evaluate: Error: Image size unsuitable\n    at eval (eval at evaluate (:377:30), <anonymous>:1:197)\n    at async <anonymous>:388:23"
     ]
   },
   {
@@ -940,9 +936,7 @@
     "photoSource": "",
     "logoStatus": "cached source candidate; identity and reuse review pending",
     "photoStatus": "not retrieved",
-    "errors": [
-      "https://saskpolytech.ca/: fetch failed"
-    ]
+    "errors": []
   },
   {
     "id": 70,
@@ -1315,7 +1309,9 @@
     "photoSource": "",
     "logoStatus": "not retrieved",
     "photoStatus": "not retrieved",
-    "errors": []
+    "errors": [
+      "https://www.manukau.ac.nz/: HTTP 403"
+    ]
   },
   {
     "id": 96,
@@ -1558,9 +1554,7 @@
     "photoSource": "",
     "logoStatus": "not retrieved",
     "photoStatus": "not retrieved",
-    "errors": [
-      "https://www.fau.edu/: The operation was aborted due to timeout"
-    ]
+    "errors": []
   },
   {
     "id": 114,
@@ -1594,11 +1588,9 @@
     "logoStatus": "cached source candidate; identity and reuse review pending",
     "photoStatus": "not retrieved",
     "errors": [
-      "https://www.indwes.edu/about/campus/index.html: Unsafe redirect",
-      "https://www.indwes.edu/about/life-at-iwu/campus-rec/index.html: Unsafe redirect",
-      "https://www.indwes.edu/about/life-at-iwu/spiritual-life/index.html: Unsafe redirect",
+      "https://www.indwes.edu/admissions/campus/index.html: Unsafe redirect",
       "https://www.indwes.edu/admissions/campus/visit-campus.html: Unsafe redirect",
-      "https://www.indwes.edu/admissions/transfer-campus/index.html: Unsafe redirect"
+      "https://www.indwes.edu/about/life-at-iwu/campus-rec/index.html: Unsafe redirect"
     ]
   },
   {
@@ -1656,9 +1648,7 @@
     "photoSource": "",
     "logoStatus": "not retrieved",
     "photoStatus": "not retrieved",
-    "errors": [
-      "https://www.uthsc.edu/map/: The operation was aborted due to timeout"
-    ]
+    "errors": []
   },
   {
     "id": 120,
@@ -1753,7 +1743,9 @@
     "photoSource": "",
     "logoStatus": "not retrieved",
     "photoStatus": "not retrieved",
-    "errors": []
+    "errors": [
+      "https://www.smu.edu/: getaddrinfo ENOTFOUND www.smu.edu"
+    ]
   },
   {
     "id": 127,

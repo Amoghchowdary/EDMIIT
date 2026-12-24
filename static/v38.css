@@ -201,3 +201,5 @@
  .student-shell .v41-chat .v36-composer{align-items:stretch;flex-direction:column}
  .student-shell .v41-chat .v36-composer .btn{align-self:stretch}
 }
+
+/* Existing V38–41 styles preserved; V42 components live in v42.css. */
