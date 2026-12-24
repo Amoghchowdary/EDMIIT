@@ -1,3 +1,11 @@
+# CURRENT: V45 backend upgrade
+
+Follow README_V45.txt. The required editor function is **upgradeV45** and the production deployment must be activated with **New version**. The supported live gate requires release/module 45 and documentPolicy one-time-per-type-v1. The older V44/V37 instructions below are historical only.
+
+# EDMIIT V44 deployment — immutable document submissions
+
+**Use the current V44 steps in README_V44.txt.** Install and deploy the V44 single Code.gs in the existing project before running Deploy-V44.ps1. Run upgradeV44 and checkBackendHealth; keep the existing production spreadsheet, private Drive folder and /exec URL. Optional OCR settings are retained. The following V37 notes are historical, not the current deployment commands.
+
 # EDMIIT V37 — Student experience and local certificate recognition
 
 ## Installation

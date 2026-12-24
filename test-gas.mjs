@@ -22,7 +22,7 @@ ok(call('/api/leads','POST',{name:'Legacy',email:'lead@example.test',country:'No
 // Additive migration preserves historical rows and appends the two fields.
 for(const table of ['Enquiries','Loans'])for(const row of tables.get(table).rows)row.splice(table==='Enquiries'?-3:-2);ctx.setupEdmiit_();assert.equal(tables.get('Enquiries').rows[0].at(-3),'mobile_number');assert.equal(tables.get('Enquiries').rows[1][1],'"=1+1"');
 ok(call('/api/admin/plan','POST',{uid,counsellor:'Test counsellor',next_step:'Profile',deadline:'2027-01-01'},a));ok(call('/api/admin/task','POST',{uid,title:'Read guidance',detail:'Test',deadline:'2027-01-01'},a));let task=ok(call('/api/student','GET',{},s)).tasks[0];no(call('/api/student/task','POST',{id:task.id},s2));ok(call('/api/student/task','POST',{id:task.id},s));ok(call('/api/admin/task-status','POST',{uid,id:task.id,status:'Completed'},a));ok(call('/api/admin/fee','POST',{uid,label:'Test',currency:'INR',amount:'100.50',status:'Due'},a));ok(call('/api/student/checklist','POST',{key:'profile',checked:true},s));assert.equal(ok(call('/api/student','GET',{},s)).checklist[0].status,'Ready for review');ok(call('/api/student/checklist','POST',{key:'profile',checked:false},s));assert.equal(ok(call('/api/student','GET',{},s)).checklist[0].status,'Not started');ok(call('/api/student/checklist','POST',{key:'profile',checked:true},s));ok(call('/api/admin/checklist','POST',{uid,key:'profile',status:'Reviewed',note:'Done'},a));no(call('/api/student/checklist','POST',{key:'profile',checked:false},s));assert.equal(ok(call('/api/student','GET',{},s)).checklist[0].status,'Reviewed');ok(call('/api/intake/draft','POST',{kind:'lor',values:{name:'Test',date:'2026-12-15',body:'Fictional'}},s));ok(call('/api/intake/message','POST',{body:'Test question'},s));ok(call('/api/intake/message','POST',{uid,body:'Test reply'},a));assert.equal(ok(call('/api/intake','GET',{},s)).messages.length,2);assert.equal(ok(call('/api/intake','GET',{},s2)).messages.length,0);
-const file={kind:'passport',consent:'yes',content:Buffer.from('%PDF-1.4 mock').toString('base64')};no(call('/api/intake/upload','POST',file,s));props.set('V14_UPLOADS_ENABLED','YES');ok(call('/api/intake/upload','POST',file,s));no(call('/api/intake/file?kind=passport&uid='+uid,'GET',{},s2));assert.equal(ok(call('/api/intake/file?kind=passport','GET',{},s)).content,file.content);const adminFile=ok(call('/api/intake/file?kind=passport&uid='+uid,'GET',{},a));assert.equal(adminFile.content,file.content);assert.equal(adminFile.name,'EDMIIT-'+uid+'-passport.pdf');no(call('/api/intake/file?kind=passport&uid='+uid,'GET',{},e));ok(call('/api/intake/review','POST',{uid,kind:'passport',status:'Reviewed',note:'Test'},a));assert.equal(ok(call('/api/intake/admin?uid='+uid,'GET',{},a)).documents[0].status,'Reviewed');ok(call('/api/intake/delete','POST',{kind:'passport'},s));no(call('/api/intake/file?kind=passport','GET',{},s));
+const file={kind:'passport',consent:'yes',content:Buffer.from('%PDF-1.4 mock').toString('base64')};no(call('/api/intake/upload','POST',file,s));props.set('V14_UPLOADS_ENABLED','YES');ok(call('/api/intake/upload','POST',file,s));no(call('/api/intake/file?kind=passport&uid='+uid,'GET',{},s2));assert.equal(ok(call('/api/intake/file?kind=passport','GET',{},s)).content,file.content);const adminFile=ok(call('/api/intake/file?kind=passport&uid='+uid,'GET',{},a));assert.equal(adminFile.content,file.content);assert.equal(adminFile.name,'EDMIIT-'+uid+'-passport.pdf');no(call('/api/intake/file?kind=passport&uid='+uid,'GET',{},e));ok(call('/api/intake/review','POST',{uid,kind:'passport',status:'Reviewed',note:'Test'},a));assert.equal(ok(call('/api/intake/admin?uid='+uid,'GET',{},a)).documents[0].status,'Reviewed');const immutablePassport=JSON.stringify(ok(call('/api/intake','GET',{},s)).documents[0]),beforeFiles=files.size;const changedFile={...file,content:Buffer.from('%PDF-1.4 changed').toString('base64')};assert.equal(call('/api/intake/upload','POST',changedFile,s).code,'DOCUMENT_LOCKED');assert.equal(call('/api/intake/upload','POST',file,s).code,'DOCUMENT_LOCKED');assert.equal(call('/api/intake/delete','POST',{kind:'passport'},s).code,'DOCUMENT_LOCKED');no(call('/api/intake/upload','POST',changedFile,a));no(call('/api/intake/delete','POST',{kind:'passport'},a));assert.equal(files.size,beforeFiles);assert.equal(JSON.stringify(ok(call('/api/intake','GET',{},s)).documents[0]),immutablePassport);assert.equal(ok(call('/api/intake/file?kind=passport&uid='+uid,'GET',{},a)).content,file.content);lockFailure=true;assert.equal(call('/api/intake/upload','POST',{...file,kind:'inter'},s2).code,'BUSY');lockFailure=false;assert.equal(files.size,beforeFiles);assert(!ok(call('/api/intake','GET',{},s2)).documents.some(d=>d.kind==='inter'));console.log('PASS: V44 duplicate upload, legacy deletion, original bytes, review metadata and admin download protected');
 const expired=begin('expired@example.test','student'),expiredCode=sent.at(-1).body.match(/\b\d{6}\b/)[0];const expiryRow=tables.get('OTP').rows.find(r=>Number(r[0])===expired.challenge);expiryRow[4]='0';no(verify('expired@example.test','student',expired.challenge,expiredCode));
 const bad=begin('attempts@example.test','student'),real=sent.at(-1).body.match(/\b\d{6}\b/)[0],wrong=real==='000000'?'111111':'000000';for(let i=0;i<5;i++)no(verify('attempts@example.test','student',bad.challenge,wrong));no(verify('attempts@example.test','student',bad.challenge,real));no(call('/api/otp/start','POST',{email:'attempts@example.test',purpose:'student'}));ok(call('/api/logout','POST',{},s));no(call('/api/me','GET',{},s));assert.equal(locks,0);
 // Distinct OTP account intents.
@@ -48,9 +48,9 @@ console.log('PASS: V20 dependent academic catalogue parity, all four levels, cus
 let limited=false;for(let i=0;i<15;i++){const x=call('/api/account/check','POST',{email:'limit-test@example.test',purpose:'student-register'});if(!x.ok){assert(x.error.includes('Too many account checks'));limited=true;break;}}assert(limited);console.log('PASS: account check throttling fixture');
 
 // V21: authenticated bootstrap and scoped reads must not lock or reread Sheets tables.
-assert.equal(call('/api/health').data.performanceRelease,42);assert.equal(call('/api/health').data.universityCount,132);no(call('/api/workspace/bootstrap'));
+assert.equal(call('/api/health').data.performanceRelease,45);assert.equal(call('/api/health').data.universityCount,132);no(call('/api/workspace/bootstrap'));
 let boot=ok(call('/api/workspace/bootstrap','GET',{},created));assert.equal(boot.workspace,null);assert.equal(boot.user.email,newEmail);
-readCalls=0;lockCalls=0;boot=ok(call('/api/workspace/bootstrap','GET',{},s2));assert(boot.intake.onboarding_completed_at);assert(boot.workspace);assert.equal(boot.user.email,'second@example.test');assert.equal(lockCalls,0);const bootstrapReads=readCalls;assert(bootstrapReads<=13);
+readCalls=0;lockCalls=0;boot=ok(call('/api/workspace/bootstrap','GET',{},s2));assert(boot.intake.onboarding_completed_at);assert(boot.workspace);assert.equal(boot.user.email,'second@example.test');assert.equal(lockCalls,0);const bootstrapReads=readCalls;assert(bootstrapReads<=14); // retained Documents table now contributes one read
 readCalls=0;const overview=ok(call('/api/admin?scope=overview','GET',{},a));assert(overview.students.length>=3);assert(overview.leads.length>0);assert.equal(overview.requests.length,0);assert.equal(lockCalls,0);const adminReads=readCalls;assert(adminReads<=3);
 readCalls=0;const all=ok(call('/api/admin','GET',{},a));assert(all.students.length>=3);assert(readCalls<=13);assert.equal(lockCalls,0);no(call('/api/admin?scope=overview','GET',{},s2));
 let usa=ok(call('/api/intake/save','POST',{...ed20,destination:'United States',university_id:'113',last_qualification:'Diploma',last_qualification_stream:'Unique course',specialization:'Unique branch',education_custom_course:true,education_custom_specialization:true},s2));assert(usa.ok);assert.equal(ok(call('/api/workspace/bootstrap','GET',{},s2)).intake.target_university,'Florida Atlantic University');
@@ -87,10 +87,10 @@ console.log('PASS: V22 challenge reservation, mail outside lock, two table reads
 // V25: exact method/role registry, independently runnable private checks and cheap liveness.
 const registry=vm.runInContext('routeRegistry_()',ctx);
 assert.equal(Object.keys(registry).length,45);
-assert.equal(call('/api/health').data.moduleRelease,42);
+assert.equal(call('/api/health').data.moduleRelease,45);
 const beforePingRead=readCalls,beforeLockService=lockServiceCalls,beforePingMail=sent.length;
 const ping=JSON.parse(ctx.doGet({parameter:{ping:'1'}}).getContent());
-assert.equal(ping.mode,'ping');assert.equal(ping.ok,true);assert.equal(ping.moduleRelease,42);
+assert.equal(ping.mode,'ping');assert.equal(ping.ok,true);assert.equal(ping.moduleRelease,45);assert.equal(ping.documentPolicy,'one-time-per-type-v1');
 assert.equal(call('/api/ping').data.mode,'ping');
 assert.equal(readCalls,beforePingRead);assert.equal(lockServiceCalls,beforeLockService);assert.equal(sent.length,beforePingMail);
 assert.equal(call('/api/health').data.mode,'deep');
@@ -185,7 +185,7 @@ console.log('PASS: V28 profile corrections, student-owned routing, admin inbox a
 
 // V29 upload readiness must reflect the flag and restricted Drive folder.
 props.set('V14_UPLOADS_ENABLED','NO');assert.equal(call('/api/health').data.uploadsReady,false);no(call('/api/intake/upload','POST',file,v25s));driveSharing='ANYONE_WITH_LINK';assert.throws(()=>ctx.upgradeV29(),/restricted/);assert.equal(props.get('V14_UPLOADS_ENABLED'),'NO');
-driveSharing='PRIVATE';assert.equal(ctx.upgradeV29().uploadsReady,true);assert.equal(call('/api/health').data.uploadsReady,true);const uploaded=ok(call('/api/intake/upload','POST',{...file,kind:'passport'},v25s));assert.equal(uploaded.document.status,'Submitted');assert.equal(uploaded.document.kind,'passport');assert(!('file_id' in uploaded.document));assert.equal(ok(call('/api/intake/file?kind=passport','GET',{},v25s)).content,file.content);driveSharing='ANYONE_WITH_LINK';assert.equal(call('/api/health').data.uploadsReady,false);no(call('/api/intake/upload','POST',file,v25s));driveSharing='PRIVATE';adminEditor=false;assert.throws(()=>ctx.upgradeV29(),/administrator/);adminEditor=true;
+driveSharing='PRIVATE';assert.equal(ctx.upgradeV29().uploadsReady,true);assert.equal(call('/api/health').data.uploadsReady,true);const uploaded=ok(call('/api/intake/upload','POST',{...file,kind:'passport'},s2));assert.equal(uploaded.document.status,'Submitted');assert.equal(uploaded.document.kind,'passport');assert(!('file_id' in uploaded.document));assert.equal(ok(call('/api/intake/file?kind=passport','GET',{},v25s)).content,file.content);driveSharing='ANYONE_WITH_LINK';assert.equal(call('/api/health').data.uploadsReady,false);no(call('/api/intake/upload','POST',{...file,kind:'degree'},v25s));driveSharing='PRIVATE';adminEditor=false;assert.throws(()=>ctx.upgradeV29(),/administrator/);adminEditor=true;
 console.log('PASS: V29 upload activation, restricted storage guard, readiness gate, metadata and saved file retrieval');
 
 // V30: OCR conversion fixture and ownership, persistent editable values, no global lock during conversion.
@@ -203,8 +203,8 @@ assert.equal(ok(call('/api/intake/ocr','POST',{kind:'ssc'},v25s)).ocr.status,'re
 const current=ok(call('/api/intake','GET',{},v25s));assert.equal(current.documents.find(d=>d.kind==='ssc').ocr.fields.cgpa,'8.75 / 10');
 const patch={...current.intake,academic_records:{ssc:{cgpa:'8.80 / 10',student_name:'Correct Name'}}};
 ok(call('/api/intake/corrections','POST',patch,v25s));assert.equal(ok(call('/api/intake','GET',{},v25s)).intake.academic_records.ssc.cgpa,'8.80 / 10');
-ok(call('/api/intake/upload','POST',{...file,kind:'ssc'},v25s));assert.equal(ok(call('/api/intake','GET',{},v25s)).documents.find(d=>d.kind==='ssc').ocr,null);
-assert.equal(locks,0);console.log('PASS: V30 OCR parser, private ownership, deduplicated scans, temporary cleanup, editable academic persistence and replacement reset');
+assert.equal(call('/api/intake/upload','POST',{...file,kind:'ssc'},v25s).code,'DOCUMENT_LOCKED');assert.equal(ok(call('/api/intake','GET',{},v25s)).documents.find(d=>d.kind==='ssc').ocr.fields.cgpa,'8.75 / 10');
+assert.equal(locks,0);console.log('PASS: V30 OCR parser, private ownership, deduplicated scans, temporary cleanup, editable academic persistence and immutable original');
 
 const sscText="Name of Candidate: A Test Student\nFather's Name: Test Father\nMother's Name: Test Mother\nDate of Birth: 01 February 2000\nSchool Name: Example School\nBoard: Example Board\nHall Ticket No: AB1234\nCertificate No: SSC12345\nYear of Passing: 2024\nGPA: 9.2 / 10\nEnglish 95 A1";
 const ssc=ctx.parseAcademicText_(sscText,'ssc');
@@ -212,7 +212,7 @@ assert.equal(ssc.student_name,'A Test Student');assert.equal(ssc.father_name,'Te
 const pass=ctx.parseAcademicText_('Surname: TEST\nGiven Names: SAMPLE STUDENT\nPassport No: A1234567\nNationality: Indian\nDate of Birth: 01/02/2000','passport');
 assert.equal(pass.first_name,'SAMPLE');assert.equal(pass.last_name,'TEST');assert.equal(pass.passport_number,'A1234567');
 assert.equal(ctx.parseAcademicText_('Name: Recommender Name','lor').student_name,undefined);
-for(const kind of ['passport','inter','transcripts','cmm','provisional','degree','lor','sop','moi','english_test']){ok(call('/api/intake/upload','POST',{...file,kind},v25s));assert.equal(ok(call('/api/intake/ocr','POST',{kind},v25s)).ocr.parser_version,42);}
+for(const kind of ['passport','inter','transcripts','cmm','provisional','degree','lor','sop','moi','english_test']){if(!ok(call('/api/intake','GET',{},v25s)).documents.some(d=>d.kind===kind))ok(call('/api/intake/upload','POST',{...file,kind},v25s));assert.equal(ok(call('/api/intake/ocr','POST',{kind},v25s)).ocr.parser_version,42);}
 assert.equal(locks,0);console.log('PASS: V37 SSC details, passport fields, safe recommendation name handling and all 11 supported upload scans');
 const splitOCR='BOARD OF SECONDARY EDUCATION\nCandidate Name\n\nSAMPLE TEST STUDENT\nFather Name: SAMPLE PARENT\nDate of Birth: 12-06-2004\nHall Ticket No: 1234567890\nGPA: 9.2\nEnglish 95 A1';
 const split=ctx.parseAcademicText_(splitOCR,'ssc');
@@ -302,7 +302,7 @@ console.log('PASS: local OCR text from genuine raster PDF fixture parses identit
   // Optional OCR must never prevent secure uploads or copying certificate text.
   ctx.pauseOCRV37();assert.equal(call('/api/health').data.ocrEnabled,false);
   const before=ok(call('/api/intake','GET',{},v25s));assert.equal(before.ocrEnabled,false);
-  ok(call('/api/intake/upload','POST',{...file,kind:'ssc'},v25s));
+  assert.equal(call('/api/intake/upload','POST',{...file,kind:'ssc'},v25s).code,'DOCUMENT_LOCKED');
   const paused=ok(call('/api/intake/ocr','POST',{kind:'ssc'},v25s)).ocr;assert.equal(paused.reason,'ocr_not_enabled');
   const copied=ok(call('/api/intake/ocr','POST',{kind:'ssc',sourceText:splitOCR},v25s)).ocr;
   assert.equal(copied.engine,'user-text');assert.equal(copied.fields.gpa,'9.2');assert(!JSON.stringify(copied).includes('Hall Ticket No:'));
@@ -346,10 +346,10 @@ console.log('PASS: extended certificate text and accurate partial-page metadata'
 {
  // Exact 10 MiB API envelope boundary using fictional bytes with PDF header.
  const content=Buffer.alloc(10*1024*1024,32);content.write('%PDF-1.4',0);
- const doc=ok(call('/api/intake/upload','POST',{kind:'moi',consent:'yes',content:content.toString('base64')},v25s)).document;assert.equal(doc.size,10*1024*1024);
- no(call('/api/intake/upload','POST',{kind:'moi',consent:'yes',content:Buffer.concat([content,Buffer.from(' ')]).toString('base64')},v25s));
- assert.equal(ok(call('/api/intake','GET',{},v25s)).documents.find(x=>x.kind==='moi').size,10*1024*1024);
- ok(call('/api/intake/delete','POST',{kind:'moi'},v25s));
+ const doc=ok(call('/api/intake/upload','POST',{kind:'moi',consent:'yes',content:content.toString('base64')},s2)).document;assert.equal(doc.size,10*1024*1024);
+ no(call('/api/intake/upload','POST',{kind:'degree',consent:'yes',content:Buffer.concat([content,Buffer.from(' ')]).toString('base64')},s2));
+ assert.equal(ok(call('/api/intake','GET',{},s2)).documents.find(x=>x.kind==='moi').size,10*1024*1024);
+ assert.equal(call('/api/intake/delete','POST',{kind:'moi'},s2).code,'DOCUMENT_LOCKED');
 }
 console.log('PASS: 10 MB upload boundary (exact limit accepted, one byte over rejected) and V36-to-V37 schema upgrade');
 
@@ -360,7 +360,7 @@ const multi=ctx.parseAcademicText_(fs.readFileSync('qa/ocr-multipage-text.txt','
  const intakeSheet=tables.get('Intake'),messagesSheet=tables.get('Messages');
  intakeSheet.rows=intakeSheet.rows.map(r=>r.slice(0,23));messagesSheet.rows=messagesSheet.rows.map(r=>r.slice(0,5));
  const beforeIntake=JSON.stringify(intakeSheet.rows.slice(1)),beforeMessages=JSON.stringify(messagesSheet.rows.slice(1));
- assert.equal(ctx.upgradeV42().ok,true);assert.equal(JSON.stringify(intakeSheet.rows.slice(1)),beforeIntake);assert.equal(JSON.stringify(messagesSheet.rows.slice(1)),beforeMessages);
+ const upgrade=ctx.upgradeV45();assert.equal(upgrade.ok,true);assert.equal(upgrade.moduleRelease,45);assert.equal(upgrade.performanceRelease,45);assert.equal(upgrade.documentPolicy,"one-time-per-type-v1");assert.equal(upgrade.readyToDeploy,true);assert.equal(upgrade.schemaChanged,true);assert.equal(ctx.upgradeV45().schemaChanged,false);assert.equal(JSON.stringify(intakeSheet.rows.slice(1)),beforeIntake);assert.equal(JSON.stringify(messagesSheet.rows.slice(1)),beforeMessages);
  assert.equal(intakeSheet.rows[0].at(-1),'profile_photo');assert.equal(messagesSheet.rows[0].at(-1),'client_request_id');
  const old=ok(call('/api/intake','GET',{},v25s)).intake;
  const profile={profile_degree:{highest:'Bachelor’s degree',gap:'2',years:'6',type:'BTech',specialisation:'Civil engineering',scheme:'CGPA',grades:'6.75',graduation_year:'2026',backlogs:'No',backlog_count:'2',accreditation:'A+',university:'Fictional University'},profile_ssc:{grades:'9.8',scheme:'CGPA',graduation_year:'2018'},profile_inter:{stream:'Science',board:'Andhra Pradesh Board',grades:'8.69'},profile_test:{exam:'IELTS',score:'7.5'},profile_work:{organisation:'Fictional Organisation',joining:'2023-01-01',exit:'2024-03-01',experience_years:'1',experience_months:'2',designation:'Engineer'}};
@@ -390,3 +390,5 @@ const multi=ctx.parseAcademicText_(fs.readFileSync('qa/ocr-multipage-text.txt','
  assert.equal(locks,0);
  console.log('PASS: V42 non-destructive schema migration, canonical academic/work fields, better OCR extraction, private profile image upload/remove, idempotent student messages and attachment ownership/admin download.');
 }
+
+{const prior=JSON.stringify([...tables.entries()].map(([k,v])=>[k,v.rows]));const before=JSON.stringify([...files.keys()].sort());assert.equal(ctx.upgradeV45().schemaChanged,false);assert.equal(JSON.stringify([...tables.entries()].map(([k,v])=>[k,v.rows])),prior);assert.equal(JSON.stringify([...files.keys()].sort()),before);adminEditor=false;assert.throws(()=>ctx.upgradeV45(),/administrator/);adminEditor=true;const original=props.get('V14_SHEET_ID');props.delete('V14_SHEET_ID');assert.throws(()=>ctx.upgradeV45(),/Existing production storage is missing/);assert.equal(props.has('V14_SHEET_ID'),false);props.set('V14_SHEET_ID',original);console.log('PASS: V45 repeated editor upgrade does not rewrite existing records or files, refuses missing original storage and unauthorized callers.');}

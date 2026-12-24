@@ -1552,9 +1552,7 @@
     "photoSource": "",
     "logoStatus": "not retrieved",
     "photoStatus": "not retrieved",
-    "errors": [
-      "https://www.fau.edu/: The operation was aborted due to timeout"
-    ]
+    "errors": []
   },
   {
     "id": 114,

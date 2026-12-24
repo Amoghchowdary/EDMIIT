@@ -81,3 +81,26 @@ florida.button.onclick();assert.equal(selection.value,'Florida Atlantic Universi
 searchTop.emit('input','unmatched test words');assert.equal(selection.value,'');assert(noMatch.hidden===false&&formNoMatch.hidden===false);
 assert(boundCards.every(c=>c.hidden));
 console.log('PASS: V43 actual carousel/form event binding, cross-country reset, shared search, selected card state and empty results.');
+
+// V44: the Personal Details scanner shares the document lock with the vault.
+context.savedDocs=[{kind:'ssc',name:'ssc.pdf',size:1024,status:'Reviewed'},{kind:'passport',name:'passport.pdf',size:1024,status:'Submitted'}];
+const scanner=run('v32Scanner(savedDocs,true,true)');
+assert.match(scanner,/<option value="ssc" disabled>[^<]* · Submitted<\/option>/);
+assert.match(scanner,/<option value="passport" disabled>[^<]* · Submitted<\/option>/);
+assert.match(scanner,/<option value="inter" selected>/);
+assert(scanner.includes('Use a saved certificate'));
+const options=kinds.map(value=>({value,disabled:false,textContent:''}));
+const select={value:'ssc',options};const notice={hidden:true};
+context.scanForm={elements:{kind:select},hidden:false,parentElement:{querySelector:()=>notice}};
+assert.equal(run('v44SyncScannerChoices(scanForm,savedDocs)'),'inter');
+assert.equal(options.find(o=>o.value==='ssc').disabled,true);
+assert.equal(options.find(o=>o.value==='passport').disabled,true);
+assert.equal(options.find(o=>o.value==='inter').disabled,false);
+context.everyDoc=kinds.map(kind=>({kind}));
+assert.equal(run('v44SyncScannerChoices(scanForm,everyDoc)'),'');
+assert.equal(context.scanForm.hidden,true);assert.equal(notice.hidden,false);
+assert.match(run('v32Scanner(everyDoc,true,true)'),/<form data-v32-upload hidden>/);
+assert(!fs.readFileSync('static/v12.js','utf8').includes('/api/intake/delete'));
+assert(!fs.readFileSync('static/v42-ui.js','utf8').includes('Replace the saved'));
+assert(fs.readFileSync('static/v12.js','utf8').includes('>Download document</a>'));
+console.log('PASS: V44 shared certificate lock, saved OCR remains available, exhausted choices hidden, admin download control retained.');

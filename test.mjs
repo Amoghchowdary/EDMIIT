@@ -106,9 +106,11 @@ await call('/api/intake/message','POST',{uid:sid,body:'Hello student'},a,201);
 assert.deepEqual((await call('/api/intake','GET',null,s)).data.messages.map(m=>m.sender),['student','staff']);
 assert.equal((await call('/api/intake','GET',null,s2)).data.messages.length,0);
 const wal=await readFile(path.join(temp,'test.sqlite3-wal'));assert(!wal.includes(Buffer.from('DEMO123')));assert(!wal.includes(fake));assert(!wal.includes(Buffer.from('Sample draft')));
-await call('/api/intake/delete','POST',{kind:'passport'},s);
-assert.equal((await fetch(base+filePath,{headers:{Cookie:s}})).status,404);
+await call('/api/intake/upload','POST',{kind:'passport',consent:'yes',content:Buffer.from('%PDF-1.4 changed').toString('base64')},s,409);
+await call('/api/intake/delete','POST',{kind:'passport'},s,409);
+assert.equal((await call('/api/intake','GET',null,s)).data.documents[0].status,'Reviewed');
+assert.deepEqual(Buffer.from(await (await fetch(base+filePath,{headers:{Cookie:a}})).arrayBuffer()),fake);
 assert.equal((await fetch(base+'/data/intake.key')).status,404);
-console.log('PASS: intake validation, encrypted record and file storage, attachment download, review, draft saving, messaging, deletion, authorization and isolation');
+console.log('PASS: intake validation, encrypted record and file storage, attachment download, review, draft saving, messaging, immutable submissions, authorization and isolation');
 await call('/api/logout','POST',{},s);await call('/api/me','GET',null,s,401);console.log('PASS: 132 records, 10 country groups, all routes, enquiry, student auth, admin auth, role isolation, application sync, logout, private file and cross-origin rejection.');
 }finally{server.kill();await new Promise(r=>server.once('close',r));await rm(temp,{recursive:true,force:true})}

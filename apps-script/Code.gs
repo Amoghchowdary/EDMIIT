@@ -1,4 +1,4 @@
-// EDMIIT V25 | SINGLE-FILE GOOGLE APPS SCRIPT BACKEND
+// EDMIIT V45 | SINGLE-FILE GOOGLE APPS SCRIPT BACKEND
 // API entry points, independent functions, unchanged data schema.
 // Do not add duplicate legacy EDMIIT scripts to this project.
 
@@ -13,9 +13,10 @@ const VERSION = 'EDMIIT V16 JSON OTP Sheets'; // Protocol retained for backwards
 const ACCOUNT_MODES = 18;
 const PUBLIC_ENQUIRIES = 19;
 const STUDENT_WORKSPACE = 20;
-const PERFORMANCE_RELEASE = 42;
+const PERFORMANCE_RELEASE = 45;
 const AUTH_RELEASE = 25;
-const MODULE_RELEASE = 42;
+const MODULE_RELEASE = 45;
+const DOCUMENT_POLICY = 'one-time-per-type-v1';
 const LOOKUP_THRESHOLD = 250;
 let requestTables_ = null;
 let requestSheet_ = null;
@@ -1316,30 +1317,27 @@ function uploadFile_(c){
   const {d, uid} = c;
   if(config_('V14_UPLOADS_ENABLED') !== 'YES')throw Error('Document uploads are disabled pending privacy and malware review.');
   const k = one_(d.kind,DOCS);
+  // This handler runs under the router's ScriptLock. Reject a second upload
+  // before creating a Drive file; the original row, status and OCR stay intact.
+  if(own_('Documents',uid).some(x=>x.kind===k))authError_('DOCUMENT_LOCKED','This document has already been submitted and cannot be changed. Contact EDMIIT for assistance.');
   if(d.consent !== 'yes' || typeof d.content !== 'string' || ! /^[A-Za-z0-9+/]+={0,2}$/.test(d.content) || d.content.length%4)throw Error('Invalid file or consent');
   const b = Utilities.base64Decode(d.content);
   if(b.length<8 || b.length>10485760)throw Error('Invalid size');
   const h = b.slice(0,8).map(x => x&255);
   let ext = h.slice(0,5).join(',') === '37,80,68,70,45'?'pdf':h.slice(0,3).join(',') === '255,216,255'?'jpg':h.join(',') === '137,80,78,71,13,10,26,10'?'png':'';
   if(!ext)throw Error('Invalid file type');
-  const prev = own_('Documents',uid).find(x => x.kind === k);
   const folder = privateUploadFolder_(config_('V14_DRIVE_ID'));
   const mime={pdf:'application/pdf',jpg:'image/jpeg',png:'image/png'}[ext];
   const file = folder.createFile(Utilities.newBlob(b,mime,Utilities.getUuid()+'.'+ext));
   const record={kind:k,ext:ext,size:b.length,uploaded_at:now_(),status:'Submitted',note:'',ocr:null};
-  try{up_('Documents',uid,{...record,file_id:file.getId()},'kind');}catch(e){try{DriveApp.getFileById(file.getId()).setTrashed(true)}catch(_){}throw e;}
-  if(prev){try{DriveApp.getFileById(prev.file_id).setTrashed(true)}catch(e){console.warn('Previous document cleanup requires administrator review');}}
+  try{add_('Documents',{uid,...record,file_id:file.getId()});}catch(e){try{DriveApp.getFileById(file.getId()).setTrashed(true)}catch(_){}throw e;}
   return {ok:true,document:{...record,name:k+'.'+ext}};
 }
+// Keep the legacy route so stale clients receive a clear denial, not an error
+// that might be interpreted as permission to retry. Never trash a submitted file.
 function deleteFile_(c){
-  const {d, uid} = c;
-  const k = one_(d.kind,DOCS),r = rows_('Documents').find(x => x.uid === uid && x.kind === k);
-  if(r){
-    DriveApp.getFileById(r.file_id).setTrashed(true);
-    sheet_('Documents').deleteRow(r._row);
-    invalidateTable_('Documents');
-  }
-  return {ok:true};
+  one_(c.d.kind,DOCS);
+  authError_('DOCUMENT_LOCKED','Submitted documents cannot be removed. Contact EDMIIT for assistance.');
 }
 function saveDraft_(c){
   const {d, uid} = c;
@@ -3032,7 +3030,7 @@ function releaseInfo_(ok, mode) {
   ok, mode, service: VERSION, protocol: 16, accountModes: ACCOUNT_MODES,
   publicEnquiries: PUBLIC_ENQUIRIES, studentWorkspace: STUDENT_WORKSPACE,
   performanceRelease: PERFORMANCE_RELEASE, authRelease: AUTH_RELEASE,
-  moduleRelease: MODULE_RELEASE, universityCount: DIRECTORY_.length
+  moduleRelease: MODULE_RELEASE, documentPolicy: DOCUMENT_POLICY, universityCount: DIRECTORY_.length
   };
 }
 function ping_() {
@@ -3486,3 +3484,23 @@ function checkOCRV37(){
 
 // V42 adds only trailing columns to the existing production tables. Keep the existing OCR probe and URL.
 function upgradeV42(){requireEditorAdmin_();if(!props_().getProperty('V14_SHEET_ID')||!props_().getProperty('V14_DRIVE_ID')||!props_().getProperty('V14_SECRET'))throw Error('Existing production storage is missing.');setupEdmiit_();return checkDatabase();}
+
+function upgradeV44(){return upgradeV42();}
+
+// V45: safe upgrade of an existing production project only. Already-compatible
+// V42/V44 tables are not rewritten; the release report contains no storage IDs,
+// email addresses or student information and sends no OTP.
+function upgradeV45(){
+  requireEditorAdmin_();
+  const p=readConfig_();
+  if(!p.V14_SHEET_ID||!p.V14_DRIVE_ID||!p.V14_SECRET)throw Error('Existing production storage is missing. Do not create a new project; open the original EDMIIT Apps Script project.');
+  // Validate the existing resources before a possible additive schema upgrade.
+  SpreadsheetApp.openById(p.V14_SHEET_ID);
+  privateUploadFolder_(p.V14_DRIVE_ID);
+  const compatible=Object.values(tableCheck_(p,Object.keys(SCHEMA))).every(Boolean);
+  if(!compatible)setupEdmiit_();
+  const result=health_();
+  const report={check:'V45 backend upgrade',...result,ok:result.ok===true&&result.uploadsReady===true,schemaChanged:!compatible,readyToDeploy:result.ok===true&&result.uploadsReady===true};
+  console.log(JSON.stringify(report,null,2));
+  return report;
+}

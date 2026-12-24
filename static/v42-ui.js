@@ -94,19 +94,21 @@ function v42BindProfile(c,a,user,documents,ocrEnabled,done){
  const scan=upload.querySelector('button[type=submit]'),existing=c.querySelector('[data-v32-existing]'),rescan=c.querySelector('[data-v32-rescan]'),paste=c.querySelector('[data-v35-text]'),parse=c.querySelector('[data-v35-parse]'),progress=c.querySelector('[data-v33-progress]'),title=c.querySelector('[data-v33-title]'),status=c.querySelector('[data-v32-upload-status]'),icon=c.querySelector('[data-v39-scan-icon]');
  let busy=false;
  const feedback=(stage,heading,detail)=>{if(!f.isConnected)return;progress.hidden=false;progress.dataset.stage=stage;progress.setAttribute('aria-busy',String(['upload','prepare'].includes(stage)));title.textContent=heading;status.textContent=detail;};
- const syncIcon=()=>{icon.dataset.v39Document=upload.elements.kind.value;icon.innerHTML=v39DocumentSvg(upload.elements.kind.value);};upload.elements.kind.onchange=syncIcon;syncIcon();
+ const syncIcon=()=>{const kind=upload.elements.kind.value||'ssc';icon.dataset.v39Document=kind;icon.innerHTML=v39DocumentSvg(kind);};
+ const syncSaved=(kind)=>{if(!Array.from(existing.options).some(o=>o.value===kind))existing.add(new Option(docTypes[kind],kind));existing.value=kind;existing.closest('details').hidden=false;v44SyncScannerChoices(upload,documents);syncIcon();};
+ upload.elements.kind.onchange=syncIcon;v44SyncScannerChoices(upload,documents);syncIcon();
  async function run(kind,file,text){
   if(busy)return;busy=true;scan.disabled=save.disabled=true;if(rescan)rescan.disabled=true;if(parse)parse.disabled=true;
   let saved=!file;
   const before=Object.fromEntries(new FormData(f));
   try{
-   if(file){feedback('upload','Securing your certificate','Uploading your file securely.');const content=await v42ReadBase64(file);const r=await api('/api/intake/upload','POST',{kind,content,consent:'yes'});saved=true;documents=documents.filter(x=>x.kind!==kind).concat(r.document||{kind});if(!f.isConnected)return;if(!Array.from(existing.options).some(o=>o.value===kind))existing.add(new Option(docTypes[kind],kind));existing.value=kind;existing.closest('details').hidden=false;upload.reset();upload.elements.kind.value=kind;syncIcon();}
+   if(file){feedback('upload','Securing your certificate','Uploading your file securely.');const content=await v42ReadBase64(file);const r=await api('/api/intake/upload','POST',{kind,content,consent:'yes'});saved=true;documents=documents.filter(x=>x.kind!==kind).concat(r.document||{kind});if(!f.isConnected)return;upload.reset();syncSaved(kind);}
    const available=ocrEnabled||(typeof v36LocalAvailable==='function'&&v36LocalAvailable())||text!==undefined;
    if(!available){feedback('review','Certificate securely saved','Enter your details below, or use copied certificate text.');return;}
    feedback('prepare','Preparing your profile','Matching document text to your profile fields.');
    const r=text!==undefined?await api('/api/intake/ocr','POST',{kind,sourceText:text}):await v36PrepareDocument(kind,file,ocrEnabled,(page,total)=>feedback('prepare','Preparing your profile','Processing page '+page+' of '+total+' · File saved securely.'));
    if(!f.isConnected)return;
-   if(r.ocr?.status!=='review'){feedback('retry','Certificate securely saved','No reliable fields were matched. Try a clearer file or enter the details below.');return;}
+   if(r.ocr?.status!=='review'){feedback('retry','Certificate securely saved','No reliable fields were matched. Scan the saved certificate again or enter the details below.');return;}
    const fields=r.ocr.fields||{},identity=v32IdentityPatch(fields,kind);let count=0;
    const apply=(name,value)=>{const el=f.elements.namedItem(name);if(el&&el.value===String(before[name]??'')&&v42SetField(f,name,value))count++;};
    for(const [key,value] of Object.entries(identity))apply(key,value);
@@ -114,10 +116,17 @@ function v42BindProfile(c,a,user,documents,ocrEnabled,done){
    records[kind]={...records[kind],...fields,reviewed_scan_at:r.ocr.scanned_at||''};
    v42SyncBacklogs(f);if(paste)paste.value='';
    feedback('review',count?'Your details are ready to review':'Certificate securely saved',count+' profile '+(count===1?'field':'fields')+' matched. '+(r.ocr.partial?'Only '+r.ocr.pagesProcessed+' of '+r.ocr.totalPages+' pages were processed. ':'')+'Review the values below and save.');
-  }catch(e){feedback('retry',saved?'Certificate securely saved':'Upload not confirmed',saved?'Automatic preparation could not finish. Retry the saved file or edit the form.':'Check the file and connection before retrying.');}
-  finally{busy=false;scan.disabled=save.disabled=false;if(rescan)rescan.disabled=false;if(parse)parse.disabled=false;}
+  }catch(e){
+   if(!saved&&file){
+    // Reconcile a timeout, stale tab or duplicate submission without scanning
+    // the browser-selected bytes as though they were the accepted original.
+    try{const latest=await api('/api/intake');const accepted=latest.documents.find(x=>x.kind===kind);if(accepted){documents=latest.documents;if(f.isConnected){upload.reset();syncSaved(kind);feedback('review','Document already submitted','This submission is locked. Scan the saved certificate below or contact EDMIIT.');}return;}}catch(_){}
+    if(e.code==='DOCUMENT_LOCKED'){documents=documents.concat({kind});if(f.isConnected){upload.reset();v44SyncScannerChoices(upload,documents);syncIcon();feedback('review','Document already submitted','This submission is locked. Reopen Personal details to view the saved certificate.');}return;}
+   }
+   feedback('retry',saved?'Certificate securely saved':'Upload not confirmed',saved?'Automatic preparation could not finish. Retry the saved file or edit the form.':'Check the saved documents and connection before retrying.');
+  }finally{busy=false;save.disabled=false;scan.disabled=!upload.elements.kind.value;if(rescan)rescan.disabled=false;if(parse)parse.disabled=false;}
  }
- upload.onsubmit=e=>{e.preventDefault();const file=upload.elements.file.files[0],kind=upload.elements.kind.value;if(!file||file.size>10*1024*1024||!upload.querySelector('input[type=checkbox]').checked){feedback('retry','Choose a valid certificate','Select a PDF, JPG or PNG up to 10 MB and confirm consent.');return;}if(documents.some(d=>d.kind===kind)&&!confirm('Replace the saved '+docTypes[kind]+' with this document?'))return;void run(kind,file);};
+ upload.onsubmit=e=>{e.preventDefault();const file=upload.elements.file.files[0],kind=upload.elements.kind.value;if(!file||file.size>10*1024*1024||!upload.querySelector('input[type=checkbox]').checked){feedback('retry','Choose a valid certificate','Select a PDF, JPG or PNG up to 10 MB and confirm consent.');return;}if(documents.some(d=>d.kind===kind)){feedback('review','Document already submitted','Scan the saved certificate below or contact EDMIIT.');return;}void run(kind,file);};
  if(rescan)rescan.onclick=()=>{if(existing.value)void run(existing.value,null);};
  if(parse)parse.onclick=()=>{const text=paste?.value.trim();if(existing.value&&text)void run(existing.value,null,text);else feedback('retry','Choose a certificate','Select a saved certificate and paste its text.');};
 }

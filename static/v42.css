@@ -127,3 +127,8 @@
 .student-shell .v28-university-image .v43-university-placeholder{display:grid;place-items:center;width:68px;height:68px;border:1px solid #132b5340;border-radius:16px;font-size:26px;background:#e8e1d6;color:#132b53}
 .student-shell .v28-university-image img[hidden]{display:none!important}
 @media(max-width:460px){.student-shell .v43-vault{padding:13px}.student-shell .v43-vault .v40-document{padding:14px}.student-shell .v43-vault .v40-document h4{font-size:16px}}
+
+/* V44: immutable submission status. The original remains in private storage. */
+.student-shell .v44-document-locked{display:inline-flex;align-items:center;gap:6px;border:1px solid currentColor;border-radius:8px;padding:8px 11px;font-weight:700;font-size:13px;color:var(--doc-ink)}
+.student-shell .v43-vault .v44-document-locked{margin-top:6px}
+.student-shell .v43-vault [data-v44-vault-feedback]:empty,.student-shell [data-v32-upload][hidden],.student-shell [data-v44-all-submitted][hidden]{display:none!important}
