@@ -841,7 +841,9 @@
     "photoSource": "",
     "logoStatus": "cached source candidate; identity and reuse review pending",
     "photoStatus": "not retrieved",
-    "errors": []
+    "errors": [
+      "https://www.nait.ca/: The operation was aborted due to timeout"
+    ]
   },
   {
     "id": 63,

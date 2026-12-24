@@ -6,6 +6,6 @@ const source=loadGasSource(),ctx=vm.createContext({});
 new vm.Script(source,{filename:'Code.gs'});vm.runInContext(source,ctx);
 assert.equal(vm.runInContext('Object.keys(routeRegistry_()).length',ctx),45);
 assert.equal(vm.runInContext('DIRECTORY_.length',ctx),132);
-assert.equal(vm.runInContext('MODULE_RELEASE',ctx),45);
+assert.equal(vm.runInContext('MODULE_RELEASE',ctx),46);
 assert.equal((source.match(/^\/\/ \d{2} \| /gm)||[]).length,15);
 console.log('PASS: one Code.gs, 15 function blocks, 45 unique routes, 132 universities; syntax and initialization');

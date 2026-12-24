@@ -1,4 +1,4 @@
-// EDMIIT V45 | SINGLE-FILE GOOGLE APPS SCRIPT BACKEND
+// EDMIIT V46 | SINGLE-FILE GOOGLE APPS SCRIPT BACKEND
 // API entry points, independent functions, unchanged data schema.
 // Do not add duplicate legacy EDMIIT scripts to this project.
 
@@ -13,10 +13,11 @@ const VERSION = 'EDMIIT V16 JSON OTP Sheets'; // Protocol retained for backwards
 const ACCOUNT_MODES = 18;
 const PUBLIC_ENQUIRIES = 19;
 const STUDENT_WORKSPACE = 20;
-const PERFORMANCE_RELEASE = 45;
+const PERFORMANCE_RELEASE = 46;
 const AUTH_RELEASE = 25;
-const MODULE_RELEASE = 45;
+const MODULE_RELEASE = 46;
 const DOCUMENT_POLICY = 'one-time-per-type-v1';
+const JOURNEY_RELEASE = 46;
 const LOOKUP_THRESHOLD = 250;
 let requestTables_ = null;
 let requestSheet_ = null;
@@ -35,7 +36,7 @@ Applications: ["id","uid","country","programme","status","created_at","updated_a
 Checklist: ["id","uid","key","status","note"],
 Fees: ["id","uid","label","currency","amount_minor","status","scholarship_minor"],
 FeeReceipts: ["id","uid","fee_id","reference","amount_minor","paid_at","created_at"],
-Plans: ["id","uid","counsellor","next_step","deadline","assessment_status","assessment_data","assessment_updated_at","last_message_seen_id"],
+Plans: ["id","uid","counsellor","next_step","deadline","assessment_status","assessment_data","assessment_updated_at","last_message_seen_id","journey"],
 Tasks: ["id","uid","title","detail","deadline","status"],
 Documents: ["id","uid","kind","file_id","ext","size","uploaded_at","status","note","ocr"],
 Drafts: ["id","uid","kind","data"],
@@ -1145,11 +1146,11 @@ function studentActivity_(c){
  if(!cache.get(key)){audit_(c.u.email,'portal_activity:visits');cache.put(key,'1',21600);}
  return {ok:true};
 }
-function dailyActivity_(email){
+function dailyActivity_(email,auditRows){
  if(!email)return [];
  const days={},now=Date.now();
  for(let i=29;i>=0;i--){const day=activityDay_(now-i*86400000);days[day]={day,visits:0,uploads:0,messages:0,actions:0,signins:0};}
- for(const row of lookupRows_('Audit','actor',email)){
+ for(const row of auditRows||lookupRows_('Audit','actor',email)){
    const ms=Date.parse(row.created_at);if(!Number.isFinite(ms))continue;
    const date=activityDay_(ms),action=String(row.action||'');
    const kind=action.startsWith('Email verified:')?'signins':action.startsWith('portal_activity:')?action.slice(16):'';
@@ -1157,10 +1158,55 @@ function dailyActivity_(email){
  }
  return Object.values(days);
 }
-function studentData_(uid, loginAt, accountCreatedAt,email) {
-  const requests = own_('Applications',uid), plan = studentPlan_(uid);
-  const documents = own_('Documents',uid).map(r=>({kind:r.kind,uploaded_at:r.uploaded_at,status:r.status}));
-  return {requests,checklist:checklist_(uid),fees:feeRecords_(uid),profile:get_('Profiles',uid,{qualification:'',subject:'',study_level:'',preferred_country:'',intake:''}),plan,tasks:own_('Tasks',uid),loans:own_('Loans',uid),allowance:applicationAllowance_(uid,plan,requests),documents,loginAt:loginAt||'',accountCreatedAt:accountCreatedAt||'',notifications:studentNotifications_({uid}),activity:dailyActivity_(email)};
+// V46 | One shared journey contract for student and counsellor views.
+// Status dates are actual recorded events; never infer a missing historic date.
+const JOURNEY_STAGES_=Object.freeze([
+ ['login','Login'],['personal','Personal details'],['documents','Document submission'],
+ ['shortlist','University shortlisting'],['offer','Offer from university'],
+ ['loan_start','Start education loan',true],['unconditional','Unconditional offer from university'],
+ ['loan_complete','Education loan sanction and disbursement',true],['deposit','Initial deposit to secure university seat'],
+ ['interviews','University interviews (if scheduled)',true],['cas_payment','Payment for CAS',true],
+ ['cas_document','CAS document received',true],['health','Health certificate / TB test',true],
+ ['ihs_visa_slot','IHS and visa slot booking',true],['visa_interview','Visa interview',true],
+ ['visa_status','Visa status',true],['flight','Flight booking'],['enrollment','Enrollment']
+]);
+function journeyTimestamp_(values,last=false){
+ const dates=values.filter(x=>typeof x==='string'&&x&&Number.isFinite(Date.parse(x))).sort((a,b)=>Date.parse(a)-Date.parse(b));
+ return dates.length?(last?dates.at(-1):dates[0]):'';
+}
+function journeyFor_(plan,requests,documents,loans,intake,loginAt,auditRows){
+ const fromHistory=(states,last=false)=>{
+  const events=[];
+  for(const r of requests){
+   for(const h of Array.isArray(r.history)?r.history:[])if(states.includes(h.status))events.push(h);
+   // Legacy status with no timestamp evidence is displayed without a historical timestamp.
+   if(states.includes(r.status)&&!events.some(h=>h.status===r.status&&h.at===r.updated_at))events.push({status:r.status,at:''});
+  }
+  const at=journeyTimestamp_(events.map(x=>x.at),last);
+  return events.length?{status:'Completed',at,note:events.find(e=>e.at===at)?.status||events[0].status,source:'Application record'}:null;
+ };
+ const auto={},login=journeyTimestamp_([loginAt||'',...auditRows.filter(r=>/^Email verified: student(?:-|$)/.test(String(r.action))).map(r=>r.created_at)]);
+ if(login)auto.login={status:'Completed',at:login,source:'Sign-in record'};
+ if(intake.onboarding_completed_at)auto.personal={status:'Completed',at:intake.onboarding_completed_at,source:'Profile record'};
+ const submitted=[...new Set(documents.filter(d=>DOCS.includes(d.kind)).map(d=>d.kind))];
+ if(submitted.length)auto.documents={status:submitted.length===DOCS.length?'Completed':'In progress',at:journeyTimestamp_(documents.map(x=>x.uploaded_at),true),note:submitted.length+' of '+DOCS.length+' document types submitted; counsellor confirms required documents.',source:'Document vault'};
+ if(requests.length)auto.shortlist={status:'Completed',at:journeyTimestamp_(requests.map(r=>r.created_at)),note:'University request recorded',source:'Application record'};
+ auto.offer=fromHistory(['Conditional offer','Unconditional offer']);auto.unconditional=fromHistory(['Unconditional offer']);
+ if(loans.length)auto.loan_start={status:'In progress',at:journeyTimestamp_(loans.map(l=>l.created_at)),note:'Loan guidance requested; approval not confirmed.',source:'Loan enquiry'};
+ auto.visa_status=fromHistory(['Visa granted','Visa refused'],true);
+ if(!auto.visa_status){const lodged=fromHistory(['Visa lodged']);if(lodged)auto.visa_status={...lodged,status:'In progress'};}
+ auto.enrollment=fromHistory(['Enrolled']);
+ const manual=plan.journey&&typeof plan.journey==='object'?plan.journey:{};
+ return JOURNEY_STAGES_.map(([key,label,optional])=>{
+  const record=(!['login','personal'].includes(key)&&manual[key])||auto[key]||{};
+  return {key,label,optional:!!optional,status:record.status||'Pending',at:record.at||'',note:record.note||'',source:record.source||''};
+ });
+}
+function studentData_(uid, loginAt, accountCreatedAt,email,providedAudit) {
+  const requests=own_('Applications',uid),plan=studentPlan_(uid),documents=own_('Documents',uid).map(r=>({kind:r.kind,uploaded_at:r.uploaded_at,status:r.status})),loans=own_('Loans',uid);
+  const auditRows=providedAudit||(email?lookupRows_('Audit','actor',email):[]);
+  const journey=journeyFor_(plan,requests,documents,loans,intakeRecord_(uid),loginAt,auditRows);
+  return {requests,checklist:checklist_(uid),fees:feeRecords_(uid),profile:get_('Profiles',uid,{qualification:'',subject:'',study_level:'',preferred_country:'',intake:''}),plan,tasks:own_('Tasks',uid),loans,allowance:applicationAllowance_(uid,plan,requests),documents,loginAt:loginAt||'',accountCreatedAt:accountCreatedAt||'',notifications:studentNotifications_({uid}),activity:dailyActivity_(email,auditRows),journey};
 }
 function currentUser_(c){
   const {u, uid} = c;
@@ -1300,7 +1346,21 @@ function correctIntake_(c) {
     if(passport&&!/^[A-Z0-9]{5,20}$/.test(passport))throw Error('Check passport number.');
     a.passport_number=passport;
   }
-  if(c.d.academic_records!==undefined)a.academic_records={...(previous.academic_records||{}),...validateAcademicRecords_(c.d.academic_records)};
+  if(c.d.academic_records!==undefined){
+    const validated=validateAcademicRecords_(c.d.academic_records);
+    if(validated.profile_passport){
+      const pp=validated.profile_passport,old=previous.academic_records?.profile_passport||{};
+      if(a.passport_status!=='Available')validated.profile_passport={};
+      else{
+        if(config_('V14_UPLOADS_ENABLED')!=='YES'&&Object.entries(pp).some(([k,v])=>v&&v!==old[k]))throw Error('Passport details collection is not enabled.');
+        for(const k of ['date_of_birth','date_of_issue','date_of_expiry'])if(pp[k])date_(pp[k]);
+        const today=now_().slice(0,10);
+        if(pp.date_of_birth>today||pp.date_of_issue>today||pp.date_of_birth&&pp.date_of_issue&&pp.date_of_birth>pp.date_of_issue||pp.date_of_issue&&pp.date_of_expiry&&pp.date_of_expiry<pp.date_of_issue)throw Error('Check passport dates.');
+      }
+    }
+    a.academic_records={...(previous.academic_records||{}),...validated};
+  }
+  if(a.passport_status!=='Available'&&previous.academic_records?.profile_passport)a.academic_records={...(a.academic_records||previous.academic_records),profile_passport:{}};
   up_('Intake',target,a);
   const name=[a.first_name,a.middle_name,a.last_name].filter(Boolean).join(' ');
   change_('Users',target,{name});
@@ -1411,8 +1471,9 @@ function adminWorkspace_(c){
   one_(scope,['all','overview','enquiries','students','applications','checklist','plans','loans','messages']);
   const users = rows_('Users').filter(x => x.role === 'student'),namesById = new Map(users.map(s => [s.id,s.name]));
   const extended = ['all','checklist','plans'].includes(scope);
+  const journeyAudit=new Map();if(scope==='plans'||scope==='all'){for(const r of rows_('Audit')){if(!/^Email verified: student(?:-|$)/.test(String(r.action)))continue;const list=journeyAudit.get(r.actor)||[];list.push(r);journeyAudit.set(r.actor,list);}}
   const latest=new Map();if(scope==='messages')for(const m of rows_('Messages'))latest.set(m.uid,{sender:m.sender,created_at:m.created_at});
-  return {loans:['all','loans'].includes(scope)?rows_('Loans').map(clean_).reverse():[],leads:['all','overview','enquiries'].includes(scope)?rows_('Enquiries').map(clean_).reverse():[],students:users.map(s => ({id:s.id,name:s.name,email:s.email,...(scope==='messages'?{latest:latest.get(s.id)||null}:{}),...(extended?studentData_(s.id):{})})),requests:['all','applications'].includes(scope)?rows_('Applications').map(r => ({...clean_(r),name:namesById.get(r.uid) || ''})).reverse():[]};
+  return {loans:['all','loans'].includes(scope)?rows_('Loans').map(clean_).reverse():[],leads:['all','overview','enquiries'].includes(scope)?rows_('Enquiries').map(clean_).reverse():[],students:users.map(s => ({id:s.id,name:s.name,email:s.email,...(scope==='messages'?{latest:latest.get(s.id)||null}:{}),...(extended?studentData_(s.id,'',s.created_at,'',journeyAudit.get(s.email)||[]):{})})),requests:['all','applications'].includes(scope)?rows_('Applications').map(r => ({...clean_(r),name:namesById.get(r.uid) || ''})).reverse():[]};
 }
 function adminEnquiryStatus_(c){
   const {d} = c;
@@ -1443,7 +1504,16 @@ function adminChecklist_(c){
 }
 function adminPlan_(c){
   const {d, uid, f} = c;
-  up_('Plans',student_(d.uid),{counsellor:f('counsellor',100,false),next_step:f('next_step',400,false),deadline:date_(f('deadline',10,false))});
+  const target=student_(d.uid);
+  if(d.journey_stage!==undefined){
+    const stage=JOURNEY_STAGES_.find(x=>x[0]===d.journey_stage);
+    if(!stage||['login','personal'].includes(stage[0]))throw Error('This milestone is recorded automatically.');
+    const status=one_(d.journey_status,['Pending','In progress','Completed',...(stage[2]?['Not applicable']:[])]);
+    const note=f('journey_note',300,false),plan=studentPlan_(target),journey={...(plan.journey||{})},previous=journey[stage[0]];
+    if(!previous||previous.status!==status||previous.note!==note)journey[stage[0]]={status,at:now_(),note,source:'Counsellor update'};
+    up_('Plans',target,{journey});return {ok:true};
+  }
+  up_('Plans',target,{counsellor:f('counsellor',100,false),next_step:f('next_step',400,false),deadline:date_(f('deadline',10,false))});
   return {ok:true};
 }
 function adminTask_(c){
@@ -2994,7 +3064,7 @@ function setupEdmiit_(){
         const expected = SCHEMA[n],actual = s.getRange(1,1,1,expected.length).getValues()[0];
         if(JSON.stringify(actual) !== JSON.stringify(expected)){
           const priorLengths={Enquiries:expected.length-2,Loans:expected.length-2,Sessions:5,Applications:5,Plans:5,Fees:6,Documents:expected.length-1};
-          const oldLength=n==='Intake'||n==='Messages'? (n==='Intake'?[23,22]:[6,5]).find(len=>actual.slice(0,len).every((v,i)=>v===expected[i])&&actual.slice(len).every(v=>v==='')) : n==='Enquiries'?[9,7].find(len=>actual.slice(0,len).every((v,i)=>v===expected[i])&&actual.slice(len).every(v=>v==='')):priorLengths[n];
+          const oldLength=n==='Plans'?[9,5].find(len=>actual.slice(0,len).every((v,i)=>v===expected[i])&&actual.slice(len).every(v=>v==='')):n==='Intake'||n==='Messages'? (n==='Intake'?[23,22]:[6,5]).find(len=>actual.slice(0,len).every((v,i)=>v===expected[i])&&actual.slice(len).every(v=>v==='')) : n==='Enquiries'?[9,7].find(len=>actual.slice(0,len).every((v,i)=>v===expected[i])&&actual.slice(len).every(v=>v==='')):priorLengths[n];
           if(!oldLength || actual.slice(0,oldLength).some((v,i)=>v!==expected[i]) || actual.slice(oldLength).some(v=>v!==''))throw Error('Schema mismatch: '+n);
           s.getRange(1,oldLength+1,1,expected.length-oldLength).setValues([expected.slice(oldLength)]);
         }
@@ -3030,7 +3100,7 @@ function releaseInfo_(ok, mode) {
   ok, mode, service: VERSION, protocol: 16, accountModes: ACCOUNT_MODES,
   publicEnquiries: PUBLIC_ENQUIRIES, studentWorkspace: STUDENT_WORKSPACE,
   performanceRelease: PERFORMANCE_RELEASE, authRelease: AUTH_RELEASE,
-  moduleRelease: MODULE_RELEASE, documentPolicy: DOCUMENT_POLICY, universityCount: DIRECTORY_.length
+  moduleRelease: MODULE_RELEASE, documentPolicy: DOCUMENT_POLICY, journeyRelease:JOURNEY_RELEASE, universityCount: DIRECTORY_.length
   };
 }
 function ping_() {
@@ -3194,9 +3264,10 @@ const PROFILE_FIELDS_V42_=Object.freeze({
   profile_inter:['stream','scheme','grades','board','english_grade','graduation_year'],
   profile_ssc:['scheme','english_grade','grades','graduation_year'],
   profile_test:['exam','score'],
-  profile_work:['organisation','joining','exit','experience_years','experience_months','designation']
+  profile_work:['organisation','joining','exit','experience_years','experience_months','designation'],
+  profile_passport:['surname','given_names','date_of_birth','place_of_issue','date_of_issue','date_of_expiry']
 });
-const OCR_FIELDS_=['student_name','date_of_birth','institution','board','qualification','year','roll_number','cgpa','percentage','marks_obtained','total_marks','grade','subject_results','first_name','middle_name','last_name','father_name','mother_name','gender','nationality','passport_number','certificate_number','school_code','exam_session','gpa','test_name','test_score','student_email','mobile_number','english_grade','stream','specialisation','accreditation','reviewed_scan_at'];
+const OCR_FIELDS_=['student_name','date_of_birth','institution','board','qualification','year','roll_number','cgpa','percentage','marks_obtained','total_marks','grade','subject_results','first_name','middle_name','last_name','father_name','mother_name','gender','nationality','passport_number','certificate_number','school_code','exam_session','gpa','test_name','test_score','student_email','mobile_number','english_grade','stream','specialisation','accreditation','reviewed_scan_at','passport_surname','passport_given_names','passport_place_of_issue','passport_date_of_issue','passport_date_of_expiry'];
 function validateAcademicRecords_(value){
   if(!value||typeof value!=='object'||Array.isArray(value))throw Error('Invalid academic records');
   const result={};
@@ -3260,6 +3331,12 @@ function parseAcademicText_(raw,kind='ssc'){
     const given=field(/^given names?\s*[:–-]?\s*([\p{L} .'-]{1,100})\s*$/imu);
     if(given){const names=given.split(/\s+/);set('first_name',names[0]);if(names.length>1)set('middle_name',names.slice(1).join(' '));}
     set('last_name',surname);if(given&&surname)set('student_name',given+' '+surname);
+    set('passport_surname',surname);set('passport_given_names',given);
+    set('passport_place_of_issue',field(/^place of issue\s*[:–-]?\s*([\p{L} .,'-]{1,100})\s*$/imu));
+    for(const [key,label] of [['passport_date_of_issue','date of issue'],['passport_date_of_expiry','date of expiry']]){
+      const raw=field(new RegExp('^'+label+'\\s*[:–-]?\\s*(\\d{4}-\\d{2}-\\d{2}|\\d{1,2}[/.\\-]\\d{1,2}[/.\\-]\\d{4})','im'));if(!raw)continue;
+      const parts=raw.split(/[/.\-]/),iso=parts[0].length===4?raw:[parts[2],parts[1].padStart(2,'0'),parts[0].padStart(2,'0')].join('-');try{date_(iso);set(key,iso);}catch(_){}
+    }
     set('passport_number',field(/(?:passport (?:number|no\.?))\s*[:–-]?\s*([A-Z0-9]{5,20})\b/i).toUpperCase());
   }
   if(kind==='english_test'){
@@ -3500,7 +3577,9 @@ function upgradeV45(){
   const compatible=Object.values(tableCheck_(p,Object.keys(SCHEMA))).every(Boolean);
   if(!compatible)setupEdmiit_();
   const result=health_();
-  const report={check:'V45 backend upgrade',...result,ok:result.ok===true&&result.uploadsReady===true,schemaChanged:!compatible,readyToDeploy:result.ok===true&&result.uploadsReady===true};
+  const report={check:'V46 backend upgrade',...result,ok:result.ok===true&&result.uploadsReady===true,schemaChanged:!compatible,readyToDeploy:result.ok===true&&result.uploadsReady===true};
   console.log(JSON.stringify(report,null,2));
   return report;
 }
+
+function upgradeV46(){return upgradeV45();}

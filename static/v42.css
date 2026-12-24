@@ -132,3 +132,39 @@
 .student-shell .v44-document-locked{display:inline-flex;align-items:center;gap:6px;border:1px solid currentColor;border-radius:8px;padding:8px 11px;font-weight:700;font-size:13px;color:var(--doc-ink)}
 .student-shell .v43-vault .v44-document-locked{margin-top:6px}
 .student-shell .v43-vault [data-v44-vault-feedback]:empty,.student-shell [data-v32-upload][hidden],.student-shell [data-v44-all-submitted][hidden]{display:none!important}
+
+/* V46: compact document count, passport details and milestone journey. */
+.student-shell .v46-vault-summary{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.student-shell .v46-vault-summary>div{display:grid;gap:5px;padding:13px 15px;border-radius:12px;background:#dce7cb;color:#263e36}
+.student-shell .v46-vault-summary>div+div{background:#f2c57c;color:#25231e}
+.student-shell .v46-vault-summary span{font-size:12px;font-weight:600}
+.student-shell .v46-vault-summary strong{font-size:25px;line-height:1.25;color:inherit}
+.student-shell .v46-doc-count{display:block;font-size:13px;font-weight:700;margin-top:8px;color:var(--doc-ink)}
+.v46-passport{margin-top:20px;padding-top:17px;border-top:1px solid #d2dce7}
+.v46-passport-heading{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.v46-passport-heading .v39-document-icon{width:38px;height:38px}
+[data-v46-passport-fields][hidden]{display:none!important}
+.v46-passport small{display:block;color:#46586d;font-size:12px;margin-top:8px}
+.v46-journey-layout{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.65fr);gap:16px;align-items:start;margin-bottom:18px}
+.v46-journey-layout>.panel{min-width:0;margin:0}
+.v46-journey-chart .v36-donut{width:148px;flex-shrink:0}
+.v46-journey-range{margin:18px 0 0!important;line-height:1.75}
+.v46-journey-flow>p{font-size:13px;color:#52657c}
+.v46-journey-flow ol{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:0}
+.v46-journey-flow li{display:grid;grid-template-columns:32px minmax(0,1fr) auto;align-items:start;gap:10px;padding:12px 0;border-bottom:1px solid #e2e8ef}
+.v46-journey-flow li:last-child{border-bottom:0}
+.v46-step-number{display:grid;place-items:center;width:31px;height:31px;border-radius:10px;background:#e8e1d6;color:#132b53;font-weight:700;font-size:12px}
+.v46-journey-flow li[data-status="Completed"] .v46-step-number{background:#284b46;color:#fff4df}
+.v46-journey-flow li[data-status="In progress"] .v46-step-number{background:#f2c57c;color:#25231e}
+.v46-journey-flow li h4{font-size:14px;line-height:1.4;margin:0 0 3px}
+.v46-journey-flow li small,.v46-journey-flow li p{font-size:12px;color:#52657c;line-height:1.45;margin:3px 0;overflow-wrap:anywhere}
+.v46-stage-status{font-size:11px;padding:5px 8px;border-radius:7px;background:#edf1f6;color:#203a52;font-weight:600;white-space:nowrap}
+[data-status="Completed"] .v46-stage-status{background:#dce7cb;color:#263e36}
+[data-status="In progress"] .v46-stage-status{background:#f2c57c;color:#25231e}
+[data-status="Not applicable"] .v46-stage-status{background:#d8d4ef;color:#26213f}
+.v46-admin-stage{border:1px solid #dce4ef;border-radius:9px;margin:7px 0;padding:10px}
+.v46-admin-stage summary{cursor:pointer;font-weight:600;color:#132b53}
+@media(max-width:1000px){.v46-journey-layout{grid-template-columns:1fr}}
+@media(max-width:460px){.v46-vault-summary>div{padding:10px!important}.v46-journey-flow li{grid-template-columns:30px minmax(0,1fr);gap:8px}.v46-stage-status{grid-column:2;justify-self:start}.v46-journey-flow li h4{font-size:13px}}
+
+.v46-chart-key{font-size:12px;color:#52657c;margin:5px 0 14px}

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {verifyPublished,localRequest} from './verify-published.mjs';
 const request=localRequest();
 const actual=await verifyPublished(request);
-console.log('PASS: actual V45 build satisfies the production publication contract');
+console.log('PASS: actual V46 build satisfies the production publication contract');
 
 function withChanges(changes){
  return async asset=>{
@@ -19,21 +19,23 @@ function withChanges(changes){
 const rewrite=(asset,from,to='')=>withChanges({[asset]:body=>body.replaceAll(from,to)});
 const manifest=patch=>JSON.stringify({...actual.r,...patch});
 
-await assert.rejects(verifyPublished(withChanges({'release.json':manifest({release:44})})),/older or different/);
+await assert.rejects(verifyPublished(withChanges({'release.json':manifest({release:45})})),/older or different/);
+await assert.rejects(verifyPublished(withChanges({'release.json':manifest({journeyRelease:45})})),/older or different/);
+await assert.rejects(verifyPublished(rewrite('static/v36-workspace.js','v46AdminJourney')),/v46AdminJourney/);
 await assert.rejects(verifyPublished(withChanges({'release.json':manifest({moduleRelease:42})})),/older or different/);
 await assert.rejects(verifyPublished(withChanges({'release.json':manifest({documentPolicy:'replaceable'})})),/older or different/);
 await assert.rejects(verifyPublished(rewrite('static/v12.js','v44CommitVaultDocument')), /v44CommitVaultDocument/);
 await assert.rejects(verifyPublished(request,{expected:'deliberately-wrong-commit'}),/older or different/);
-await assert.rejects(verifyPublished(rewrite('static/v12.js','v42ProfileForm','v28CorrectionForm')),/static\/v12\.js missing V45 marker: v42ProfileForm/);
+await assert.rejects(verifyPublished(rewrite('static/v12.js','v42ProfileForm','v28CorrectionForm')),/static\/v12\.js missing V46 marker: v42ProfileForm/);
 await assert.rejects(verifyPublished(withChanges({'static/v42-ui.js':Error('Built artifact missing: static/v42-ui.js')})),/Built artifact missing/);
 await assert.rejects(verifyPublished(rewrite('static/v42-ui.js','data-v42-attachment-input')),/data-v42-attachment-input/);
 await assert.rejects(verifyPublished(rewrite('static/app.js','v42Topbar(user)')),/v42Topbar/);
-await assert.rejects(verifyPublished(rewrite('student/','/static/v42-ui.js?v=45')),/Student Portal missing V45 marker/);
+await assert.rejects(verifyPublished(rewrite('student/','/static/v42-ui.js?v=46')),/Student Portal missing V46 marker/);
 await assert.rejects(verifyPublished(rewrite('static/v42.css','.v42-profile-layout')),/v42-profile-layout/);
 await assert.rejects(verifyPublished(rewrite('static/v25.js','data-v43-request-country')), /data-v43-request-country/);
 await assert.rejects(verifyPublished(rewrite('static/v12.js','v43ShowVault')), /v43ShowVault/);
 await assert.rejects(verifyPublished(rewrite('static/v42.css','.v43-vault')), /v43-vault/);
-console.log('PASS: stale release, incorrect commit, old profile, missing or broken V45 assets rejected');
+console.log('PASS: stale release, incorrect commit, old profile, missing or broken V46 assets rejected');
 
 const asset='/static/university-1-logo.webp';
 const fixture={

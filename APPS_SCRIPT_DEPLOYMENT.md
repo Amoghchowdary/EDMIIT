@@ -1,3 +1,7 @@
+# CURRENT: V46 backend upgrade
+
+Follow README_V46.txt. Run **upgradeV46** in the existing project, then activate **New version**. The live gate requires release/module/journey 46 and documentPolicy one-time-per-type-v1. Older instructions below are historical only.
+
 # CURRENT: V45 backend upgrade
 
 Follow README_V45.txt. The required editor function is **upgradeV45** and the production deployment must be activated with **New version**. The supported live gate requires release/module 45 and documentPolicy one-time-per-type-v1. The older V44/V37 instructions below are historical only.

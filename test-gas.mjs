@@ -48,11 +48,11 @@ console.log('PASS: V20 dependent academic catalogue parity, all four levels, cus
 let limited=false;for(let i=0;i<15;i++){const x=call('/api/account/check','POST',{email:'limit-test@example.test',purpose:'student-register'});if(!x.ok){assert(x.error.includes('Too many account checks'));limited=true;break;}}assert(limited);console.log('PASS: account check throttling fixture');
 
 // V21: authenticated bootstrap and scoped reads must not lock or reread Sheets tables.
-assert.equal(call('/api/health').data.performanceRelease,45);assert.equal(call('/api/health').data.universityCount,132);no(call('/api/workspace/bootstrap'));
+assert.equal(call('/api/health').data.performanceRelease,46);assert.equal(call('/api/health').data.universityCount,132);no(call('/api/workspace/bootstrap'));
 let boot=ok(call('/api/workspace/bootstrap','GET',{},created));assert.equal(boot.workspace,null);assert.equal(boot.user.email,newEmail);
 readCalls=0;lockCalls=0;boot=ok(call('/api/workspace/bootstrap','GET',{},s2));assert(boot.intake.onboarding_completed_at);assert(boot.workspace);assert.equal(boot.user.email,'second@example.test');assert.equal(lockCalls,0);const bootstrapReads=readCalls;assert(bootstrapReads<=14); // retained Documents table now contributes one read
 readCalls=0;const overview=ok(call('/api/admin?scope=overview','GET',{},a));assert(overview.students.length>=3);assert(overview.leads.length>0);assert.equal(overview.requests.length,0);assert.equal(lockCalls,0);const adminReads=readCalls;assert(adminReads<=3);
-readCalls=0;const all=ok(call('/api/admin','GET',{},a));assert(all.students.length>=3);assert(readCalls<=13);assert.equal(lockCalls,0);no(call('/api/admin?scope=overview','GET',{},s2));
+readCalls=0;const all=ok(call('/api/admin','GET',{},a));assert(all.students.length>=3);assert(readCalls<=14);assert.equal(lockCalls,0);no(call('/api/admin?scope=overview','GET',{},s2));
 let usa=ok(call('/api/intake/save','POST',{...ed20,destination:'United States',university_id:'113',last_qualification:'Diploma',last_qualification_stream:'Unique course',specialization:'Unique branch',education_custom_course:true,education_custom_specialization:true},s2));assert(usa.ok);assert.equal(ok(call('/api/workspace/bootstrap','GET',{},s2)).intake.target_university,'Florida Atlantic University');
 console.log(`PASS: bootstrap ${bootstrapReads} table reads, admin overview ${adminReads} table reads, no read locks, 132 institutions; US onboarding validated`);
 
@@ -87,10 +87,10 @@ console.log('PASS: V22 challenge reservation, mail outside lock, two table reads
 // V25: exact method/role registry, independently runnable private checks and cheap liveness.
 const registry=vm.runInContext('routeRegistry_()',ctx);
 assert.equal(Object.keys(registry).length,45);
-assert.equal(call('/api/health').data.moduleRelease,45);
+assert.equal(call('/api/health').data.moduleRelease,46);
 const beforePingRead=readCalls,beforeLockService=lockServiceCalls,beforePingMail=sent.length;
 const ping=JSON.parse(ctx.doGet({parameter:{ping:'1'}}).getContent());
-assert.equal(ping.mode,'ping');assert.equal(ping.ok,true);assert.equal(ping.moduleRelease,45);assert.equal(ping.documentPolicy,'one-time-per-type-v1');
+assert.equal(ping.mode,'ping');assert.equal(ping.ok,true);assert.equal(ping.moduleRelease,46);assert.equal(ping.documentPolicy,'one-time-per-type-v1');
 assert.equal(call('/api/ping').data.mode,'ping');
 assert.equal(readCalls,beforePingRead);assert.equal(lockServiceCalls,beforeLockService);assert.equal(sent.length,beforePingMail);
 assert.equal(call('/api/health').data.mode,'deep');
@@ -360,7 +360,7 @@ const multi=ctx.parseAcademicText_(fs.readFileSync('qa/ocr-multipage-text.txt','
  const intakeSheet=tables.get('Intake'),messagesSheet=tables.get('Messages');
  intakeSheet.rows=intakeSheet.rows.map(r=>r.slice(0,23));messagesSheet.rows=messagesSheet.rows.map(r=>r.slice(0,5));
  const beforeIntake=JSON.stringify(intakeSheet.rows.slice(1)),beforeMessages=JSON.stringify(messagesSheet.rows.slice(1));
- const upgrade=ctx.upgradeV45();assert.equal(upgrade.ok,true);assert.equal(upgrade.moduleRelease,45);assert.equal(upgrade.performanceRelease,45);assert.equal(upgrade.documentPolicy,"one-time-per-type-v1");assert.equal(upgrade.readyToDeploy,true);assert.equal(upgrade.schemaChanged,true);assert.equal(ctx.upgradeV45().schemaChanged,false);assert.equal(JSON.stringify(intakeSheet.rows.slice(1)),beforeIntake);assert.equal(JSON.stringify(messagesSheet.rows.slice(1)),beforeMessages);
+ const upgrade=ctx.upgradeV46();assert.equal(upgrade.ok,true);assert.equal(upgrade.moduleRelease,46);assert.equal(upgrade.performanceRelease,46);assert.equal(upgrade.documentPolicy,"one-time-per-type-v1");assert.equal(upgrade.readyToDeploy,true);assert.equal(upgrade.schemaChanged,true);assert.equal(ctx.upgradeV46().schemaChanged,false);assert.equal(JSON.stringify(intakeSheet.rows.slice(1)),beforeIntake);assert.equal(JSON.stringify(messagesSheet.rows.slice(1)),beforeMessages);
  assert.equal(intakeSheet.rows[0].at(-1),'profile_photo');assert.equal(messagesSheet.rows[0].at(-1),'client_request_id');
  const old=ok(call('/api/intake','GET',{},v25s)).intake;
  const profile={profile_degree:{highest:'Bachelor’s degree',gap:'2',years:'6',type:'BTech',specialisation:'Civil engineering',scheme:'CGPA',grades:'6.75',graduation_year:'2026',backlogs:'No',backlog_count:'2',accreditation:'A+',university:'Fictional University'},profile_ssc:{grades:'9.8',scheme:'CGPA',graduation_year:'2018'},profile_inter:{stream:'Science',board:'Andhra Pradesh Board',grades:'8.69'},profile_test:{exam:'IELTS',score:'7.5'},profile_work:{organisation:'Fictional Organisation',joining:'2023-01-01',exit:'2024-03-01',experience_years:'1',experience_months:'2',designation:'Engineer'}};
@@ -391,4 +391,32 @@ const multi=ctx.parseAcademicText_(fs.readFileSync('qa/ocr-multipage-text.txt','
  console.log('PASS: V42 non-destructive schema migration, canonical academic/work fields, better OCR extraction, private profile image upload/remove, idempotent student messages and attachment ownership/admin download.');
 }
 
-{const prior=JSON.stringify([...tables.entries()].map(([k,v])=>[k,v.rows]));const before=JSON.stringify([...files.keys()].sort());assert.equal(ctx.upgradeV45().schemaChanged,false);assert.equal(JSON.stringify([...tables.entries()].map(([k,v])=>[k,v.rows])),prior);assert.equal(JSON.stringify([...files.keys()].sort()),before);adminEditor=false;assert.throws(()=>ctx.upgradeV45(),/administrator/);adminEditor=true;const original=props.get('V14_SHEET_ID');props.delete('V14_SHEET_ID');assert.throws(()=>ctx.upgradeV45(),/Existing production storage is missing/);assert.equal(props.has('V14_SHEET_ID'),false);props.set('V14_SHEET_ID',original);console.log('PASS: V45 repeated editor upgrade does not rewrite existing records or files, refuses missing original storage and unauthorized callers.');}
+{const prior=JSON.stringify([...tables.entries()].map(([k,v])=>[k,v.rows]));const before=JSON.stringify([...files.keys()].sort());assert.equal(ctx.upgradeV46().schemaChanged,false);assert.equal(JSON.stringify([...tables.entries()].map(([k,v])=>[k,v.rows])),prior);assert.equal(JSON.stringify([...files.keys()].sort()),before);adminEditor=false;assert.throws(()=>ctx.upgradeV46(),/administrator/);adminEditor=true;const original=props.get('V14_SHEET_ID');props.delete('V14_SHEET_ID');assert.throws(()=>ctx.upgradeV46(),/Existing production storage is missing/);assert.equal(props.has('V14_SHEET_ID'),false);props.set('V14_SHEET_ID',original);console.log('PASS: V45 repeated editor upgrade does not rewrite existing records or files, refuses missing original storage and unauthorized callers.');}
+
+{
+ const workspace=ok(call('/api/student','GET',{},v25s));
+ assert.equal(workspace.journey.length,18);
+ assert.equal(workspace.journey[0].key,'login');assert.equal(workspace.journey[0].status,'Completed');assert(workspace.journey[0].at);
+ assert.equal(workspace.journey[1].key,'personal');assert.equal(workspace.journey[1].status,'Completed');
+ assert.equal(workspace.journey.at(-1).key,'enrollment');
+ assert.equal(workspace.journey.find(x=>x.key==='flight').at,'');
+ const milestone={uid,journey_stage:'cas_document',journey_status:'Completed',journey_note:'Fictional CAS confirmation'};
+ no(call('/api/admin/plan','POST',milestone,v25s));
+ no(call('/api/admin/plan','POST',{...milestone,journey_stage:'login'},a));
+ no(call('/api/admin/plan','POST',{...milestone,journey_stage:'deposit',journey_status:'Not applicable'},a));
+ ok(call('/api/admin/plan','POST',milestone,a));
+ const after=ok(call('/api/student','GET',{},v25s));
+ const cas=after.journey.find(x=>x.key==='cas_document');assert.equal(cas.status,'Completed');assert(cas.at);assert.equal(cas.source,'Counsellor update');assert.equal(after.plan.counsellor,workspace.plan.counsellor);const adminStudent=ok(call('/api/admin?scope=plans','GET',{},a)).students.find(x=>x.id===uid);assert.equal(adminStudent.journey[0].at,workspace.journey[0].at);assert.equal(adminStudent.journey.find(x=>x.key==='cas_document').at,cas.at);
+ ok(call('/api/admin/plan','POST',milestone,a));assert.equal(ok(call('/api/student','GET',{},v25s)).journey.find(x=>x.key==='cas_document').at,cas.at);
+ ok(call('/api/admin/plan','POST',{...milestone,journey_stage:'interviews',journey_status:'Not applicable'},a));
+ assert.equal(ok(call('/api/student','GET',{},v25s)).journey.find(x=>x.key==='interviews').status,'Not applicable');
+ const original=ok(call('/api/intake','GET',{},v25s)).intake;
+ const passport={...original,passport_status:'Available',passport_number:'T1234567',academic_records:{profile_passport:{surname:'Fixture',given_names:'Test',date_of_birth:'2000-01-01',place_of_issue:'Example City',date_of_issue:'2020-01-01',date_of_expiry:'2030-01-01'}}};
+ const saved=ok(call('/api/intake/corrections','POST',passport,v25s)).intake;
+ assert.equal(saved.academic_records.profile_passport.place_of_issue,'Example City');assert.equal(saved.passport_number,'T1234567');
+ no(call('/api/intake/corrections','POST',{...passport,academic_records:{profile_passport:{...passport.academic_records.profile_passport,date_of_expiry:'2019-01-01'}}},v25s));
+ const parsed=ctx.parseAcademicText_('Surname: TEST\nGiven Names: SAMPLE STUDENT\nPassport No: A1234567\nDate of Birth: 01/02/2000\nPlace of Issue: HYDERABAD\nDate of Issue: 01/02/2020\nDate of Expiry: 01/02/2030','passport');
+ assert.equal(parsed.passport_given_names,'SAMPLE STUDENT');assert.equal(parsed.passport_place_of_issue,'HYDERABAD');assert.equal(parsed.passport_date_of_expiry,'2030-02-01');
+ const plans=tables.get('Plans');plans.rows=plans.rows.map(r=>r.slice(0,9));const old=JSON.stringify(plans.rows.slice(1));assert.equal(ctx.upgradeV46().schemaChanged,true);assert.equal(plans.rows[0].at(-1),'journey');assert.equal(JSON.stringify(plans.rows.slice(1)),old);
+ console.log('PASS: V46 milestone timestamps, admin-only changes, optional steps, idempotency, passport persistence/date validation/OCR, migration preserves old plan rows.');
+}

@@ -1,3 +1,7 @@
+# Current production release: V46
+
+Follow [README_V46.txt](README_V46.txt) for the synchronized frontend and backend upgrade.
+
 # EDMIIT V25 — integrated student workspace
 
 Frontend, student/admin portal and single-file Google Apps Script backend. 39 exact API routes, 17 tables, 132 institution records. Existing production spreadsheet/Drive retained through append-only `upgradeV25` (mandatory). See APPS_SCRIPT_DEPLOYMENT.md and GITHUB_PAGES_DEPLOYMENT.md.

@@ -1,0 +1,14 @@
+import fs from 'node:fs';import vm from 'node:vm';import assert from 'node:assert/strict';
+const ctx=vm.createContext({universities:[],esc:s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),console,Date,Intl,URL,URLSearchParams,location:{search:''}});
+for(const f of ['v12','v25','v36-workspace','v38-ui','v42-ui'])vm.runInContext(fs.readFileSync('static/'+f+'.js','utf8'),ctx);
+const run=s=>vm.runInContext(s,ctx);
+ctx.vault={documents:[{kind:'ssc',name:'ssc.pdf',size:1000,status:'Reviewed'},{kind:'ssc',name:'duplicate',size:1000,status:'Submitted'},{kind:'unsupported'}],uploadsEnabled:true};
+assert.equal(run('v46VaultCounts(vault.documents).added.size'),1);assert.equal(run('v46VaultCounts(vault.documents).pending'),10);
+const html=run('v12Vault(vault)');assert.match(html,/data-v46-vault-added>1 \/ 11/);assert.match(html,/data-v46-vault-pending>10/);assert.match(html,/SSC \/ Class 10 — 1\/1 Added/);assert.match(html,/Passport — 0\/1 Pending/);assert(!html.includes('data-v12-upload="ssc"'));assert(html.includes('data-v12-upload="passport"'));
+ctx.d={journey:[{key:'login',status:'Completed',at:'2026-12-24T00:00:00Z',source:'Sign-in record'},{key:'documents',status:'In progress',at:'2026-12-24T01:00:00Z'},{key:'loan_start',status:'Not applicable',optional:true},{key:'deposit',status:'Pending',note:'<script>'}]};
+const flow=run('v36ActionCharts(d)');assert.equal((flow.match(/data-v46-stage=/g)||[]).length,18);assert.match(flow,/Completed: 1, In progress: 1, Pending: 15, Not applicable: 1/);assert.match(flow,/1\/17/);assert.match(flow,/IST/);assert.match(flow,/Not recorded/);assert(!flow.includes('<script>'));assert(flow.indexOf('data-v46-stage="login"')<flow.indexOf('data-v46-stage="enrollment"'));
+ctx.d.id=1;const admin=run('v46AdminJourney(d)');assert.equal((admin.match(/name="journey_stage"/g)||[]).length,16);assert(admin.includes('name="journey_status"'));
+ctx.profile={passport_status:'Available',passport_number:'T1234567',academic_records:{profile_passport:{surname:'DOE',given_names:'JANE',date_of_birth:'2000-01-01',place_of_issue:'TEST CITY',date_of_issue:'2020-01-01',date_of_expiry:'2030-01-01'}}};ctx.user={email:'sample@example.test'};
+const p=run('v42ProfileForm(profile,user,[])');assert.equal((p.match(/<form /g)||[]).length,1);for(const f of ['surname','given_names','date_of_birth','place_of_issue','date_of_issue','date_of_expiry'])assert(p.includes('name="profile_passport__'+f+'"'));assert(p.includes('name="passport_number"'));assert(p.includes('value="TEST CITY"'));assert(p.includes('value="DOE"'));
+assert.equal(run('v42OCRMap("passport",{passport_given_names:"JANE DOE",passport_date_of_expiry:"2030-01-01"}).profile_passport.given_names'),'JANE DOE');
+console.log('PASS: V46 one-per-type counts, ordered 18-stage chart and timestamp flow, counsellor controls, one editable profile with passport OCR mapping.');

@@ -31,6 +31,10 @@ const v42Groups={
 };
 function v42OCRMap(kind,fields){
  const f=fields||{},groups={};
+ if(kind==='passport'){
+  const values={surname:f.passport_surname||f.last_name,given_names:f.passport_given_names||[f.first_name,f.middle_name].filter(Boolean).join(' '),date_of_birth:f.date_of_birth,place_of_issue:f.passport_place_of_issue,date_of_issue:f.passport_date_of_issue,date_of_expiry:f.passport_date_of_expiry};
+  return {profile_passport:Object.fromEntries(Object.entries(values).filter(([,v])=>v))};
+ }
  const group=kind==='ssc'?'profile_ssc':kind==='inter'?'profile_inter':['degree','transcripts','cmm','provisional'].includes(kind)?'profile_degree':kind==='english_test'?'profile_test':'';
  if(!group)return groups;
  const out={};groups[group]=out;
@@ -52,8 +56,8 @@ function v42OCRMap(kind,fields){
 }
 function v42ProfileDraft(a,documents){
  const records={...(a.academic_records||{})},groups={},identity={...a};
- for(const kind of ['ssc','inter','transcripts','cmm','provisional','degree','english_test'])for(const [group,values] of Object.entries(v42OCRMap(kind,records[kind])))groups[group]={...groups[group],...values};
- for(const group of Object.keys(v42Groups))groups[group]={...(groups[group]||{}),...(records[group]||{})};
+ for(const kind of ['passport','ssc','inter','transcripts','cmm','provisional','degree','english_test'])for(const [group,values] of Object.entries(v42OCRMap(kind,records[kind])))groups[group]={...groups[group],...values};
+ for(const group of [...Object.keys(v42Groups),'profile_passport'])groups[group]={...(groups[group]||{}),...(records[group]||{})};
  const priorQualification=String(a.last_qualification||'');
  if(!groups.profile_degree.highest&&/bachelor|undergrad/i.test(priorQualification))groups.profile_degree.highest='Bachelor’s degree';
  if(!groups.profile_degree.highest&&/master|postgrad/i.test(priorQualification))groups.profile_degree.highest='Master’s degree';
@@ -70,6 +74,14 @@ function v42Field(group,[key,label,type],value=''){
  else control=`<input name="${name}" value="${v}" type="${type==='date'?'date':'text'}" maxlength="150">`;
  return `<label class="field" ${key==='backlog_count'?'data-v42-backlog-count':''}>${esc(label)}${control}</label>`;
 }
+const v46PassportFields=[['surname','Surname','text'],['given_names','Given name(s)','text'],['date_of_birth','Date of birth','date'],['place_of_issue','Place of issue','text'],['date_of_issue','Date of issue','date'],['date_of_expiry','Date of expiry','date']];
+function v46PassportPanel(d,draft){
+ return `<div class="v46-passport"><div class="v46-passport-heading">${v39DocumentIcon('passport')}<h4>Passport details</h4></div><label class="field">Passport status<select name="passport_status">${v42Options(['Available','Not yet available'],d.passport_status||'Not yet available')}</select></label><div class="formgrid" data-v46-passport-fields>${v46PassportFields.map(f=>v42Field('profile_passport',f,draft.groups.profile_passport[f[0]])).join('')}<label class="field">Passport number<input name="passport_number" maxlength="20" value="${esc(d.passport_number||'')}" autocomplete="off"></label></div><small>Enter details exactly as printed on the passport.</small></div>`;
+}
+function v46SyncPassport(form){
+ const available=form.elements.namedItem('passport_status')?.value==='Available',fields=form.querySelector('[data-v46-passport-fields]');if(!fields)return;
+ fields.hidden=!available;fields.querySelectorAll('input').forEach(x=>x.disabled=!available);
+}
 function v42ProfileForm(a,user,documents,uid=null){
  const draft=v42ProfileDraft(a,documents),d=draft.identity;
  const fields=[['first_name','First name','text'],['middle_name','Middle name','text'],['last_name','Last name','text'],['date_of_birth','Date of birth','date'],['mobile_number','Mobile number','tel'],['nationality','Nationality','text']];
@@ -78,7 +90,7 @@ function v42ProfileForm(a,user,documents,uid=null){
  const grades=['6.75','8.69','9.8',...Array.from({length:41},(_,i)=>String(i/4))];
  const boards=['Andhra Pradesh Board','Telangana Board','CBSE','ISC','State board','NIOS','Other'];
  const datalists=[['specialisation',specialisations],['grades',grades],['boards',boards]].map(([k,values])=>`<datalist id="v42-list-${k}">${[...new Set(values)].map(v=>`<option value="${esc(v)}"></option>`).join('')}</datalist>`).join('');
- return `<form data-v28-correction data-v42-profile ${uid?'data-uid="'+Number(uid)+'"':''}><div class="v42-profile-layout"><section class="v42-academic"><h3>Academic information</h3>${Object.entries(v42Groups).map(([group,definition])=>`<section class="panel v42-profile-section" data-v42-group="${group}"><h4>${definition.title}</h4><div class="formgrid">${definition.fields.map(f=>v42Field(group,f,draft.groups[group]?.[f[0]])).join('')}</div></section>`).join('')}</section><section class="panel v42-personal"><h3>Personal information</h3><div class="formgrid">${fields.map(field).join('')}<label class="field">Verified email<input readonly type="email" value="${esc(user.email||d.email||'')}"></label><label class="field">Passport status<select name="passport_status">${v42Options(['Available','Not yet available'],d.passport_status||'Not yet available')}</select></label><label class="field">Passport number<input name="passport_number" maxlength="20" value="${esc(d.passport_number||'')}"></label></div></section></div>${datalists}<div class="v33-save v42-save"><button class="btn" type="submit">Update personal information</button><p class="msg" role="status"></p></div></form>`;
+ return `<form data-v28-correction data-v42-profile ${uid?'data-uid="'+Number(uid)+'"':''}><div class="v42-profile-layout"><section class="v42-academic"><h3>Academic information</h3>${Object.entries(v42Groups).map(([group,definition])=>`<section class="panel v42-profile-section" data-v42-group="${group}"><h4>${definition.title}</h4><div class="formgrid">${definition.fields.map(f=>v42Field(group,f,draft.groups[group]?.[f[0]])).join('')}</div></section>`).join('')}</section><section class="panel v42-personal"><h3>Personal information</h3><div class="formgrid">${fields.map(field).join('')}<label class="field">Verified email<input readonly type="email" value="${esc(user.email||d.email||'')}"></label></div>${v46PassportPanel(d,draft)}</section></div>${datalists}<div class="v33-save v42-save"><button class="btn" type="submit">Update personal information</button><p class="msg" role="status"></p></div></form>`;
 }
 v25Personal=function(a,user,documents=[],uploadsEnabled=true,ocrEnabled=true){return v25Heading('Personal details','Keep your information up to date.')+v32Scanner(documents,uploadsEnabled,ocrEnabled)+v42ProfileForm(a,user,documents);};
 function v42SetField(form,name,value){const field=form.elements.namedItem(name);if(!field||value===undefined||value===null)return false;if(field.tagName==='SELECT'&&!Array.from(field.options).some(o=>o.value===String(value)))field.add(new Option(String(value),String(value)));field.value=String(value);return true;}
@@ -86,10 +98,10 @@ function v42SyncBacklogs(form){const yes=form.elements.namedItem('profile_degree
 function v42BindProfile(c,a,user,documents,ocrEnabled,done){
  const f=c.querySelector('[data-v42-profile]');if(!f)return;
  const state=v42ProfileDraft(a,documents),records=state.records;
- const save=f.querySelector('button[type=submit]'),msg=f.querySelector('.msg'),backlog=f.elements.namedItem('profile_degree__backlogs');backlog.onchange=()=>v42SyncBacklogs(f);v42SyncBacklogs(f);
+ const save=f.querySelector('button[type=submit]'),msg=f.querySelector('.msg'),backlog=f.elements.namedItem('profile_degree__backlogs');backlog.onchange=()=>v42SyncBacklogs(f);v42SyncBacklogs(f);const passportStatus=f.elements.namedItem('passport_status');passportStatus.onchange=()=>v46SyncPassport(f);v46SyncPassport(f);
  const joining=f.elements.namedItem('profile_work__joining'),exit=f.elements.namedItem('profile_work__exit');
  const duration=()=>{if(!joining.value||!exit.value||exit.value<joining.value)return;const s=new Date(joining.value+'T00:00:00Z'),e=new Date(exit.value+'T00:00:00Z');let months=(e.getUTCFullYear()-s.getUTCFullYear())*12+e.getUTCMonth()-s.getUTCMonth()-(e.getUTCDate()<s.getUTCDate()?1:0);if(months>=0){v42SetField(f,'profile_work__experience_years',String(Math.floor(months/12)));v42SetField(f,'profile_work__experience_months',String(months%12));}};joining.onchange=exit.onchange=duration;
- f.onsubmit=async e=>{e.preventDefault();if(save.disabled)return;save.disabled=true;msg.textContent='Saving…';try{const values=Object.fromEntries(new FormData(f));for(const group of Object.keys(v42Groups)){records[group]={};for(const key of Object.keys(values)){if(!key.startsWith(group+'__'))continue;records[group][key.slice(group.length+2)]=values[key];delete values[key];}}values.academic_records=records;if(f.dataset.uid)values.uid=Number(f.dataset.uid);const r=await api('/api/intake/corrections','POST',values);await done(r);msg.textContent='Personal information updated.';}catch(e){msg.textContent=e.message;}finally{save.disabled=false;}};
+ f.onsubmit=async e=>{e.preventDefault();if(save.disabled)return;save.disabled=true;msg.textContent='Saving…';try{const values=Object.fromEntries(new FormData(f));for(const group of [...Object.keys(v42Groups),'profile_passport']){records[group]={};for(const key of Object.keys(values)){if(!key.startsWith(group+'__'))continue;records[group][key.slice(group.length+2)]=values[key];delete values[key];}}values.academic_records=records;if(f.dataset.uid)values.uid=Number(f.dataset.uid);const r=await api('/api/intake/corrections','POST',values);await done(r);msg.textContent='Personal information updated.';}catch(e){msg.textContent=e.message;}finally{save.disabled=false;}};
  const upload=c.querySelector('[data-v32-upload]');if(!upload)return;
  const scan=upload.querySelector('button[type=submit]'),existing=c.querySelector('[data-v32-existing]'),rescan=c.querySelector('[data-v32-rescan]'),paste=c.querySelector('[data-v35-text]'),parse=c.querySelector('[data-v35-parse]'),progress=c.querySelector('[data-v33-progress]'),title=c.querySelector('[data-v33-title]'),status=c.querySelector('[data-v32-upload-status]'),icon=c.querySelector('[data-v39-scan-icon]');
  let busy=false;
@@ -114,7 +126,7 @@ function v42BindProfile(c,a,user,documents,ocrEnabled,done){
    for(const [key,value] of Object.entries(identity))apply(key,value);
    for(const [group,values] of Object.entries(v42OCRMap(kind,fields)))for(const [key,value] of Object.entries(values))apply(group+'__'+key,value);
    records[kind]={...records[kind],...fields,reviewed_scan_at:r.ocr.scanned_at||''};
-   v42SyncBacklogs(f);if(paste)paste.value='';
+   v42SyncBacklogs(f);v46SyncPassport(f);if(paste)paste.value='';
    feedback('review',count?'Your details are ready to review':'Certificate securely saved',count+' profile '+(count===1?'field':'fields')+' matched. '+(r.ocr.partial?'Only '+r.ocr.pagesProcessed+' of '+r.ocr.totalPages+' pages were processed. ':'')+'Review the values below and save.');
   }catch(e){
    if(!saved&&file){

@@ -1,4 +1,4 @@
-name: EDMIIT V45 Workspace & SEO Pages
+name: EDMIIT V46 Workspace & SEO Pages
 on:
   push:
     branches: [main]
