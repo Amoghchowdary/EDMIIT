@@ -1,4 +1,4 @@
-name: EDMIIT V42 Workspace & SEO Pages
+name: EDMIIT V43 Workspace & SEO Pages
 on:
   push:
     branches: [main]
@@ -75,6 +75,8 @@ jobs:
           EDMIIT_ALLOW_INDEXING: ${{ vars.EDMIIT_ALLOW_INDEXING }}
           EDMIIT_GSC_VERIFICATION: ${{ vars.EDMIIT_GSC_VERIFICATION }}
         run: npm run build:pages
+      - name: Verify built release before publication
+        run: node test-published.mjs
       - name: Upload public artifact only
         if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3

@@ -1,6 +1,6 @@
 {
   "name": "edmiit-vivo",
-  "version": "42.0.0",
+  "version": "43.0.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "node preview.mjs",
     "start": "node preview.mjs",
-    "check": "node --check server.mjs && node --check static/app.js && node --check build-live.mjs && node --check portal-transport.js && node check-gas-modules.mjs && node --check preview.mjs && node --check verify-live.mjs && node --check verify-browser.mjs && node --check university-assets.mjs && node --check test-media.mjs && node --check tools/test-media-browser.mjs && node --check verify-published.mjs && node --check static/education-catalog.js && node --check static/v13.js && node --check static/v25.js && node --check static/v6.js && node --check static/v12.js && node --check test-auth-browser.mjs && node --check test-auth-state.mjs && node --check test-student-view.mjs && node --check seo-content.mjs && node --check test-seo.mjs && node --check verify-seo-live.mjs && node --check test-deployment-gate.mjs && node --check static/v36-ocr.js && node --check static/v36-workspace.js && node --check static/v38-ui.js && node --check static/v42-ui.js && node --check test-v42.mjs",
+    "check": "node --check server.mjs && node --check static/app.js && node --check build-live.mjs && node --check portal-transport.js && node check-gas-modules.mjs && node --check preview.mjs && node --check verify-live.mjs && node --check verify-browser.mjs && node --check university-assets.mjs && node --check test-media.mjs && node --check tools/test-media-browser.mjs && node --check verify-published.mjs && node --check static/education-catalog.js && node --check static/v13.js && node --check static/v25.js && node --check static/v6.js && node --check static/v12.js && node --check test-auth-browser.mjs && node --check test-auth-state.mjs && node --check test-student-view.mjs && node --check seo-content.mjs && node --check test-seo.mjs && node --check verify-seo-live.mjs && node --check test-deployment-gate.mjs && node --check static/v36-ocr.js && node --check static/v36-workspace.js && node --check static/v38-ui.js && node --check static/v42-ui.js && node --check test-v42.mjs && node --check test-v43.mjs && node --check test-published.mjs",
     "assets": "node assets.mjs",
     "test": "node test.mjs",
     "postinstall": "node assets.mjs",
@@ -26,7 +26,7 @@
     "verify:published": "node verify-published.mjs",
     "test:auth:browser": "node test-auth-browser.mjs",
     "test:auth": "node test-auth-state.mjs",
-    "test:student": "node test-student-view.mjs && node test-v42.mjs",
+    "test:student": "node test-student-view.mjs && node test-v42.mjs && node test-v43.mjs",
     "test:seo": "node test-seo.mjs",
     "verify:seo": "node verify-seo-live.mjs",
     "verify:ocr": "node verify-live.mjs --require-ocr",

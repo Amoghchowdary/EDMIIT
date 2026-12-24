@@ -4,13 +4,8 @@ function v36TrackTab(tab,uid){const key=String(uid)+':'+tab;if(v36Tracked.has(ke
 const v36OriginalApplications=v25Applications;
 v25Applications=function(d,initial){
  const html=v36OriginalApplications(d,initial);
- return '<div class="v36-applications">'+html.replace('<label class="field">University<select name="country"', '<label class="field v36-search-field">Search university<input type="search" data-v36-uni-search placeholder="Type a university or country" autocomplete="off"></label><label class="field">University<select name="country"')+'</div>';
+ return '<div class="v36-applications">'+html.replace('<label class="field">University<select name="country"', '<label class="field v36-search-field">Search university<input type="search" data-v36-uni-search placeholder="Search by name" autocomplete="off"></label><label class="field">University<select name="country"')+'</div>';
 };
-function v36BindUniversity(c){
- const input=c.querySelector('[data-v36-uni-search]'),select=c.querySelector('form[data-v25-action="/api/student/request"] select[name="country"]');if(!input||!select)return;
- const options=Array.from(select.options).map(x=>x.cloneNode(true));
- input.oninput=()=>{const q=input.value.trim().toLowerCase(),selected=select.value;select.replaceChildren(...options.filter(o=>!q||!o.value||o.value===selected||((o.textContent+' '+(universities.find(u=>u.name===o.value)?.country||'')).toLowerCase().includes(q))).map(o=>o.cloneNode(true)));if(Array.from(select.options).some(o=>o.value===selected))select.value=selected;};
-}
 const v36OriginalPersonal=v25Personal;
 v25Personal=function(...args){return v36OriginalPersonal(...args).replace('<section class="panel v32-scanner','<div class="v36-profile-grid"><section class="panel v32-scanner').replace('<section class="panel"><div class="v25-section-head"><h3>Academic preferences','</div><section class="panel v36-preferences"><div class="v25-section-head"><h3>Academic preferences');};
 const v36OriginalMessage=v12MessagePanel;

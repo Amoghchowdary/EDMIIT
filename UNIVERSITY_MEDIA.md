@@ -51,3 +51,13 @@ Review `university-media-report.json` and the downloaded files. If Actions colle
 After deployment, https://www.edmiit.in/release.json reports the actual local logo/photo count included in the published artifact. `npm run verify:published` checks that the deployed V19 routes and each mapped WebP respond; it does not certify identity, image rights, or completeness.
 
 V21: prior cached files are decoded to detect blanks and unsuitable dimensions. A manually reviewed replacement takes priority. To exclude an incorrect asset, set `rejected: true` for that institution and asset kind in university-media-approved.json; the file will no longer be mapped. A correctly reviewed replacement must supply `reviewed: true`, `url` and `source`. Existing cache counts are candidates, not proof of correct logos or licensing.
+
+## V43 student application carousel
+The student carousel displays a locally cached photo or logo only when its
+corresponding `photoReviewed` or `logoReviewed` flag is true. Human approval
+must establish both correct campus identity and reuse permission before
+setting `reviewed: true` in the override file. Unreviewed candidates remain
+available for review but are not displayed in these application cards.
+A missing or broken photo falls back to the reviewed logo, then neutral
+initials; this does not assert the initials are an official mark. Existing
+public-site image behavior and the media merge pipeline are otherwise unchanged.

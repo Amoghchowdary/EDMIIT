@@ -1309,9 +1309,7 @@
     "photoSource": "",
     "logoStatus": "not retrieved",
     "photoStatus": "not retrieved",
-    "errors": [
-      "https://www.manukau.ac.nz/: HTTP 403"
-    ]
+    "errors": []
   },
   {
     "id": 96,
@@ -1554,7 +1552,9 @@
     "photoSource": "",
     "logoStatus": "not retrieved",
     "photoStatus": "not retrieved",
-    "errors": []
+    "errors": [
+      "https://www.fau.edu/: The operation was aborted due to timeout"
+    ]
   },
   {
     "id": 114,
@@ -1743,9 +1743,7 @@
     "photoSource": "",
     "logoStatus": "not retrieved",
     "photoStatus": "not retrieved",
-    "errors": [
-      "https://www.smu.edu/: getaddrinfo ENOTFOUND www.smu.edu"
-    ]
+    "errors": []
   },
   {
     "id": 127,
