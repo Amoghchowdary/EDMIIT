@@ -1,4 +1,4 @@
-name: EDMIIT V46 Workspace & SEO Pages
+name: EDMIIT V47 Workspace & SEO Pages
 on:
   push:
     branches: [main]
@@ -24,6 +24,7 @@ jobs:
       - run: npm run test:apps
       - run: npm run test:auth
       - run: npm run test:student
+      - run: npm run test:admin
       - run: npm run test:pages
       - run: npm run test:seo
       - run: npm run test:ocr:assets

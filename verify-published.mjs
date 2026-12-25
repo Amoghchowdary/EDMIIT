@@ -5,17 +5,17 @@ import {fileURLToPath} from 'node:url';
 import {readFileSync} from 'node:fs';
 
 const config=JSON.parse(readFileSync(new URL('./deployment.json',import.meta.url)));
-const release=46;
+const release=47;
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 
 function requireMarkers(body,asset,markers){
- for(const marker of markers)if(!body.includes(marker))throw Error(asset+' missing V46 marker: '+marker);
+ for(const marker of markers)if(!body.includes(marker))throw Error(asset+' missing V47 marker: '+marker);
 }
 
 export async function verifyPublished(request,{site=config.siteUrl,expected=process.env.GITHUB_SHA||''}={}){
  const text=async asset=>(await request(asset)).text();
  const r=await (await request('release.json')).json();
- if(r.release!==release||r.authRelease!==25||r.moduleRelease!==46||r.journeyRelease!==46||r.documentPolicy!=="one-time-per-type-v1"||r.universityCount!==132||r.site!==site||(expected&&r.commit!==expected))throw Error('Production still serves an older or different Pages artifact');
+ if(r.release!==release||r.authRelease!==25||r.moduleRelease!==47||r.adminOperationsRelease!==47||r.journeyRelease!==46||r.documentPolicy!=="one-time-per-type-v1"||r.universityCount!==132||r.site!==site||(expected&&r.commit!==expected))throw Error('Production still serves an older or different Pages artifact');
  const [home,student,signIn,register]=await Promise.all(['','student/','student/sign-in/','student/register/'].map(text));
  requireMarkers(home,'Homepage',['name="mobile_number"','/student/register/']);
  requireMarkers(student,'Student Portal',['Student Portal | EDMIIT','/static/v42-ui.js?v=46','/static/v42.css?v=46']);
@@ -31,6 +31,11 @@ export async function verifyPublished(request,{site=config.siteUrl,expected=proc
  requireMarkers(profileJS,'static/v42-ui.js',['v44SyncScannerChoices','function v42ProfileForm','function v42Topbar','function v42BindShell','data-v42-toggle','data-v42-photo-input','data-v42-attachment-input','profile_degree','profile_inter','profile_ssc','profile_test','profile_work','Update personal information','v46PassportPanel','profile_passport']);
  requireMarkers(profileCSS,'static/v42.css',['.v42-collapsed','.v42-profile-layout','.v42-attachment','.v43-vault','.v43-university-placeholder']);
  requireMarkers(await text('static/v36-workspace.js'),'static/v36-workspace.js',['v46Journey','v46AdminJourney','v46JourneyTime']);
+ const operations=await text('workspace/operations/');
+ requireMarkers(operations,'Operations portal',['v47-admin.js?v=47','v47-admin.css?v=47','Private Operations | EDMIIT']);
+ for(const page of [home,student,signIn,register])if(page.includes('v47-admin.js')||page.includes('v47-admin.css'))throw Error('Admin assets leaked into public or student page');
+ requireMarkers(await text('static/v47-admin.js'),'static/v47-admin.js',['v47AdminPortal','data-v47-drill','v47Filters','v47Detail','/api/admin/student-id','/api/admin/allocation','/api/admin/operations','v47Activity']);
+ requireMarkers(await text('static/v47-admin.css'),'static/v47-admin.css',['.v47-metric','.v47-sidebar','.v47-filters']);
  const mediaJS=await text('static/university-media.js');
  const media=JSON.parse(mediaJS.replace(/^const universityMedia=/,'').replace(/;\s*$/,''));
  if(!media||typeof media!=='object'||Array.isArray(media))throw Error('Invalid published university media mapping');
@@ -63,7 +68,7 @@ export function localRequest(root=new URL('./dist/',import.meta.url),site=config
 }
 
 function report({r,assets},label){
- console.log('PASS: '+label+' V46 ('+(r.commit||'commit unspecified')+'), same-site routes, current workspace assets, '+r.localLogos+'/132 logos and '+r.localPhotos+'/132 photos respond with WebP.');
+ console.log('PASS: '+label+' V47 ('+(r.commit||'commit unspecified')+'), same-site routes, current workspace assets, '+r.localLogos+'/132 logos and '+r.localPhotos+'/132 photos respond with WebP.');
  if(assets<264)console.warn('MEDIA INCOMPLETE: missing institution assets still require retrieval and review.');
 }
 async function main(){

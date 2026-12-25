@@ -1,3 +1,7 @@
+# CURRENT: V47 admin operations backend upgrade
+
+Follow README_V47.txt. Run **upgradeV47**, then activate **New version**. Release/module/adminOperations 47; journey 46; document policy one-time-per-type-v1. Older instructions below are historical.
+
 # CURRENT: V46 backend upgrade
 
 Follow README_V46.txt. Run **upgradeV46** in the existing project, then activate **New version**. The live gate requires release/module/journey 46 and documentPolicy one-time-per-type-v1. Older instructions below are historical only.

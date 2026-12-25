@@ -1,3 +1,7 @@
+# Current production release: V47
+
+Follow [README_V47.txt](README_V47.txt) for the admin-only upgrade.
+
 # Current production release: V46
 
 Follow [README_V46.txt](README_V46.txt) for the synchronized frontend and backend upgrade.

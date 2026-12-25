@@ -1,4 +1,4 @@
-// EDMIIT V46 | SINGLE-FILE GOOGLE APPS SCRIPT BACKEND
+// EDMIIT V47 | SINGLE-FILE GOOGLE APPS SCRIPT BACKEND
 // API entry points, independent functions, unchanged data schema.
 // Do not add duplicate legacy EDMIIT scripts to this project.
 
@@ -13,11 +13,12 @@ const VERSION = 'EDMIIT V16 JSON OTP Sheets'; // Protocol retained for backwards
 const ACCOUNT_MODES = 18;
 const PUBLIC_ENQUIRIES = 19;
 const STUDENT_WORKSPACE = 20;
-const PERFORMANCE_RELEASE = 46;
+const PERFORMANCE_RELEASE = 47;
 const AUTH_RELEASE = 25;
-const MODULE_RELEASE = 46;
+const MODULE_RELEASE = 47;
 const DOCUMENT_POLICY = 'one-time-per-type-v1';
 const JOURNEY_RELEASE = 46;
+const ADMIN_OPERATIONS_RELEASE = 47;
 const LOOKUP_THRESHOLD = 250;
 let requestTables_ = null;
 let requestSheet_ = null;
@@ -41,7 +42,9 @@ Tasks: ["id","uid","title","detail","deadline","status"],
 Documents: ["id","uid","kind","file_id","ext","size","uploaded_at","status","note","ocr"],
 Drafts: ["id","uid","kind","data"],
 Messages: ["id","uid","sender","body","created_at","attachment","client_request_id"],
-Audit: ["id","actor","action","created_at"]
+Audit: ["id","actor","action","created_at"],
+StudentOps: ["id","uid","student_id","counsellor_id","updated_at"],
+Counsellors: ["id","name","email","mobile","active","created_at","updated_at"]
 };
 const DOCS = ['passport','ssc','inter','transcripts','cmm','provisional','degree','lor','sop','moi','english_test'];
 const APPLICATION_STATES = ['Submitted','Under review','Counselling','Application submitted','Application on hold','Offers pending','Conditional offer','Unconditional offer','Fee paid','Visa lodged','Visa granted','Enrolled','Visa refused','Rejected','Closed'];
@@ -271,6 +274,10 @@ function routeRegistry_() {
     'GET /api/intake/admin': protectedRoute(adminIntake_, 'admin'),
 
     'GET /api/admin': protectedRoute(adminWorkspace_, 'admin'),
+    'GET /api/admin/operations': protectedRoute(adminOperationsV47_, 'admin'),
+    'POST /api/admin/student-id': protectedRoute(adminStudentIdV47_, 'admin', true),
+    'POST /api/admin/counsellor': protectedRoute(adminCounsellorV47_, 'admin', true),
+    'POST /api/admin/allocation': protectedRoute(adminAllocationV47_, 'admin', true),
     'POST /api/admin/status': protectedRoute(adminEnquiryStatus_, 'admin', true, false, true),
     'POST /api/admin/application': protectedRoute(adminApplicationStatus_, 'admin', true, false, true),
     'POST /api/admin/application-create': protectedRoute(adminCreateApplication_, 'admin', true, false, true),
@@ -327,7 +334,11 @@ function executeRoute_(resolved, d, token) {
 
   Object.assign(c, {u, uid: u.id, student, admin});
   const result = route.handler(c);
-  if (route.audit) audit_(u.email, path);
+  if (route.audit) {
+    const target=Number(d.uid),record=Number(d.id);
+    const refs=(Number.isSafeInteger(target)&&target>0?' / student '+target:'')+(Number.isSafeInteger(record)&&record>0?' / record '+record:'');
+    audit_(u.email,path+refs);
+  }
   if(student){
     const event={'/api/intake/upload':'uploads','/api/intake/message':'messages','/api/student/request':'actions','/api/student/assessment':'actions','/api/student/task':'actions','/api/student/loan':'actions','/api/intake/corrections':'actions'}[path];
     if(event)try{audit_(u.email,'portal_activity:'+event);}catch(_){}
@@ -1490,6 +1501,7 @@ function adminApplicationStatus_(c){
   if(d.follow_up_date!==undefined)patch.follow_up_date=date_(txt_(d.follow_up_date,10,false));
   if(d.follow_up_note!==undefined)patch.follow_up_note=txt_(d.follow_up_note,400,false);
   change_('Applications',d.id,patch,app.uid);
+  audit_(c.u.email,'Application '+app.id+' updated for student '+app.uid+' / '+status);
   return {ok:true};
 }
 function adminLoanStatus_(c){
@@ -1513,7 +1525,11 @@ function adminPlan_(c){
     if(!previous||previous.status!==status||previous.note!==note)journey[stage[0]]={status,at:now_(),note,source:'Counsellor update'};
     up_('Plans',target,{journey});return {ok:true};
   }
-  up_('Plans',target,{counsellor:f('counsellor',100,false),next_step:f('next_step',400,false),deadline:date_(f('deadline',10,false))});
+  const allocation=get_('StudentOps',target,{});
+  const assigned=allocation.counsellor_id?lookupRows_('Counsellors','id',allocation.counsellor_id)[0]:null;
+  const counsellor=assigned?assigned.name:f('counsellor',100,false);
+  if(assigned&&d.counsellor!==undefined&&String(d.counsellor).trim()!==assigned.name)throw Error('Change counsellor via the Counsellors page.');
+  up_('Plans',target,{counsellor,next_step:f('next_step',400,false),deadline:date_(f('deadline',10,false))});
   return {ok:true};
 }
 function adminTask_(c){
@@ -3100,7 +3116,7 @@ function releaseInfo_(ok, mode) {
   ok, mode, service: VERSION, protocol: 16, accountModes: ACCOUNT_MODES,
   publicEnquiries: PUBLIC_ENQUIRIES, studentWorkspace: STUDENT_WORKSPACE,
   performanceRelease: PERFORMANCE_RELEASE, authRelease: AUTH_RELEASE,
-  moduleRelease: MODULE_RELEASE, documentPolicy: DOCUMENT_POLICY, journeyRelease:JOURNEY_RELEASE, universityCount: DIRECTORY_.length
+  moduleRelease: MODULE_RELEASE, documentPolicy: DOCUMENT_POLICY, journeyRelease:JOURNEY_RELEASE, adminOperationsRelease:ADMIN_OPERATIONS_RELEASE, universityCount: DIRECTORY_.length
   };
 }
 function ping_() {
@@ -3164,7 +3180,7 @@ function reportCheck_(name, inspect) {
 function checkRouting() {
   return reportCheck_('Routing', () => {
     const routes = routeRegistry_();
-    return {ok: Object.keys(routes).length === 45 && Object.values(routes).every(r => typeof r.handler === 'function'), routes: Object.keys(routes).length};
+    return {ok: Object.keys(routes).length === 49 && Object.values(routes).every(r => typeof r.handler === 'function'), routes: Object.keys(routes).length};
   });
 }
 function checkDatabase() {
@@ -3577,9 +3593,190 @@ function upgradeV45(){
   const compatible=Object.values(tableCheck_(p,Object.keys(SCHEMA))).every(Boolean);
   if(!compatible)setupEdmiit_();
   const result=health_();
-  const report={check:'V46 backend upgrade',...result,ok:result.ok===true&&result.uploadsReady===true,schemaChanged:!compatible,readyToDeploy:result.ok===true&&result.uploadsReady===true};
+  const report={check:'V47 backend upgrade',...result,ok:result.ok===true&&result.uploadsReady===true,schemaChanged:!compatible,readyToDeploy:result.ok===true&&result.uploadsReady===true};
   console.log(JSON.stringify(report,null,2));
   return report;
 }
 
 function upgradeV46(){return upgradeV45();}
+
+function upgradeV47(){return upgradeV45();}
+
+// V47 | Administrator operations only. Existing student contracts remain unchanged.
+const OPS47_PENDING_APPS=['Submitted','Under review','Counselling','Application submitted','Application on hold','Offers pending'];
+const OPS47_OFFER_STATES=['Conditional offer','Unconditional offer'];
+const OPS47_ENQUIRY_STATES=['New','Contacted','Counselling','Closed'];
+const OPS47_LOAN_STATES=['New','Contacted','Guidance provided','Closed'];
+function ops47Day_(v){
+  if(!v||!Number.isFinite(Date.parse(v)))return '';
+  // India Standard Time has no seasonal clock change.
+  return new Date(Date.parse(v)+19800000).toISOString().slice(0,10);
+}
+function ops47Period_(period,anchor){
+  one_(period,['all','day','month','quarter','year']);
+  if(period==='all')return null;
+  const day=date_(anchor||ops47Day_(now_()));if(!day)throw Error('Choose a date');
+  const y=Number(day.slice(0,4)),m=Number(day.slice(5,7))-1;
+  if(period==='day')return [day,new Date(Date.parse(day)+86400000).toISOString().slice(0,10)];
+  const start=period==='year'?0:period==='quarter'?Math.floor(m/3)*3:m;
+  const span=period==='year'?12:period==='quarter'?3:1;
+  return [new Date(Date.UTC(y,start,1)).toISOString().slice(0,10),new Date(Date.UTC(y,start+span,1)).toISOString().slice(0,10)];
+}
+function ops47InPeriod_(stamp,range){const day=ops47Day_(stamp);return !range||!!day&&day>=range[0]&&day<range[1];}
+function ops47Match_(q,parts){return !q||parts.filter(v=>v!==null&&v!==undefined).some(v=>String(v).toLowerCase().includes(q));}
+function ops47Map_(name){return new Map(rows_(name).map(r=>[r.uid,r]));}
+function ops47Directory_(){
+  const users=rows_('Users').filter(x=>x.role==='student'),intakes=ops47Map_('Intake'),plans=ops47Map_('Plans'),ops=ops47Map_('StudentOps');
+  const counsellors=rows_('Counsellors').map(clean_),staff=new Map(counsellors.map(x=>[x.id,x]));
+  const validIds=new Set(users.map(x=>x.id)),requests=rows_('Applications').filter(x=>validIds.has(x.uid)).map(clean_),byStudent=new Map();
+  for(const a of requests){if(!byStudent.has(a.uid))byStudent.set(a.uid,[]);byStudent.get(a.uid).push(a);}
+  const students=users.map(u=>{
+    const i=intakes.get(u.id)||{},p=plans.get(u.id)||{},o=ops.get(u.id)||{},apps=byStudent.get(u.id)||[],c=staff.get(o.counsellor_id);
+    const universities=[...new Set([...apps.map(a=>a.country),i.target_university].filter(Boolean))];
+    const hadOffer=apps.some(a=>OPS47_OFFER_STATES.includes(a.status)||(Array.isArray(a.history)&&a.history.some(h=>OPS47_OFFER_STATES.includes(h.status))));
+    return {id:u.id,student_id:o.student_id||'',name:u.name,email:u.email,created_at:u.created_at,profile_complete:!!i.onboarding_completed_at,onboarding_completed_at:i.onboarding_completed_at||'',assessment_status:p.assessment_status||'Pending',counsellor_id:c?c.id:null,counsellor:c?c.name:p.counsellor||'',counsellor_active:c?c.active===true:null,universities,applications:apps.length,had_offer:hadOffer,enrolled:apps.some(a=>a.status==='Enrolled')};
+  });
+  return {students,byId:new Map(students.map(x=>[x.id,x])),requests,counsellors};
+}
+function ops47Status_(scope,status,row){
+  if(!status||status==='all')return true;
+  if(scope==='students'){
+    switch(status){
+      case 'profile_pending':return !row.profile_complete;
+      case 'profile_complete':return row.profile_complete;
+      case 'assessment_pending':return ['Pending','Submitted'].includes(row.assessment_status);
+      case 'assessment_completed':return row.assessment_status==='Completed';
+      case 'assessment_corrections':return row.assessment_status==='Correction required';
+      case 'with_offer':return row.had_offer;
+      case 'enrolled':return row.enrolled;
+      case 'unassigned':return !row.counsellor;
+      case 'unregistered_counsellor':return !row.counsellor_id;
+      default:return false;
+    }
+  }
+  if(scope==='applications'&&status==='pending')return OPS47_PENDING_APPS.includes(row.status);
+  if(scope==='loans'&&status==='open')return row.status!=='Closed';
+  if(scope==='documents'&&status==='pending')return ['Submitted','Correction required'].includes(row.status);
+  if(scope==='messages'&&status==='awaiting')return row.latest?.sender==='student';
+  if(scope==='counsellors')return status==='active'?row.active===true:status==='inactive'?row.active!==true:false;
+  return row.status===status;
+}
+function ops47Identity_(s){return {uid:s?.id||null,student_id:s?.student_id||'',student_name:s?.name||'',student_email:s?.email||''};}
+function ops47Page_(rows,options){
+  const total=rows.length,page=Math.min(options.page,Math.max(1,Math.ceil(total/options.limit))),start=(page-1)*options.limit;
+  return {rows:rows.slice(start,start+options.limit),total,page,limit:options.limit,pages:Math.max(1,Math.ceil(total/options.limit))};
+}
+function ops47Options_(d){
+  const scope=one_(d.scope||'overview',['overview','students','applications','enquiries','documents','loans','counsellors','messages','activity','detail']);
+  const period=one_(d.period||'all',['all','day','month','quarter','year']);
+  const status=txt_(d.status||'all',60,false),q=txt_(d.q||'',150,false).toLowerCase(),university=txt_(d.university||'',150,false),kind=txt_(d.kind||'',40,false);
+  if(university)one_(university,universityNames_());if(kind)one_(kind,DOCS);
+  const page=Number(d.page??1),limit=Number(d.limit??25);
+  if(!Number.isSafeInteger(page)||page<1||page>100000||!Number.isSafeInteger(limit)||limit<1||limit>50)throw Error('Invalid page');
+  const states={students:['profile_pending','profile_complete','assessment_pending','assessment_completed','assessment_corrections','with_offer','enrolled','unassigned','unregistered_counsellor'],applications:['pending',...APPLICATION_STATES],enquiries:OPS47_ENQUIRY_STATES,documents:['pending','Submitted','Reviewed','Correction required','Not applicable'],loans:['open',...OPS47_LOAN_STATES],counsellors:['active','inactive'],messages:['awaiting'],activity:[]};
+  if(states[scope]&&status!=='all')one_(status,states[scope]);
+  const dateField=one_(d.dateField||'created',['created','updated']);
+  return {scope,range:ops47Period_(period,d.anchor),status,q,university,kind,page,limit,dateField};
+}
+function ops47Conversations_(directory){
+  const latest=new Map();for(const row of rows_('Messages')){
+    const old=latest.get(row.uid);if(!old||Number(row.id)>Number(old.id))latest.set(row.uid,{id:row.id,sender:row.sender,created_at:row.created_at});
+  }
+  return directory.students.map(s=>({...s,latest:latest.get(s.id)||null}));
+}
+function ops47Documents_(directory){
+  return rows_('Documents').filter(x=>directory.byId.has(x.uid)).map(r=>({id:r.id,kind:r.kind,ext:r.ext,size:r.size,status:r.status,note:r.note||'',uploaded_at:r.uploaded_at,...ops47Identity_(directory.byId.get(r.uid))}));
+}
+function ops47Overview_(directory){
+  const {students,requests,counsellors}=directory,enquiries=rows_('Enquiries'),loans=rows_('Loans'),documents=ops47Documents_(directory),messages=ops47Conversations_(directory);
+  const metrics=[],add=(label,scope,status,rows,unit)=>metrics.push({label,scope,status,count:rows.filter(x=>ops47Status_(scope,status,x)).length,unit});
+  add('Registered students','students','all',students,'students');add('Total applications','applications','all',requests,'applications');
+  add('Applications pending','applications','pending',requests,'applications');add('Personal details pending','students','profile_pending',students,'students');
+  add('Personal details completed','students','profile_complete',students,'students');
+  add('Assessments pending','students','assessment_pending',students,'students');add('Assessments completed','students','assessment_completed',students,'students');add('Assessment corrections','students','assessment_corrections',students,'students');
+  for(const [label,state] of [['Applications on hold','Application on hold'],['Offers pending','Offers pending'],['Conditional offers','Conditional offer'],['Unconditional offers','Unconditional offer'],['Fee paid','Fee paid'],['Visa lodged','Visa lodged'],['Visa granted','Visa granted'],['Enrollment','Enrolled'],['Visa refused','Visa refused'],['Rejected applications','Rejected']])add(label,'applications',state,requests,'applications');
+  add('Students with recorded offers','students','with_offer',students,'students');add('Students enrolled','students','enrolled',students,'students');
+  add('Total enquiries','enquiries','all',enquiries,'enquiries');add('New enquiries','enquiries','New',enquiries,'enquiries');
+  add('Documents submitted','documents','all',documents,'documents');add('Documents awaiting review','documents','pending',documents,'documents');
+  add('Education loan enquiries','loans','all',loans,'enquiries');add('Open loan enquiries','loans','open',loans,'enquiries');
+  add('Counsellors active','counsellors','active',counsellors,'counsellors');add('Students without counsellor','students','unassigned',students,'students');
+  add('Awaiting staff reply','messages','awaiting',messages,'conversations');
+  return {metrics,as_of:now_()};
+}
+function ops47Activity_(directory){
+  const out=[],push=(at,event,record,actor,uid)=>{if(at)out.push({at,event,record,actor:actor||'',...ops47Identity_(directory.byId.get(uid))});};
+  for(const s of directory.students){push(s.created_at,'Student registered','Student '+s.id,'',s.id);push(s.onboarding_completed_at,'Personal details completed','Student '+s.id,'',s.id);}
+  for(const a of directory.requests){
+    const h=Array.isArray(a.history)?a.history:[];
+    if(!h.some(x=>x.status==='Submitted'))push(a.created_at,'Application recorded',a.country,'',a.uid);
+    for(const x of h)push(x.at,'Application · '+x.status,a.country,'',a.uid);
+  }
+  for(const d of ops47Documents_(directory))push(d.uploaded_at,'Document submitted',d.kind,'',d.uid);
+  for(const r of rows_('Enquiries'))push(r.created_at,'Enquiry received','Enquiry '+r.id,r.email,null);
+  for(const r of rows_('Loans'))push(r.created_at,'Loan enquiry received','Loan '+r.id,r.email,r.uid);
+  for(const r of rows_('Messages'))push(r.created_at,r.sender==='staff'?'Staff message sent':'Student message received','Conversation '+r.uid,'',r.uid);
+  const byEmail=new Map(directory.students.map(x=>[x.email,x.id]));
+  for(const r of rows_('Audit'))if(!String(r.action).startsWith('portal_activity:')){const target=String(r.action).match(/\bstudent (\d+)\b/);push(r.created_at,'Operation audit',r.action,r.actor,target?Number(target[1]):byEmail.get(r.actor));}
+  return out;
+}
+function adminOperationsV47_(c){
+  const opt=ops47Options_(c.d),directory=ops47Directory_(),{scope}=opt;
+  if(scope==='overview')return ops47Overview_(directory);
+  if(scope==='detail'){
+    const uid=student_(Number(c.d.uid)),s=directory.byId.get(uid);
+    return {student:s,detail:intake_(uid),workspace:s.profile_complete?studentData_(uid,'',s.created_at,s.email):null,applications:directory.requests.filter(x=>x.uid===uid),counsellors:directory.counsellors.filter(x=>x.active===true||x.id===s.counsellor_id)};
+  }
+  let rows=[],stamp='created_at';
+  if(scope==='students')rows=directory.students;
+  if(scope==='applications'){rows=directory.requests.filter(r=>directory.byId.has(r.uid)).map(r=>({...r,...ops47Identity_(directory.byId.get(r.uid))}));stamp=opt.dateField==='updated'?'updated_at':'created_at';}
+  if(scope==='enquiries')rows=rows_('Enquiries').map(clean_);
+  if(scope==='loans')rows=rows_('Loans').map(r=>({...clean_(r),...ops47Identity_(directory.byId.get(r.uid))}));
+  if(scope==='documents'){rows=ops47Documents_(directory);stamp='uploaded_at';}
+  if(scope==='counsellors')rows=directory.counsellors.map(r=>({...r,allocated:directory.students.filter(s=>s.counsellor_id===r.id).length}));
+  if(scope==='messages'){rows=ops47Conversations_(directory);stamp='last_message_at';rows=rows.map(r=>({...r,last_message_at:r.latest?.created_at||''}));}
+  if(scope==='activity'){rows=ops47Activity_(directory);stamp='at';}
+  const filtered=rows.filter(r=>{
+    const s=scope==='students'||scope==='messages'?r:directory.byId.get(r.uid);
+    const matchesUniversity=!opt.university||(scope==='applications'?r.country===opt.university:scope==='enquiries'?r.country===opt.university:s? s.universities.includes(opt.university):r.country===opt.university);
+    return ops47Status_(scope,opt.status,r)&&ops47InPeriod_(r[stamp],opt.range)&&matchesUniversity&&(!opt.kind||scope!=='documents'||r.kind===opt.kind)&&ops47Match_(opt.q,[r.id,r.uid,r.name,r.email,r.student_id,r.student_name,r.student_email,r.mobile_number,r.mobile,r.country,r.destination,r.programme,r.kind,r.event,r.record,r.actor,s?.id,s?.student_id,s?.name,s?.email,s?.counsellor,...(s?.universities||[])]);
+  }).sort((a,b)=>String(b[stamp]||'').localeCompare(String(a[stamp]||''))||Number(b.id||0)-Number(a.id||0));
+  return {...ops47Page_(filtered,opt),as_of:now_()};
+}
+function adminStudentIdV47_(c){
+  const uid=student_(Number(c.d.uid)),value=txt_(c.d.student_id,32,true).toUpperCase();
+  if(!/^[A-Z0-9][A-Z0-9-]{2,31}$/.test(value))throw Error('Use 3–32 letters, numbers or hyphens for the student ID.');
+  if(rows_('StudentOps').some(x=>x.uid!==uid&&x.student_id===value))throw Error('This student ID is already assigned.');
+  const old=get_('StudentOps',uid,{});if(old.student_id===value)return {ok:true,student_id:value};
+  up_('StudentOps',uid,{student_id:value,updated_at:now_()});
+  audit_(c.u.email,'Student ID assigned or updated: student '+uid);
+  return {ok:true,student_id:value};
+}
+function adminCounsellorV47_(c){
+  const d=c.d;
+  if(d.id!==undefined){
+    const id=Number(d.id),active=d.active;
+    if(typeof active!=='boolean'||!Number.isSafeInteger(id))throw Error('Invalid counsellor update');
+    const old=lookupRows_('Counsellors','id',id)[0];if(!old)throw Error('Counsellor not found');
+    if(old.active!==active){change_('Counsellors',id,{active,updated_at:now_()});audit_(c.u.email,'Counsellor '+id+' '+(active?'activated':'deactivated'));}
+    return {ok:true};
+  }
+  const name=txt_(d.name,100,true),email=email_(d.email),mobile=txt_(d.mobile||'',30,false);
+  if(mobile&&(!/^\+?[\d ()-]{7,25}$/.test(mobile)||mobile.replace(/\D/g,'').length<7))throw Error('Check mobile number');
+  const existing=rows_('Counsellors').find(x=>x.email===email);
+  if(existing){if(existing.name===name&&existing.mobile===mobile)return {ok:true,id:existing.id};throw Error('A counsellor with this email already exists.');}
+  const record=add_('Counsellors',{name,email,mobile,active:true,created_at:now_(),updated_at:now_()});
+  audit_(c.u.email,'Counsellor created: '+record.id);return {ok:true,id:record.id};
+}
+function adminAllocationV47_(c){
+  const uid=student_(Number(c.d.uid)),raw=c.d.counsellor_id;
+  if(raw!==''&&raw!==null&&(!Number.isSafeInteger(Number(raw))||Number(raw)<1))throw Error('Invalid counsellor');
+  const id=raw===''||raw===null?null:Number(raw),old=get_('StudentOps',uid,{}),plan=studentPlan_(uid);
+  const record=id===null?null:lookupRows_('Counsellors','id',id)[0];
+  if(id!==null&&(!record||record.active!==true&&old.counsellor_id!==id))throw Error('Choose an active counsellor');
+  if(old.counsellor_id===id&&plan.counsellor===(record?.name||''))return {ok:true};
+  // The existing student's guidance field stays compatible with V46.
+  up_('Plans',uid,{counsellor:record?.name||''});
+  up_('StudentOps',uid,{counsellor_id:id,updated_at:now_()});
+  audit_(c.u.email,'Counsellor '+(id===null?'unassigned':'allocated '+id)+': student '+uid);
+  return {ok:true};
+}

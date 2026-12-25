@@ -3,8 +3,8 @@ import {spawnSync} from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-const base={ok:true,service:'EDMIIT V16 JSON OTP Sheets',protocol:16,accountModes:18,publicEnquiries:19,studentWorkspace:20,performanceRelease:46,authRelease:25,moduleRelease:46,journeyRelease:46,documentPolicy:'one-time-per-type-v1',universityCount:132,uploadsReady:true,ocrReady:true,ocrEnabled:false,ocrProbePassed:false};
-const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'edmiit-v46-gate-')),config=path.join(tmp,'deployment.json');
+const base={ok:true,service:'EDMIIT V16 JSON OTP Sheets',protocol:16,accountModes:18,publicEnquiries:19,studentWorkspace:20,performanceRelease:47,authRelease:25,moduleRelease:47,journeyRelease:46,adminOperationsRelease:47,documentPolicy:'one-time-per-type-v1',universityCount:132,uploadsReady:true,ocrReady:true,ocrEnabled:false,ocrProbePassed:false};
+const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'edmiit-v47-gate-')),config=path.join(tmp,'deployment.json');
 const old='https://script.google.com/macros/s/fixture-old/exec',next='https://script.google.com/macros/s/fixture-new/exec';
 fs.copyFileSync('verify-live.mjs',path.join(tmp,'verify-live.mjs'));
 fs.writeFileSync(config,JSON.stringify({appsScriptUrl:old,siteUrl:'https://www.edmiit.in/'}));
@@ -14,7 +14,7 @@ function run(patch={},strict=false,{getPatch={},postPatch={},args=[],expectedURL
  return spawnSync(process.execPath,['--import','data:text/javascript,'+encodeURIComponent(mock),path.join(tmp,'verify-live.mjs'),...(strict?['--require-ocr']:[]),...args],{encoding:'utf8'});
 }
 try{
- const paused=run();assert.equal(paused.status,0,paused.stderr);assert.match(paused.stderr,/optional Google cloud OCR paused/i);assert.match(paused.stdout,/performanceRelease=46, moduleRelease=46/);
+ const paused=run();assert.equal(paused.status,0,paused.stderr);assert.match(paused.stderr,/optional Google cloud OCR paused/i);assert.match(paused.stdout,/performanceRelease=47, moduleRelease=47/);
  assert.equal(run({},true).status,1);
  const enabled=run({ocrEnabled:true,ocrProbePassed:true},true);assert.equal(enabled.status,0,enabled.stderr);
  assert.equal(run({ocrEnabled:true,ocrProbePassed:false}).status,1);
@@ -24,6 +24,8 @@ try{
  assert.equal(run({performanceRelease:44,moduleRelease:44}).status,1);
  assert.equal(run({performanceRelease:45,moduleRelease:45}).status,1);
  assert.equal(run({journeyRelease:undefined}).status,1);
+ assert.equal(run({adminOperationsRelease:undefined}).status,1);
+ assert.equal(run({performanceRelease:46,moduleRelease:46}).status,1);
  assert.equal(run({moduleRelease:42}).status,1);
  assert.equal(run({documentPolicy:'replaceable'}).status,1);
  assert.equal(run({documentPolicy:undefined}).status,1);
@@ -37,5 +39,5 @@ try{
  const checked=run({},false,{args:['--url',next],expectedURL:next});assert.equal(checked.status,0,checked.stderr);assert.equal(fs.readFileSync(config,'utf8'),before);
  const updated=run({},false,{args:['--url',next,'--write-config'],expectedURL:next});assert.equal(updated.status,0,updated.stderr);assert.equal(JSON.parse(fs.readFileSync(config,'utf8')).appsScriptUrl,next);assert.match(updated.stdout,/saved to deployment.json/);
  assert.equal(run({},false,{expectedURL:next}).status,0);
- console.log('PASS: V46 live preflight requires both exact releases and policy, rejects V42/V44/stale POST, private storage failures, invalid /dev URLs; persists only a verified changed /exec URL; optional OCR remains independent.');
+ console.log('PASS: V47 live preflight requires both exact releases and policy, rejects V42/V44/stale POST, private storage failures, invalid /dev URLs; persists only a verified changed /exec URL; optional OCR remains independent.');
 }finally{fs.rmSync(tmp,{recursive:true,force:true});}

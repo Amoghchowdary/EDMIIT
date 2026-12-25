@@ -508,7 +508,9 @@
     "photoSource": "",
     "logoStatus": "cached source candidate; identity and reuse review pending",
     "photoStatus": "not retrieved",
-    "errors": []
+    "errors": [
+      "https://www.napier.ac.uk/: The operation was aborted due to timeout"
+    ]
   },
   {
     "id": 38,
@@ -841,9 +843,7 @@
     "photoSource": "",
     "logoStatus": "cached source candidate; identity and reuse review pending",
     "photoStatus": "not retrieved",
-    "errors": [
-      "https://www.nait.ca/: The operation was aborted due to timeout"
-    ]
+    "errors": []
   },
   {
     "id": 63,
