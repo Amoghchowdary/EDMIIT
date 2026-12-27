@@ -1,4 +1,4 @@
-// EDMIIT V47 | SINGLE-FILE GOOGLE APPS SCRIPT BACKEND
+// EDMIIT V56 | SINGLE-FILE GOOGLE APPS SCRIPT BACKEND
 // API entry points, independent functions, unchanged data schema.
 // Do not add duplicate legacy EDMIIT scripts to this project.
 
@@ -13,12 +13,13 @@ const VERSION = 'EDMIIT V16 JSON OTP Sheets'; // Protocol retained for backwards
 const ACCOUNT_MODES = 18;
 const PUBLIC_ENQUIRIES = 19;
 const STUDENT_WORKSPACE = 20;
-const PERFORMANCE_RELEASE = 47;
+const PERFORMANCE_RELEASE = 56;
 const AUTH_RELEASE = 25;
-const MODULE_RELEASE = 47;
+const MODULE_RELEASE = 56;
 const DOCUMENT_POLICY = 'one-time-per-type-v1';
 const JOURNEY_RELEASE = 46;
 const ADMIN_OPERATIONS_RELEASE = 47;
+const INTERNSHIP_RELEASE = 56;
 const LOOKUP_THRESHOLD = 250;
 let requestTables_ = null;
 let requestSheet_ = null;
@@ -44,7 +45,11 @@ Drafts: ["id","uid","kind","data"],
 Messages: ["id","uid","sender","body","created_at","attachment","client_request_id"],
 Audit: ["id","actor","action","created_at"],
 StudentOps: ["id","uid","student_id","counsellor_id","updated_at"],
-Counsellors: ["id","name","email","mobile","active","created_at","updated_at"]
+Counsellors: ["id","name","email","mobile","active","created_at","updated_at"],
+InternshipProfiles: ["id","uid","profile","updated_at"],
+InternshipPosts: ["id","roleId","sector","title","description","responsibilities","eligibility","location","mode","duration","compensation","deadline","status","revision","created","updated","published"],
+InternshipApplications: ["id","uid","jobId","jobTitle","jobSector","jobRevision","availability","motivation","status","created","updated","history"],
+InternshipEnquiries: ["id","requestId","name","email","phone","education","industry","message","status","created","updated"]
 };
 const DOCS = ['passport','ssc','inter','transcripts','cmm','provisional','degree','lor','sop','moi','english_test'];
 const APPLICATION_STATES = ['Submitted','Under review','Counselling','Application submitted','Application on hold','Offers pending','Conditional offer','Unconditional offer','Fee paid','Visa lodged','Visa granted','Enrolled','Visa refused','Rejected','Closed'];
@@ -290,7 +295,26 @@ function routeRegistry_() {
     'POST /api/admin/task-status': protectedRoute(adminTaskStatus_, 'admin', true, false, true),
     'POST /api/admin/fee': protectedRoute(adminFee_, 'admin', true, false, true),
     'POST /api/admin/fee-status': protectedRoute(adminFeeStatus_, 'admin', true, false, true),
-    'POST /api/intake/review': protectedRoute(reviewDocument_, 'admin', true, false, true)
+    'POST /api/intake/review': protectedRoute(reviewDocument_, 'admin', true, false, true),
+    'GET /api/internships/catalogue': publicRoute(c => ({sectors:INTERNSHIP_CATALOGUE_.sectors})),
+    'GET /api/internships/jobs': publicRoute(i56Jobs_),
+    'GET /api/internships/job': publicRoute(i56Job_),
+    'POST /api/internships/enquiry': publicRoute(i56Enquiry_,true),
+    'GET /api/internships/me': protectedRoute(i56Me_,'candidate',false,true),
+    'GET /api/internships/bootstrap': protectedRoute(i56CandidateBootstrap_,'candidate',false,true),
+    'POST /api/internships/profile': protectedRoute(i56SaveProfile_,'candidate',true,true),
+    'GET /api/internships/applications': protectedRoute(i56Applications_,'candidate',false,true),
+    'POST /api/internships/applications': protectedRoute(i56Apply_,'candidate',true,true),
+    'POST /api/internships/withdraw': protectedRoute(i56Withdraw_,'candidate',true,true),
+    'GET /api/internships/admin/bootstrap': protectedRoute(i56AdminBootstrap_,'admin'),
+    'GET /api/internships/admin/templates': protectedRoute(c => INTERNSHIP_CATALOGUE_,'admin'),
+    'GET /api/internships/admin/jobs': protectedRoute(i56AdminJobs_,'admin'),
+    'POST /api/internships/admin/jobs': protectedRoute(i56SaveJob_,'admin',true),
+    'GET /api/internships/admin/candidates': protectedRoute(i56AdminCandidates_,'admin'),
+    'GET /api/internships/admin/applications': protectedRoute(i56AdminApplications_,'admin'),
+    'GET /api/internships/admin/enquiries': protectedRoute(i56AdminEnquiries_,'admin'),
+    'POST /api/internships/admin/status': protectedRoute(i56AdminStatus_,'admin',true),
+    'POST /api/internships/admin/enquiry-status': protectedRoute(i56AdminEnquiryStatus_,'admin',true)
   };
 }
 
@@ -324,7 +348,8 @@ function executeRoute_(resolved, d, token) {
   if (route.role === 'student' && !student ||
       route.role === 'admin' && !admin ||
       route.role === 'both' && !student && !admin ||
-      route.role === 'any' && !['student', 'admin', 'enquiry'].includes(u.role)) {
+      route.role === 'candidate' && u.role!=='candidate' ||
+      route.role === 'any' && !['student', 'candidate', 'admin', 'enquiry'].includes(u.role)) {
     throw Error('Access denied');
   }
 
@@ -420,8 +445,8 @@ function authId_(id){
   return typeof id === 'string' && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(id);
 }
 function authPurpose_(d){
-  const e = email_(d.email),p = one_(d.purpose,['student','student-login','student-register','admin','enquiry']);
-  if(p === 'admin' && e !== ADMIN || p.startsWith('student') && e === ADMIN)authError_('ACCOUNT_MODE','Use the correct account sign-in');
+  const e = email_(d.email),p = one_(d.purpose,['student','student-login','student-register','candidate-login','candidate-register','admin','enquiry']);
+  if(p === 'admin' && e !== ADMIN || (p.startsWith('student')||p.startsWith('candidate')) && e === ADMIN)authError_('ACCOUNT_MODE','Use the correct account sign-in');
   return {e,p};
 }
 
@@ -564,12 +589,13 @@ function accountLimit_(email) {
 
 function accountCheck_(data) {
   const email = email_(data.email);
-  const purpose = one_(data.purpose, ['student-login', 'student-register']);
+  const purpose = one_(data.purpose, ['student-login', 'student-register','candidate-login','candidate-register']);
   accountLimit_(email);
   if (email === ADMIN) return {available: false, message: 'Use the appropriate account sign-in.'};
 
-  const exists = lookupRows_('Users', 'email', email).some(user => user.role === 'student');
-  if (purpose === 'student-register') {
+  const role=purpose.startsWith('candidate')?'candidate':'student';
+  const exists = lookupRows_('Users', 'email', email).some(user => user.role === role);
+  if (purpose.endsWith('-register')) {
     return exists
       ? {available: false, message: 'This email is already registered. Please sign in.'}
       : {available: true, message: 'Email available. Continue to verify it.'};
@@ -577,14 +603,14 @@ function accountCheck_(data) {
 
   return exists
     ? {available: true, message: 'Account found. Continue to verify your email.'}
-    : {available: false, message: 'No student account found. Please create an account.'};
+    : {available: false, message: 'No account found. Please create an account.'};
 }
 
 function checkAccountEligibility_(email, purpose) {
-  if (!['student-login', 'student-register'].includes(purpose)) return;
+  if (!['student-login','student-register','candidate-login','candidate-register'].includes(purpose)) return;
   const hint = accountCheck_({email, purpose});
   if (!hint.available) {
-    authError_(purpose === 'student-login' ? 'NO_ACCOUNT' : 'ACCOUNT_EXISTS', hint.message);
+    authError_(purpose.endsWith('-login') ? 'NO_ACCOUNT' : 'ACCOUNT_EXISTS', hint.message);
   }
 }
 
@@ -690,19 +716,19 @@ function recoverSession_(row, parts, verificationId, valid, token, email) {
 }
 
 function resolveVerifiedUser_(email, purpose) {
-  const role = purpose.startsWith('student') ? 'student' : purpose;
+  const role = purpose.startsWith('student') ? 'student' : purpose.startsWith('candidate') ? 'candidate' : purpose;
   if (purpose === 'enquiry') return {uid: 0, role};
 
-  let user = lookupRows_('Users', 'email', email)[0];
-  if (purpose === 'student-login' && !user) {
+  let user = lookupRows_('Users', 'email', email).find(x=>x.role===role);
+  if (purpose.endsWith('-login') && !user) {
     authError_('NO_ACCOUNT', 'No account exists for this verified email. Choose Create account.');
   }
-  if (purpose === 'student-register' && user) {
+  if (purpose.endsWith('-register') && user) {
     authError_('ACCOUNT_EXISTS', 'An account already exists for this verified email. Choose Sign in.');
   }
   if (!user) {
     user = add_('Users', {
-      email, name: role === 'admin' ? 'EDMIIT Operations' : 'Student',
+      email, name: role === 'admin' ? 'EDMIIT Operations' : role==='candidate'?'Candidate':'Student',
       role, created_at: now_()
     });
   }
@@ -1062,7 +1088,7 @@ function brandedMail_(to,subject,body,title,copy,code){
 }
 // OTP messages are deliberately small and attachment-free. Staff mail remains branded.
 function sendOtpEmail_(email, purpose, code) {
-  const action = purpose === 'student-register' ? 'create your account' : 'continue securely';
+  const action = purpose.endsWith('-register') ? 'create your account' : 'continue securely';
   const body = 'Your EDMIIT verification code is ' + code + '.\n\nEnter this code on the EDMIIT website to ' + action + '. It expires in 5 minutes. Never share this code. If you did not request it, ignore this email.';
   MailApp.sendEmail({to: email, subject: 'EDMIIT verification code', body, name: 'EDMIIT', replyTo: ADMIN, htmlBody: '<div style="font-family:Arial,sans-serif;color:#102548;max-width:440px;padding:24px;border:1px solid #e1e8f3;border-radius:12px"><div style="font-size:23px;font-weight:800;color:#092951">EDMIIT<span style="color:#ff8400">.</span></div><h2 style="font-size:18px">Your verification code</h2><p style="font-size:32px;letter-spacing:5px;font-weight:700;color:#0c2e58">'+code+'</p><p>This code expires in 5 minutes. Never share it.</p><p style="font-size:12px;color:#52647a">If you did not request this code, ignore this email. EDMIIT · International education guidance</p></div>'});
 }
@@ -3116,7 +3142,7 @@ function releaseInfo_(ok, mode) {
   ok, mode, service: VERSION, protocol: 16, accountModes: ACCOUNT_MODES,
   publicEnquiries: PUBLIC_ENQUIRIES, studentWorkspace: STUDENT_WORKSPACE,
   performanceRelease: PERFORMANCE_RELEASE, authRelease: AUTH_RELEASE,
-  moduleRelease: MODULE_RELEASE, documentPolicy: DOCUMENT_POLICY, journeyRelease:JOURNEY_RELEASE, adminOperationsRelease:ADMIN_OPERATIONS_RELEASE, universityCount: DIRECTORY_.length
+  moduleRelease: MODULE_RELEASE, documentPolicy: DOCUMENT_POLICY, journeyRelease:JOURNEY_RELEASE, adminOperationsRelease:ADMIN_OPERATIONS_RELEASE, internshipRelease:INTERNSHIP_RELEASE, universityCount: DIRECTORY_.length
   };
 }
 function ping_() {
@@ -3151,9 +3177,9 @@ function health_() {
     !!DriveApp.getFolderById(p.V14_DRIVE_ID);
     if (ready) MailApp.getRemainingDailyQuota();
     let uploadsReady=false;try{uploadsReady=!!(p.V14_UPLOADS_ENABLED==='YES'&&privateUploadFolder_(p.V14_DRIVE_ID));}catch(_){}
-    return {...releaseInfo_(!!ready, 'deep'),uploadsReady,ocrReady:uploadsReady&&ocrAvailable_(),ocrProbePassed:ocrEnabled_(),ocrEnabled:ocrEnabled_(),ocrEngine:ocrMode_()};
+    return {...releaseInfo_(!!ready, 'deep'),internshipsReady:!!ready,uploadsReady,ocrReady:uploadsReady&&ocrAvailable_(),ocrProbePassed:ocrEnabled_(),ocrEnabled:ocrEnabled_(),ocrEngine:ocrMode_()};
   } catch (_) {
-    return {...releaseInfo_(false, 'deep'),uploadsReady:false,ocrReady:false,ocrProbePassed:false,ocrEnabled:false};
+    return {...releaseInfo_(false, 'deep'),internshipsReady:false,uploadsReady:false,ocrReady:false,ocrProbePassed:false,ocrEnabled:false};
   }
 }
 
@@ -3180,7 +3206,7 @@ function reportCheck_(name, inspect) {
 function checkRouting() {
   return reportCheck_('Routing', () => {
     const routes = routeRegistry_();
-    return {ok: Object.keys(routes).length === 49 && Object.values(routes).every(r => typeof r.handler === 'function'), routes: Object.keys(routes).length};
+    return {ok: Object.keys(routes).length === 68 && Object.values(routes).every(r => typeof r.handler === 'function'), routes: Object.keys(routes).length};
   });
 }
 function checkDatabase() {
@@ -3593,7 +3619,7 @@ function upgradeV45(){
   const compatible=Object.values(tableCheck_(p,Object.keys(SCHEMA))).every(Boolean);
   if(!compatible)setupEdmiit_();
   const result=health_();
-  const report={check:'V47 backend upgrade',...result,ok:result.ok===true&&result.uploadsReady===true,schemaChanged:!compatible,readyToDeploy:result.ok===true&&result.uploadsReady===true};
+  const report={check:'V56 backend upgrade',...result,ok:result.ok===true&&result.uploadsReady===true,schemaChanged:!compatible,readyToDeploy:result.ok===true&&result.uploadsReady===true};
   console.log(JSON.stringify(report,null,2));
   return report;
 }
@@ -3780,3 +3806,1319 @@ function adminAllocationV47_(c){
   audit_(c.u.email,'Counsellor '+(id===null?'unassigned':'allocated '+id)+': student '+uid);
   return {ok:true};
 }
+
+// ============================================================================
+// 16 | INTERNSHIP OPERATIONS (V56)
+// ============================================================================
+const INTERNSHIP_CATALOGUE_ = {
+  "sectors": [
+    "Banking & fintech",
+    "Business & consulting",
+    "Customer service & retail",
+    "Design & creative",
+    "Education & research",
+    "Engineering & infrastructure",
+    "Finance & accounting",
+    "Healthcare & life sciences",
+    "Human resources",
+    "Legal & compliance",
+    "Marketing & communications",
+    "Other",
+    "Real estate & construction",
+    "Supply chain & logistics",
+    "Technology & software",
+    "Travel & hospitality"
+  ],
+  "roles": [
+    {
+      "id": "t001",
+      "sector": "Finance & accounting",
+      "title": "ROC COMPLIANCE ANALYST INTERN",
+      "description": "Assist the compliance team in organizing corporate records, statutory registers and filing calendars. Learn to assemble documentation for MCA submissions, flag missing approvals and prepare return and incorporation workings for qualified reviewers rather than filing independently.",
+      "responsibilities": "Collect documents, maintain registers, learn the MCA portal\nDraft annual returns, director and charge forms for review\nRun a compliance calendar for a set of companies; prepare incorporation files end to end",
+      "suggestedSkills": [
+        "Corporate records",
+        "MCA portal familiarity",
+        "Excel",
+        "Document review"
+      ]
+    },
+    {
+      "id": "t002",
+      "sector": "Finance & accounting",
+      "title": "COST ANALYST INTERN",
+      "description": "Help turn raw expenditure information into useful product and project cost records. Classify direct and indirect costs, trace variances against budgets and develop evidence-based cost-control suggestions for review by the finance team.",
+      "responsibilities": "Classify costs, build basic cost sheets\nProduct and project costing, variance analysis\nBuild a cost-control model and present savings to the client",
+      "suggestedSkills": [
+        "Cost accounting",
+        "Spreadsheet models",
+        "Variance analysis",
+        "Attention to detail"
+      ]
+    },
+    {
+      "id": "t003",
+      "sector": "Finance & accounting",
+      "title": "FINANCIAL ANALYST INTERN",
+      "description": "Support financial analysis by organizing statements, checking model inputs and interpreting ratios. Develop forecast scenarios and draft project-finance workings so experienced analysts can assess funding requirements, assumptions and lender questions.",
+      "responsibilities": "Data entry in models, ratio analysis\nBuild projections, DPR and CMA data for bank loans\nOwn a full funding model with scenarios and lender queries",
+      "suggestedSkills": [
+        "Financial statements",
+        "Excel modelling",
+        "Ratio analysis",
+        "Scenario analysis"
+      ]
+    },
+    {
+      "id": "t004",
+      "sector": "Finance & accounting",
+      "title": "GST ANALYST INTERN",
+      "description": "Support indirect-tax documentation by checking invoices, GSTIN records and tax-rate workings. Learn reconciliation of sales, purchase and input-credit records and prepare return workings or exception lists for review by an authorized tax professional.",
+      "responsibilities": "Sort invoices, check GSTINs and tax rates\nPrepare GSTR-1 and GSTR-3B workings; reconcile input credit\nHandle a client group's returns file; draft notice replies for review",
+      "suggestedSkills": [
+        "Invoice review",
+        "GST concepts",
+        "Reconciliation",
+        "Spreadsheet accuracy"
+      ]
+    },
+    {
+      "id": "t005",
+      "sector": "Finance & accounting",
+      "title": "INCOME TAX ANALYST INTERN",
+      "description": "Assist with income-tax data collection and computation worksheets using authorized or sample records. Learn to reconcile Form 16, AIS and 26AS entries and draft return or TDS workings that a qualified tax professional can review.",
+      "responsibilities": "Collect Form 16, AIS and 26AS data; build computation sheets\nPrepare individual and firm ITR drafts and TDS returns\nPrepare company tax workings; draft notice replies for review",
+      "suggestedSkills": [
+        "Income-tax basics",
+        "Excel",
+        "Reconciliation",
+        "Confidential document handling"
+      ]
+    },
+    {
+      "id": "t006",
+      "sector": "Finance & accounting",
+      "title": "ACCOUNTS EXECUTIVE INTERN",
+      "description": "Build foundational accounting skills through voucher classification, ledger checks and bank reconciliations. Support ageing reports, month-end schedules and trial-balance preparation while learning how reliable records flow into financial reporting.",
+      "responsibilities": "Voucher entry, bank reconciliation in Tally\nMonth-end closing, debtor and creditor ageing\nFinalise trial balance and draft financial statements for review",
+      "suggestedSkills": [
+        "Bookkeeping",
+        "Tally basics",
+        "Bank reconciliation",
+        "Account classification"
+      ]
+    },
+    {
+      "id": "t007",
+      "sector": "Finance & accounting",
+      "title": "INTERNAL AUDIT ANALYST INTERN",
+      "description": "Assist internal audit reviewers in gathering evidence and testing sample transactions against documented controls. Learn to map business processes, record exceptions objectively and draft findings that distinguish observed evidence from recommendations.",
+      "responsibilities": "Vouching, checklist testing\nTest controls, document process gaps\nLead one audit area and draft findings for review",
+      "suggestedSkills": [
+        "Audit documentation",
+        "Sampling",
+        "Process mapping",
+        "Control testing"
+      ]
+    },
+    {
+      "id": "t008",
+      "sector": "Finance & accounting",
+      "title": "MIS & BI ANALYST INTERN",
+      "description": "Transform operational records into reliable management reports. Learn to clean datasets, define consistent indicators, visualize trends and build repeatable reporting workflows that enable reviewers to investigate exceptions rather than relying on manual compilation.",
+      "responsibilities": "Clean data, Excel reports\nBuild Power BI or web dashboards\nAutomate a monthly reporting pack end to end",
+      "suggestedSkills": [
+        "Excel",
+        "Data cleaning",
+        "Power BI fundamentals",
+        "KPI design"
+      ]
+    },
+    {
+      "id": "t009",
+      "sector": "Finance & accounting",
+      "title": "STARTUP CONSULTANT INTERN",
+      "description": "Explore the practical steps involved in setting up and developing an early-stage business. Assist with market research, entity comparisons, scheme documentation and funding-readiness materials; organize evidence for a senior consultant's review.",
+      "responsibilities": "Research schemes, entity types and markets\nDraft Startup India, MSME and funding documents\nManage a founder's file from incorporation to first funding pitch",
+      "suggestedSkills": [
+        "Market research",
+        "Business documentation",
+        "Spreadsheet analysis",
+        "Presentation writing"
+      ]
+    },
+    {
+      "id": "t010",
+      "sector": "Finance & accounting",
+      "title": "FINANCE AUTOMATION ENGINEER INTERN",
+      "description": "Support finance automation by mapping repetitive data-entry and reconciliation steps. Prototype supervised workflows for invoice extraction, exception checks and reminders, then document accuracy, fallback procedures and human approval requirements.",
+      "responsibilities": "Map manual steps, test AI invoice reading\nBuild workflows for reconciliation, reminders and data entry\nDeliver an end-to-end automation with error checks and human review",
+      "suggestedSkills": [
+        "Process design",
+        "API basics",
+        "Spreadsheet automation",
+        "Test cases"
+      ]
+    },
+    {
+      "id": "t011",
+      "sector": "Technology & software",
+      "title": "AI AUTOMATION ENGINEER INTERN",
+      "description": "Develop practical agent-based automation prototypes using approved APIs, documents and tool calls. Work on prompt behavior, structured outputs and error handling before assembling supervised workflows with logs and clear approval checkpoints.",
+      "responsibilities": "Prompt design, simple API calls\nBuild agents that use tools, documents and databases\nShip a monitored multi-step agent with human approval points",
+      "suggestedSkills": [
+        "Python or JavaScript",
+        "API fundamentals",
+        "Prompt design",
+        "Testing"
+      ]
+    },
+    {
+      "id": "t012",
+      "sector": "Technology & software",
+      "title": "WORKFLOW AUTOMATION DEVELOPER INTERN",
+      "description": "Learn to convert repetitive business procedures into reliable integrations. Map inputs, triggers and outputs, build low-code or scripted connections between approved systems and verify retries, duplicate handling and alerting before handover.",
+      "responsibilities": "Document processes; build simple n8n, Zapier or Make flows\nConnect CRM, email, WhatsApp and accounts systems\nDeliver a complete client workflow with logs and failure alerts",
+      "suggestedSkills": [
+        "Process mapping",
+        "n8n or equivalent",
+        "REST APIs",
+        "Error handling"
+      ]
+    },
+    {
+      "id": "t013",
+      "sector": "Technology & software",
+      "title": "FULL STACK AI DEVELOPER INTERN",
+      "description": "Support software feature development across frontend interfaces, backend services and data storage. Practice Git reviews, accessibility, API integration and automated testing while learning to use AI coding assistance responsibly and validate its output.",
+      "responsibilities": "HTML, JavaScript, Git; small bug fixes\nBuild features, APIs and databases with AI coding tools\nShip and support a live module with tests and code review",
+      "suggestedSkills": [
+        "HTML/CSS",
+        "JavaScript",
+        "Git",
+        "API and SQL basics"
+      ]
+    },
+    {
+      "id": "t014",
+      "sector": "Technology & software",
+      "title": "LLM ENGINEER INTERN",
+      "description": "Investigate language-model behavior through structured datasets, benchmark prompts and controlled experiments. Learn evaluation design, compare fine-tuning or retrieval approaches, and document quality, latency, cost and safety trade-offs without assuming any model is correct.",
+      "responsibilities": "Label data, write test prompts\nFine-tune open models; build evaluation sets\nCompare models on cost, quality and safety; recommend one for release",
+      "suggestedSkills": [
+        "Python",
+        "Data preparation",
+        "LLM evaluation",
+        "Experiment tracking"
+      ]
+    },
+    {
+      "id": "t015",
+      "sector": "Technology & software",
+      "title": "DATA SCIENTIST INTERN",
+      "description": "Support a data science project from a clear research question to reproducible analysis. Clean and visualize data, assess statistical assumptions, train suitable baseline models and explain limitations to reviewers using evidence and reproducible notebooks.",
+      "responsibilities": "Clean datasets, exploratory analysis\nStatistical tests, predictive models\nLead a research question from data collection to final report",
+      "suggestedSkills": [
+        "Python",
+        "Statistics",
+        "Data visualization",
+        "Model validation"
+      ]
+    },
+    {
+      "id": "t016",
+      "sector": "Technology & software",
+      "title": "QA AUTOMATION ENGINEER INTERN",
+      "description": "Help improve release reliability by translating requirements into test scenarios. Build automated browser and API checks, reproduce failures, track defects and learn how regression tests and pipeline gates protect important application workflows.",
+      "responsibilities": "Write test cases, report bugs\nAutomate web and API tests\nOwn a release's test plan and automated pipeline",
+      "suggestedSkills": [
+        "Test design",
+        "Playwright or equivalent",
+        "API testing",
+        "Git"
+      ]
+    },
+    {
+      "id": "t017",
+      "sector": "Technology & software",
+      "title": "CLOUD & DEVOPS ENGINEER INTERN",
+      "description": "Learn how software is built, deployed and operated using controlled environments. Assist with container images, CI/CD workflows, service health checks, rollback and backup procedures while documenting resource usage and security configurations.",
+      "responsibilities": "Linux, networking, cloud basics\nBuild CI/CD pipelines and containers\nRun a deployment with monitoring, backup and cost control",
+      "suggestedSkills": [
+        "Linux",
+        "Git",
+        "Docker",
+        "Networking basics"
+      ]
+    },
+    {
+      "id": "t018",
+      "sector": "Technology & software",
+      "title": "CYBERSECURITY ANALYST INTERN",
+      "description": "Support defensive security reviews within explicitly authorized systems. Learn access-control checks, safe vulnerability reporting and evidence collection, then help prepare remediation priorities and incident-response documentation without accessing systems outside the approved scope.",
+      "responsibilities": "Security basics, access reviews\nVulnerability scans on own, authorised systems\nPrepare a security review and incident response plan",
+      "suggestedSkills": [
+        "Networking",
+        "Access controls",
+        "Defensive security",
+        "Report writing"
+      ]
+    },
+    {
+      "id": "t019",
+      "sector": "Technology & software",
+      "title": "AI BUSINESS ANALYST INTERN",
+      "description": "Help translate business problems into requirements for AI-enabled software. Conduct structured discovery, map current workflows, draft user stories and acceptance criteria, then evaluate whether a prototype solves the problem through meaningful usage and outcome measures.",
+      "responsibilities": "Record requirements, map processes\nWrite user stories; test AI use cases with users\nOwn a feature from problem to launch metrics",
+      "suggestedSkills": [
+        "Requirements analysis",
+        "Process mapping",
+        "User stories",
+        "Analytics"
+      ]
+    },
+    {
+      "id": "t020",
+      "sector": "Technology & software",
+      "title": "ERP IMPLEMENTATION CONSULTANT INTERN",
+      "description": "Support an ERP implementation by learning business modules, validating master data and preparing configuration checklists. Assist with migration reconciliation, user acceptance testing and training notes, with deployment decisions made by experienced implementation staff.",
+      "responsibilities": "Learn modules, load master data\nConfigure, migrate data, train users\nRun a small client go-live under supervision",
+      "suggestedSkills": [
+        "ERP fundamentals",
+        "Master data",
+        "Process mapping",
+        "UAT"
+      ]
+    },
+    {
+      "id": "t021",
+      "sector": "Technology & software",
+      "title": "MIS & BI ANALYST INTERN",
+      "description": "Help business stakeholders convert fragmented spreadsheets into meaningful reports. Define metrics with users, create dashboards with consistent filters and maintain data-quality checks so recurring review packs remain understandable and reliable.",
+      "responsibilities": "Clean data, Excel reports\nBuild Power BI or web dashboards\nAutomate a monthly reporting pack end to end",
+      "suggestedSkills": [
+        "Excel",
+        "Power BI or similar",
+        "Data quality",
+        "Communication"
+      ]
+    },
+    {
+      "id": "t022",
+      "sector": "Technology & software",
+      "title": "PROJECT COORDINATOR INTERN",
+      "description": "Support delivery planning by maintaining task boards, meeting decisions and dependency registers. Learn to flag schedule risks early, coordinate action owners and prepare concise progress updates so project leads can make informed delivery decisions.",
+      "responsibilities": "Track tasks, record meetings\nManage sprint boards, risks and client updates\nCoordinate a full delivery cycle",
+      "suggestedSkills": [
+        "Task planning",
+        "Meeting notes",
+        "Risk tracking",
+        "Communication"
+      ]
+    },
+    {
+      "id": "t023",
+      "sector": "Human resources",
+      "title": "IT RECRUITER INTERN",
+      "description": "Assist recruitment operations with approved sourcing channels, candidate communications and interview coordination. Learn to draft role-related screening criteria, keep candidate information confidential and maintain fair, human-led evaluation records throughout a hiring campaign.",
+      "responsibilities": "Source profiles, schedule interviews\nScreen candidates; build recruitment workflows\nRun a hiring drive end to end with human decisions at each stage",
+      "suggestedSkills": [
+        "Recruitment basics",
+        "Communication",
+        "ATS familiarity",
+        "Privacy"
+      ]
+    },
+    {
+      "id": "t024",
+      "sector": "Real estate & construction",
+      "title": "REAL ESTATE SALES EXECUTIVE INTERN",
+      "description": "Learn the property enquiry lifecycle from initial conversation to site visit and documentation. Assist with explaining approved project information, maintaining follow-up records and preparing visit schedules while escalating pricing, legal or booking commitments to authorized staff.",
+      "responsibilities": "Product knowledge, enquiry handling\nSite visits, client documentation\nRun a launch event or channel partner programme",
+      "suggestedSkills": [
+        "Customer communication",
+        "CRM",
+        "Property basics",
+        "Follow-ups"
+      ]
+    },
+    {
+      "id": "t025",
+      "sector": "Marketing & communications",
+      "title": "DIGITAL MARKETING EXECUTIVE INTERN",
+      "description": "Support township marketing through campaign research, content planning and lead-oriented creative work. Learn to track ad performance, search visibility and enquiry quality, test approved campaign variants and report spending and results without promising conversions.",
+      "responsibilities": "Content calendars, design tools, keywords\nRun ads, SEO and lead campaigns with AI tools\nOwn a campaign's budget, funnel and results",
+      "suggestedSkills": [
+        "Content planning",
+        "SEO fundamentals",
+        "Campaign analytics",
+        "Design tools"
+      ]
+    },
+    {
+      "id": "t026",
+      "sector": "Real estate & construction",
+      "title": "CRM AUTOMATION EXECUTIVE INTERN",
+      "description": "Help improve prospect follow-up by standardizing lead records and mapping enquiry-to-booking stages. Prototype consent-aware CRM reminders, routing and visit scheduling; build dashboards that identify missed handoffs for the sales team's review.",
+      "responsibilities": "Clean lead data, use CRM\nAutomate follow-ups, site visits and lead scoring\nOwn the enquiry-to-booking pipeline and dashboard",
+      "suggestedSkills": [
+        "CRM",
+        "Workflow automation",
+        "Data quality",
+        "Lead reporting"
+      ]
+    },
+    {
+      "id": "t027",
+      "sector": "Real estate & construction",
+      "title": "LAND DOCUMENTATION EXECUTIVE INTERN",
+      "description": "Assist in organizing land and project records for professional due diligence. Learn to index title-chain materials, encumbrance and revenue documents, identify missing evidence and create ownership-flow diagrams for an advocate's review without issuing legal opinions.",
+      "responsibilities": "Collect EC, link documents and revenue records\nPrepare title flow charts for an advocate's review\nMaintain a complete project document file and gap list",
+      "suggestedSkills": [
+        "Document management",
+        "Property records",
+        "Excel",
+        "Due diligence basics"
+      ]
+    },
+    {
+      "id": "t028",
+      "sector": "Engineering & infrastructure",
+      "title": "SITE ENGINEER INTERN",
+      "description": "Support supervised construction monitoring by interpreting drawings, assisting measurements and maintaining site diaries. Learn to document progress, quality observations and safety concerns, and coordinate work-package information without taking independent engineering sign-off responsibility.",
+      "responsibilities": "Read drawings, site measurement, safety induction\nDaily progress reports, quality checks\nCoordinate a work package under the site engineer",
+      "suggestedSkills": [
+        "Drawing interpretation",
+        "Measurement",
+        "Site documentation",
+        "Safety awareness"
+      ]
+    },
+    {
+      "id": "t029",
+      "sector": "Engineering & infrastructure",
+      "title": "GIS & DRONE SURVEY ANALYST INTERN",
+      "description": "Learn geospatial workflows for plotting site boundaries and processing authorized survey measurements. Assist with coordinate checks and map preparation, and learn how licensed operators collect imagery and assess quality before digital site models are reviewed.",
+      "responsibilities": "QGIS basics, plot mapping\nProcess survey data; prepare layout maps\nDeliver a digital site model with a licensed drone operator",
+      "suggestedSkills": [
+        "QGIS",
+        "Coordinate systems",
+        "Survey data",
+        "Map preparation"
+      ]
+    },
+    {
+      "id": "t030",
+      "sector": "Real estate & construction",
+      "title": "PROJECT FINANCE ANALYST INTERN",
+      "description": "Support project financial planning by organizing development cost, sales and funding assumptions. Build cash-flow scenarios, document sensitivity to schedule and sales changes and prepare evidence for senior analysts reviewing financing options.",
+      "responsibilities": "Collect cost and sales data\nPrepare projections and loan documents\nOwn a project cash flow model and lender query list",
+      "suggestedSkills": [
+        "Excel modelling",
+        "Project cash flow",
+        "Cost tracking",
+        "Scenario analysis"
+      ]
+    },
+    {
+      "id": "t031",
+      "sector": "Banking & fintech",
+      "title": "AI MODEL ENGINEER INTERN",
+      "description": "Explore model-development practices using approved financial or sample datasets. Prepare training inputs, compare controlled experiments and evaluate model performance and limitations, with deployment decisions subject to review and documented model-risk checks.",
+      "responsibilities": "Python, PyTorch basics; prepare training data\nTrain and fine-tune models; run controlled experiments\nOwn a model from data to evaluation report and deployment",
+      "suggestedSkills": [
+        "Python",
+        "PyTorch basics",
+        "Statistics",
+        "Model evaluation"
+      ]
+    },
+    {
+      "id": "t032",
+      "sector": "Banking & fintech",
+      "title": "LLM ENGINEER INTERN",
+      "description": "Support language-model evaluation for financial-information workflows, focusing on factual consistency and traceability to approved sources. Learn dataset design, retrieval quality and cost/latency measurement while documenting failure cases and human-review boundaries.",
+      "responsibilities": "Label data, write test prompts\nFine-tune open models; build evaluation sets\nCompare models on cost, quality and safety; recommend one for release",
+      "suggestedSkills": [
+        "Python",
+        "LLM evaluation",
+        "Retrieval basics",
+        "Data annotation"
+      ]
+    },
+    {
+      "id": "t033",
+      "sector": "Banking & fintech",
+      "title": "AI AUTOMATION ENGINEER INTERN",
+      "description": "Prototype AI-assisted financial operations and information workflows using approved data sources. Map task boundaries, design structured outputs and test exception handling with human approval for consequential actions, while avoiding unsupported financial recommendations.",
+      "responsibilities": "Prompt design, simple API calls\nBuild agents that use tools, documents and databases\nShip a monitored multi-step agent with human approval points",
+      "suggestedSkills": [
+        "Prompt design",
+        "API integration",
+        "Workflow modelling",
+        "Audit logging"
+      ]
+    },
+    {
+      "id": "t034",
+      "sector": "Banking & fintech",
+      "title": "DATA SCIENTIST INTERN",
+      "description": "Investigate questions using structured financial or operational datasets. Practice cleaning, exploratory analysis, baseline modelling and leakage-aware validation; explain assumptions, uncertainty and model limitations through reproducible analysis.",
+      "responsibilities": "Clean datasets, exploratory analysis\nStatistical tests, predictive models\nLead a research question from data collection to final report",
+      "suggestedSkills": [
+        "Python",
+        "Statistics",
+        "Data visualization",
+        "Validation"
+      ]
+    },
+    {
+      "id": "t035",
+      "sector": "Banking & fintech",
+      "title": "DATA ENGINEER INTERN",
+      "description": "Assist in constructing reliable data ingestion and transformation workflows from approved financial sources. Learn schema validation, scheduling, deduplication, source provenance and failure monitoring while respecting source licensing and data-access boundaries.",
+      "responsibilities": "Python, SQL; extract from permitted sources\nBuild scheduled scrapers, cleaning and storage pipelines\nRun a monitored high-volume pipeline with source and consent records",
+      "suggestedSkills": [
+        "Python",
+        "SQL",
+        "ETL",
+        "Data validation"
+      ]
+    },
+    {
+      "id": "t036",
+      "sector": "Banking & fintech",
+      "title": "MLOPS ENGINEER INTERN",
+      "description": "Support the operational side of machine-learning systems by packaging models and documenting deployment environments. Learn versioning, health monitoring, controlled rollback and compute-cost analysis in supervised infrastructure rather than making unsupervised production releases.",
+      "responsibilities": "Git, Docker, Linux basics\nPackage models, set up deployment pipelines\nRun live models with monitoring, rollback and GPU cost control",
+      "suggestedSkills": [
+        "Docker",
+        "Git",
+        "Linux",
+        "Model monitoring"
+      ]
+    },
+    {
+      "id": "t037",
+      "sector": "Banking & fintech",
+      "title": "CREDIT RISK ANALYST INTERN",
+      "description": "Learn how credit-risk models organize applicant and portfolio evidence in a controlled learning environment. Support ratio analysis, scorecard validation and exception testing, documenting performance, bias and limitations; lending decisions remain with authorized professionals.",
+      "responsibilities": "Study loan data and risk ratios\nBuild scorecards and fraud rules\nValidate a risk model and present its limits and bias checks",
+      "suggestedSkills": [
+        "Statistics",
+        "Credit-risk concepts",
+        "Excel or Python",
+        "Model validation"
+      ]
+    },
+    {
+      "id": "t038",
+      "sector": "Banking & fintech",
+      "title": "KYC & AML ANALYST INTERN",
+      "description": "Assist with identity-verification and screening process documentation using authorized or synthetic records. Learn exception escalation, record retention and audit-trail requirements while avoiding independent determinations or disclosure of sensitive customer information.",
+      "responsibilities": "KYC document checks, screening basics\nException handling, regulatory tracking\nDesign an automated KYC process with audit trail",
+      "suggestedSkills": [
+        "KYC/AML fundamentals",
+        "Documentation",
+        "Data privacy",
+        "Exception review"
+      ]
+    },
+    {
+      "id": "t039",
+      "sector": "Banking & fintech",
+      "title": "FULL STACK AI DEVELOPER INTERN",
+      "description": "Contribute to financial software interfaces and supporting API features. Learn to handle authenticated requests, validate and present data correctly, test user workflows and document code changes so financial information is presented with appropriate context and permissions.",
+      "responsibilities": "HTML, JavaScript, Git; small bug fixes\nBuild features, APIs and databases with AI coding tools\nShip and support a live module with tests and code review",
+      "suggestedSkills": [
+        "JavaScript",
+        "API development",
+        "Database basics",
+        "Testing"
+      ]
+    },
+    {
+      "id": "t040",
+      "sector": "Banking & fintech",
+      "title": "AI GOVERNANCE ANALYST INTERN",
+      "description": "Help maintain documentation for AI systems, datasets and permitted uses. Learn to design checks for privacy, errors and bias, record incidents and prepare model-release evidence so experienced reviewers can evaluate whether safeguards are adequate.",
+      "responsibilities": "Record models, datasets and permissions\nTest for bias, privacy and wrong answers\nPrepare a full model risk file and release checklist",
+      "suggestedSkills": [
+        "Model documentation",
+        "Risk assessment",
+        "Privacy",
+        "Evaluation design"
+      ]
+    },
+    {
+      "id": "t041",
+      "sector": "Travel & hospitality",
+      "title": "TRAVEL AI DEVELOPER INTERN",
+      "description": "Explore AI-supported itinerary planning by structuring destination, preference and schedule data. Build supervised prototypes for itinerary suggestions, test feasibility and factual consistency, and design handoffs to travel staff for availability or booking confirmation.",
+      "responsibilities": "Build destination data, test itineraries\nDevelop an AI itinerary builder and chat assistant\nLaunch an assistant connected to live inventory, with staff checks",
+      "suggestedSkills": [
+        "Python or JavaScript",
+        "Prompt design",
+        "Travel data",
+        "API testing"
+      ]
+    },
+    {
+      "id": "t042",
+      "sector": "Travel & hospitality",
+      "title": "TRAVEL API DEVELOPER INTERN",
+      "description": "Assist travel integration development using approved documentation and booking sandboxes. Learn request and response mapping, search availability, error handling and the logic of cancellation and refund flows without making real payments or bookings in the test environment.",
+      "responsibilities": "Learn GDS, hotel and flight API basics\nIntegrate search, booking and payment sandboxes\nDeliver a booking flow with cancellation and refund handling",
+      "suggestedSkills": [
+        "REST APIs",
+        "JSON",
+        "Web development",
+        "Integration testing"
+      ]
+    },
+    {
+      "id": "t043",
+      "sector": "Travel & hospitality",
+      "title": "TRAVEL PRICING ANALYST INTERN",
+      "description": "Investigate travel-package pricing using historical fare, seasonal and cost information. Build worksheets to compare demand assumptions, vendor costs and different margin scenarios, then communicate limitations to the travel pricing team before offers are approved.",
+      "responsibilities": "Collect fare and season data\nDemand forecasts, competitor price tracking\nBuild and test a package pricing model",
+      "suggestedSkills": [
+        "Excel",
+        "Pricing basics",
+        "Forecasting",
+        "Data analysis"
+      ]
+    },
+    {
+      "id": "t044",
+      "sector": "Travel & hospitality",
+      "title": "DATA ENGINEER INTERN",
+      "description": "Support destination, inventory or travel-operations data workflows from authorized sources. Learn to standardize inconsistent dates, currencies and location fields, validate records, schedule updates and monitor failures so downstream reports use reliable information.",
+      "responsibilities": "Python, SQL; extract from permitted sources\nBuild scheduled scrapers, cleaning and storage pipelines\nRun a monitored high-volume pipeline with source and consent records",
+      "suggestedSkills": [
+        "Python",
+        "SQL",
+        "ETL",
+        "Data quality"
+      ]
+    },
+    {
+      "id": "t045",
+      "sector": "Travel & hospitality",
+      "title": "WORKFLOW AUTOMATION DEVELOPER INTERN",
+      "description": "Help travel staff reduce repetitive booking and confirmation tasks through supervised automation. Map customer and vendor handoffs, test reminders and duplicate prevention, and ensure exception paths route to staff before consequential actions occur.",
+      "responsibilities": "Document processes; build simple n8n, Zapier or Make flows\nConnect CRM, email, WhatsApp and accounts systems\nDeliver a complete client workflow with logs and failure alerts",
+      "suggestedSkills": [
+        "Automation tools",
+        "API integration",
+        "Process mapping",
+        "Error handling"
+      ]
+    },
+    {
+      "id": "t046",
+      "sector": "Travel & hospitality",
+      "title": "TRAVEL OPERATIONS EXECUTIVE INTERN",
+      "description": "Support the daily coordination of tour operations by organizing bookings, vouchers and traveler document checklists. Learn vendor follow-up, confirmation tracking and itinerary change documentation, escalating unresolved exceptions to experienced operations staff.",
+      "responsibilities": "Bookings, vouchers, document checklists\nVendor coordination; automate confirmations and reminders\nRun a group tour's operations file end to end",
+      "suggestedSkills": [
+        "Operations tracking",
+        "Spreadsheet skills",
+        "Vendor communication",
+        "Documentation"
+      ]
+    },
+    {
+      "id": "t047",
+      "sector": "Travel & hospitality",
+      "title": "TRAVEL CONSULTANT INTERN",
+      "description": "Assist travel planning by comparing destinations, assembling draft itineraries and calculating package costs. Learn customer discovery, quotation preparation and follow-up while checking assumptions such as availability, timing and inclusions with authorized travel staff.",
+      "responsibilities": "Research destinations, prepare quotes\nDesign packages, handle enquiries through CRM\nOwn a tour product from costing to sale",
+      "suggestedSkills": [
+        "Destination research",
+        "Costing",
+        "Communication",
+        "CRM"
+      ]
+    },
+    {
+      "id": "t048",
+      "sector": "Travel & hospitality",
+      "title": "VISA DOCUMENTATION EXECUTIVE INTERN",
+      "description": "Help organize visa application evidence and country-specific checklists using current official requirements supplied by reviewers. Track missing documents, flag discrepancies and protect applicant information; final advice, eligibility and submissions remain with authorized staff.",
+      "responsibilities": "Learn checklists by country\nPrepare application files for review\nManage a group's document tracker and exceptions",
+      "suggestedSkills": [
+        "Document review",
+        "Checklist management",
+        "Confidentiality",
+        "Communication"
+      ]
+    },
+    {
+      "id": "t049",
+      "sector": "Technology & software",
+      "title": "AI MODEL ENGINEER INTERN",
+      "description": "Learn the model lifecycle for software use cases from dataset preparation to controlled training experiments. Compare evaluation metrics, record configurations and investigate errors, with any release requiring documented review and reproducible results.",
+      "responsibilities": "Python, PyTorch basics; prepare training data\nTrain and fine-tune models; run controlled experiments\nOwn a model from data to evaluation report and deployment",
+      "suggestedSkills": [
+        "Python",
+        "PyTorch basics",
+        "Experiment tracking",
+        "Evaluation"
+      ]
+    },
+    {
+      "id": "t050",
+      "sector": "Technology & software",
+      "title": "PYTHON DEVELOPER INTERN",
+      "description": "Assist Python service development through small scripts, SQL queries and API tasks. Practice structured error handling, unit tests, readable modules and code review, then learn monitoring and documentation for maintained backend services.",
+      "responsibilities": "Python scripts, Git, SQL\nBuild APIs, background jobs and integrations\nOwn a production service with tests and monitoring",
+      "suggestedSkills": [
+        "Python",
+        "Git",
+        "SQL",
+        "REST API basics"
+      ]
+    },
+    {
+      "id": "t051",
+      "sector": "Technology & software",
+      "title": "DATA ENGINEER INTERN",
+      "description": "Support reliable data platforms by developing supervised extraction, transformation and storage workflows. Learn to define schemas, manage incremental updates, validate outputs and monitor scheduled failures so applications can rely on consistent data.",
+      "responsibilities": "Python, SQL; extract from permitted sources\nBuild scheduled scrapers, cleaning and storage pipelines\nRun a monitored high-volume pipeline with source and consent records",
+      "suggestedSkills": [
+        "Python",
+        "SQL",
+        "ETL",
+        "Data monitoring"
+      ]
+    },
+    {
+      "id": "t052",
+      "sector": "Technology & software",
+      "title": "MLOPS ENGINEER INTERN",
+      "description": "Help operationalize trained models in controlled software environments. Learn container packaging, version tracking, deployment checks and monitoring, then document rollback and resource usage for engineering review.",
+      "responsibilities": "Git, Docker, Linux basics\nPackage models, set up deployment pipelines\nRun live models with monitoring, rollback and GPU cost control",
+      "suggestedSkills": [
+        "Git",
+        "Docker",
+        "Linux",
+        "ML deployment basics"
+      ]
+    },
+    {
+      "id": "t053",
+      "sector": "Technology & software",
+      "title": "CONVERSATIONAL AI DEVELOPER INTERN",
+      "description": "Develop supervised chat and voice assistant prototypes by writing dialogue paths, testing responses and organizing approved knowledge sources. Learn multilingual evaluation, fallback flows and human escalation to make conversational interfaces useful without overstating their reliability.",
+      "responsibilities": "Write dialogue flows, test replies\nBuild chat and voice bots on company documents\nLaunch a multilingual assistant with handover to staff",
+      "suggestedSkills": [
+        "Dialogue design",
+        "LLM basics",
+        "API integration",
+        "Testing"
+      ]
+    },
+    {
+      "id": "t054",
+      "sector": "Technology & software",
+      "title": "MOBILE APP DEVELOPER INTERN",
+      "description": "Contribute to mobile application features using established frameworks and supervised development environments. Learn accessible screens, API integration, permissions, offline states and error reporting, and verify changes before preparing a reviewed release build.",
+      "responsibilities": "Build simple screens in Flutter or React Native\nAPI integration, notifications, offline use\nRelease an app version with AI features and crash monitoring",
+      "suggestedSkills": [
+        "Flutter or React Native",
+        "REST APIs",
+        "Git",
+        "Mobile testing"
+      ]
+    },
+    {
+      "id": "t055",
+      "sector": "Design & creative",
+      "title": "UI / UX DESIGNER INTERN",
+      "description": "Assist product design by researching user needs and sketching clear task flows. Learn to build interactive prototypes, apply accessibility and consistent design-system patterns, and test usability with feedback before handing specifications to developers.",
+      "responsibilities": "Wireframes, Figma basics\nUser research, prototypes, design systems\nOwn a product flow from research to tested design",
+      "suggestedSkills": [
+        "Figma",
+        "User research",
+        "Prototyping",
+        "Accessibility"
+      ]
+    },
+    {
+      "id": "t056",
+      "sector": "Technology & software",
+      "title": "CUSTOMER SUCCESS EXECUTIVE INTERN",
+      "description": "Support customer onboarding by documenting common questions, tracking service requests and creating clear help materials. Learn to analyze usage friction, coordinate issue resolution and design customer follow-ups that preserve consent and human accountability.",
+      "responsibilities": "Handle tickets, write help articles\nTrack usage; build support workflows\nOwn onboarding for a customer group",
+      "suggestedSkills": [
+        "Customer communication",
+        "Ticketing",
+        "Documentation",
+        "Usage metrics"
+      ]
+    },
+    {
+      "id": "t057",
+      "sector": "Engineering & infrastructure",
+      "title": "BIM & CAD DESIGNER INTERN",
+      "description": "Build drafting and modelling fundamentals through supervised building-design exercises. Learn drawing conventions, Revit or CAD model organization, coordination checks and visual presentation, with technical design approvals made by qualified professionals.",
+      "responsibilities": "AutoCAD drafting, drawing standards\nRevit models, AI-assisted renders\nCoordinate a full model and walkthrough",
+      "suggestedSkills": [
+        "AutoCAD",
+        "Revit",
+        "Drawing standards",
+        "Model coordination"
+      ]
+    },
+    {
+      "id": "t058",
+      "sector": "Real estate & construction",
+      "title": "REAL ESTATE INVESTMENT ANALYST INTERN",
+      "description": "Explore property feasibility analysis by organizing market, rent, location and cost inputs. Learn to compare assumptions and model scenarios, document uncertainties and prepare an evidence-based research report for qualified review rather than issuing investment recommendations.",
+      "responsibilities": "Collect prices, rents and location data\nDemand studies, price models, feasibility sheets\nPrepare a full project feasibility report",
+      "suggestedSkills": [
+        "Excel",
+        "Market research",
+        "Feasibility analysis",
+        "Scenario modelling"
+      ]
+    },
+    {
+      "id": "t059",
+      "sector": "Business & consulting",
+      "title": "ROC COMPLIANCE ANALYST INTERN",
+      "description": "Support corporate compliance advisory work by indexing statutory records, identifying document gaps and maintaining filing timelines. Learn to draft structured MCA-related workings and compliance summaries for review and approval by authorized professionals.",
+      "responsibilities": "Collect documents, maintain registers, learn the MCA portal\nDraft annual returns, director and charge forms for review\nRun a compliance calendar for a set of companies; prepare incorporation files end to end",
+      "suggestedSkills": [
+        "Corporate compliance",
+        "Document indexing",
+        "Excel",
+        "MCA basics"
+      ]
+    },
+    {
+      "id": "t060",
+      "sector": "Business & consulting",
+      "title": "GST ANALYST INTERN",
+      "description": "Assist with GST reconciliation by comparing transaction evidence and return workings. Learn to identify missing invoices, tax-rate inconsistencies and input-credit differences, then prepare clearly documented reviewer workpapers rather than independently filing returns.",
+      "responsibilities": "Sort invoices, check GSTINs and tax rates\nPrepare GSTR-1 and GSTR-3B workings; reconcile input credit\nHandle a client group's returns file; draft notice replies for review",
+      "suggestedSkills": [
+        "GST basics",
+        "Invoice reconciliation",
+        "Excel",
+        "Exception reporting"
+      ]
+    },
+    {
+      "id": "t061",
+      "sector": "Business & consulting",
+      "title": "INCOME TAX ANALYST INTERN",
+      "description": "Support direct-tax preparation by collating authorized income and deduction records, verifying computational inputs and organizing evidence for draft returns. Learn to flag mismatches and prepare reviewer queries while maintaining client confidentiality.",
+      "responsibilities": "Collect Form 16, AIS and 26AS data; build computation sheets\nPrepare individual and firm ITR drafts and TDS returns\nPrepare company tax workings; draft notice replies for review",
+      "suggestedSkills": [
+        "Tax computation basics",
+        "Excel",
+        "Document review",
+        "Data privacy"
+      ]
+    },
+    {
+      "id": "t062",
+      "sector": "Business & consulting",
+      "title": "COST ANALYST INTERN",
+      "description": "Help advisory clients understand cost structures through supervised cost-sheet preparation and variance checks. Learn to identify allocation assumptions, compare project or product cost drivers and document potential improvement opportunities for professional review.",
+      "responsibilities": "Classify costs, build basic cost sheets\nProduct and project costing, variance analysis\nBuild a cost-control model and present savings to the client",
+      "suggestedSkills": [
+        "Cost accounting",
+        "Excel",
+        "Variance analysis",
+        "Cost allocation"
+      ]
+    },
+    {
+      "id": "t063",
+      "sector": "Business & consulting",
+      "title": "INTERNAL AUDIT ANALYST INTERN",
+      "description": "Assist risk-based audit engagements by organizing evidence, mapping control objectives and testing sample transactions. Learn to document reproducible findings, distinguish control gaps from isolated exceptions and prepare workpapers for senior auditor review.",
+      "responsibilities": "Vouching, checklist testing\nTest controls, document process gaps\nLead one audit area and draft findings for review",
+      "suggestedSkills": [
+        "Control testing",
+        "Audit evidence",
+        "Process mapping",
+        "Reporting"
+      ]
+    },
+    {
+      "id": "t064",
+      "sector": "Business & consulting",
+      "title": "VIRTUAL CFO ANALYST INTERN",
+      "description": "Support virtual CFO services by organizing monthly financial data, cash-flow schedules and budget comparisons. Learn to prepare KPI packs, explain variance drivers and maintain a clear record of assumptions and follow-up actions for senior finance reviewers.",
+      "responsibilities": "Track cash flow and budgets\nPrepare monthly review packs and KPIs\nRun a client's review cycle under a senior's supervision",
+      "suggestedSkills": [
+        "Financial reporting",
+        "Budgeting",
+        "Excel",
+        "KPI analysis"
+      ]
+    },
+    {
+      "id": "t065",
+      "sector": "Business & consulting",
+      "title": "ACCOUNTS EXECUTIVE INTERN",
+      "description": "Assist accounting engagements by recording sample or authorized transactions, reconciling bank and ledger balances and preparing period-end schedules. Learn how accurate documentation and reviewer sign-off support reliable trial balances and statements.",
+      "responsibilities": "Voucher entry, bank reconciliation in Tally\nMonth-end closing, debtor and creditor ageing\nFinalise trial balance and draft financial statements for review",
+      "suggestedSkills": [
+        "Tally basics",
+        "Bookkeeping",
+        "Reconciliation",
+        "Ledger review"
+      ]
+    },
+    {
+      "id": "t066",
+      "sector": "Business & consulting",
+      "title": "FINANCE AUTOMATION ENGINEER INTERN",
+      "description": "Explore how audit and accounting tasks can be streamlined through supervised automation. Map reconciliation and invoice-processing steps, verify data extraction quality and design exception and reviewer checkpoints to maintain a reliable audit trail.",
+      "responsibilities": "Map manual steps, test AI invoice reading\nBuild workflows for reconciliation, reminders and data entry\nDeliver an end-to-end automation with error checks and human review",
+      "suggestedSkills": [
+        "Process mapping",
+        "Excel automation",
+        "APIs",
+        "Validation"
+      ]
+    },
+    {
+      "id": "t067",
+      "sector": "Engineering & infrastructure",
+      "title": "QUANTITY SURVEYOR INTERN",
+      "description": "Learn construction measurement and costing by assisting quantity take-offs, rate comparisons and draft BOQs. Support checking contractor-bill workings against measured quantities and prepare cost-variance schedules for review by qualified quantity surveying staff.",
+      "responsibilities": "Take-offs, rate collection\nBOQ, contractor bill checks\nBudget against actual cost report with savings proposals",
+      "suggestedSkills": [
+        "Quantity take-offs",
+        "BOQ",
+        "Excel",
+        "Rate analysis"
+      ]
+    },
+    {
+      "id": "t068",
+      "sector": "Real estate & construction",
+      "title": "RERA COMPLIANCE EXECUTIVE INTERN",
+      "description": "Assist property regulatory documentation by organizing project registration records, approval timelines and update evidence. Learn to maintain accurate compliance trackers and flag missing records for authorized reviewers without independently making regulatory determinations.",
+      "responsibilities": "Learn project registration documents\nPrepare quarterly update data and approval trackers\nMaintain a full project compliance file for sign-off",
+      "suggestedSkills": [
+        "RERA awareness",
+        "Document management",
+        "Compliance tracking",
+        "Excel"
+      ]
+    },
+    {
+      "id": "t069",
+      "sector": "Real estate & construction",
+      "title": "PROJECT COORDINATOR INTERN",
+      "description": "Support construction project planning through task scheduling, meeting records, action registers and risk tracking. Learn to coordinate information across teams, compare reported progress against milestones and escalate schedule or dependency issues to project leads.",
+      "responsibilities": "Track tasks, record meetings\nManage sprint boards, risks and client updates\nCoordinate a full delivery cycle",
+      "suggestedSkills": [
+        "Planning",
+        "Task tracking",
+        "Risk registers",
+        "Communication"
+      ]
+    },
+    {
+      "id": "t070",
+      "sector": "Technology & software",
+      "title": "Frontend Developer Intern",
+      "description": "Develop responsive interfaces from design specifications, implement accessible components, and troubleshoot UI behaviour.",
+      "responsibilities": "Build reusable components; validate responsive behaviour; document fixes.",
+      "suggestedSkills": [
+        "HTML",
+        "CSS",
+        "JavaScript",
+        "accessibility"
+      ]
+    },
+    {
+      "id": "t071",
+      "sector": "Technology & software",
+      "title": "Backend Developer Intern",
+      "description": "Implement server-side endpoints, data models, and integration tests under engineering supervision.",
+      "responsibilities": "Write API handlers; validate input; test data access and error responses.",
+      "suggestedSkills": [
+        "Python or Node.js",
+        "SQL",
+        "REST APIs",
+        "testing"
+      ]
+    },
+    {
+      "id": "t072",
+      "sector": "Technology & software",
+      "title": "Software Engineering Intern",
+      "description": "Assist with developing and maintaining software modules, reviewing requirements and delivering tested changes.",
+      "responsibilities": "Implement scoped features; fix bugs; participate in code review.",
+      "suggestedSkills": [
+        "Programming",
+        "Git",
+        "debugging",
+        "testing"
+      ]
+    },
+    {
+      "id": "t073",
+      "sector": "Engineering & infrastructure",
+      "title": "Mechanical Engineering Intern",
+      "description": "Assist with design drawings, component selection and supervised engineering calculations for mechanical systems.",
+      "responsibilities": "Review drawings; compare components; record test results.",
+      "suggestedSkills": [
+        "CAD",
+        "mechanics",
+        "technical documentation"
+      ]
+    },
+    {
+      "id": "t074",
+      "sector": "Engineering & infrastructure",
+      "title": "Electrical Engineering Intern",
+      "description": "Support review of electrical schematics and supervised testing of low-risk equipment and systems.",
+      "responsibilities": "Prepare schematic records; track measurements; document findings.",
+      "suggestedSkills": [
+        "Circuit fundamentals",
+        "electrical drawings",
+        "measurement"
+      ]
+    },
+    {
+      "id": "t075",
+      "sector": "Engineering & infrastructure",
+      "title": "Electronics & Embedded Systems Intern",
+      "description": "Help prototype and test embedded systems using development boards and supervised laboratory procedures.",
+      "responsibilities": "Implement firmware modules; test interfaces; document results.",
+      "suggestedSkills": [
+        "C/C++",
+        "microcontrollers",
+        "electronics"
+      ]
+    },
+    {
+      "id": "t076",
+      "sector": "Engineering & infrastructure",
+      "title": "Civil Engineering Intern",
+      "description": "Assist with engineering drawings, quantity estimates and site progress reporting under qualified supervision.",
+      "responsibilities": "Review drawings; calculate quantities; maintain site documentation.",
+      "suggestedSkills": [
+        "AutoCAD",
+        "estimation",
+        "engineering fundamentals"
+      ]
+    },
+    {
+      "id": "t077",
+      "sector": "Human resources",
+      "title": "HR Operations Intern",
+      "description": "Assist with onboarding, employee records, recruitment coordination and HR reporting while protecting personal data.",
+      "responsibilities": "Schedule interviews; maintain onboarding checklists; compile HR reports.",
+      "suggestedSkills": [
+        "Communication",
+        "spreadsheets",
+        "confidentiality"
+      ]
+    },
+    {
+      "id": "t078",
+      "sector": "Marketing & communications",
+      "title": "Social Media Intern",
+      "description": "Plan and draft digital content, track campaign engagement and prepare insights for review.",
+      "responsibilities": "Create content calendars; draft posts; summarize engagement metrics.",
+      "suggestedSkills": [
+        "Writing",
+        "social media",
+        "analytics"
+      ]
+    },
+    {
+      "id": "t079",
+      "sector": "Marketing & communications",
+      "title": "Content Writer Intern",
+      "description": "Research and draft clear content for websites, campaigns and learning resources with editorial review.",
+      "responsibilities": "Prepare briefs; draft and revise copy; verify facts.",
+      "suggestedSkills": [
+        "Research",
+        "copywriting",
+        "editing"
+      ]
+    },
+    {
+      "id": "t080",
+      "sector": "Marketing & communications",
+      "title": "SEO Intern",
+      "description": "Support keyword research, content audits and technical search visibility monitoring.",
+      "responsibilities": "Review metadata; map search intent; compile performance reports.",
+      "suggestedSkills": [
+        "SEO fundamentals",
+        "spreadsheets",
+        "analytics"
+      ]
+    },
+    {
+      "id": "t081",
+      "sector": "Design & creative",
+      "title": "Graphic Design Intern",
+      "description": "Create visual concepts and digital assets from brand guidelines, applying feedback and preparing production-ready files.",
+      "responsibilities": "Develop layouts; revise artwork; export assets.",
+      "suggestedSkills": [
+        "Visual hierarchy",
+        "typography",
+        "design tools"
+      ]
+    },
+    {
+      "id": "t082",
+      "sector": "Design & creative",
+      "title": "Video Editing Intern",
+      "description": "Organize media and edit short-form video sequences according to a creative brief.",
+      "responsibilities": "Assemble footage; refine cuts; check captions and exports.",
+      "suggestedSkills": [
+        "Video editing",
+        "storytelling",
+        "media organization"
+      ]
+    },
+    {
+      "id": "t083",
+      "sector": "Business & consulting",
+      "title": "Operations Intern",
+      "description": "Help document workflows, collect performance metrics and identify improvements to day-to-day business operations.",
+      "responsibilities": "Map processes; maintain trackers; draft improvement recommendations.",
+      "suggestedSkills": [
+        "Spreadsheets",
+        "process mapping",
+        "communication"
+      ]
+    },
+    {
+      "id": "t084",
+      "sector": "Business & consulting",
+      "title": "Business Development Intern",
+      "description": "Research prospective markets and support structured outreach and opportunity tracking.",
+      "responsibilities": "Build prospect lists; prepare outreach drafts; maintain pipeline reports.",
+      "suggestedSkills": [
+        "Market research",
+        "communication",
+        "CRM"
+      ]
+    },
+    {
+      "id": "t085",
+      "sector": "Healthcare & life sciences",
+      "title": "Healthcare Administration Intern",
+      "description": "Support non-clinical scheduling, process documentation and administrative reporting while protecting confidential information.",
+      "responsibilities": "Track workflows; maintain approved records; compile operational summaries.",
+      "suggestedSkills": [
+        "Administration",
+        "communication",
+        "confidentiality"
+      ]
+    },
+    {
+      "id": "t086",
+      "sector": "Healthcare & life sciences",
+      "title": "Life Sciences Research Intern",
+      "description": "Assist supervised research through literature review, data organization and documented laboratory support.",
+      "responsibilities": "Review literature; record approved observations; summarize findings.",
+      "suggestedSkills": [
+        "Scientific research",
+        "documentation",
+        "data handling"
+      ]
+    },
+    {
+      "id": "t087",
+      "sector": "Education & research",
+      "title": "Education Programme Intern",
+      "description": "Support learning programme planning, material development and participant feedback analysis.",
+      "responsibilities": "Prepare learning resources; coordinate activities; summarize feedback.",
+      "suggestedSkills": [
+        "Communication",
+        "research",
+        "instructional planning"
+      ]
+    },
+    {
+      "id": "t088",
+      "sector": "Education & research",
+      "title": "Research Analyst Intern",
+      "description": "Collect and organize evidence, assess source quality and prepare supervised research summaries.",
+      "responsibilities": "Review sources; structure datasets; draft reports.",
+      "suggestedSkills": [
+        "Research methods",
+        "writing",
+        "spreadsheets"
+      ]
+    },
+    {
+      "id": "t089",
+      "sector": "Supply chain & logistics",
+      "title": "Supply Chain Intern",
+      "description": "Support inventory, procurement and logistics tracking and help identify bottlenecks using operational data.",
+      "responsibilities": "Update trackers; compare supplier data; analyze stock movements.",
+      "suggestedSkills": [
+        "Inventory fundamentals",
+        "Excel",
+        "process analysis"
+      ]
+    },
+    {
+      "id": "t090",
+      "sector": "Supply chain & logistics",
+      "title": "Procurement Intern",
+      "description": "Assist with supplier research, quotation comparison and purchase documentation under review.",
+      "responsibilities": "Compare quotes; maintain supplier records; track purchase requests.",
+      "suggestedSkills": [
+        "Negotiation basics",
+        "spreadsheets",
+        "documentation"
+      ]
+    },
+    {
+      "id": "t091",
+      "sector": "Legal & compliance",
+      "title": "Legal Research Intern",
+      "description": "Assist qualified legal professionals with research, document organization and summaries of legal materials.",
+      "responsibilities": "Research sources; organize case materials; draft review notes.",
+      "suggestedSkills": [
+        "Legal research",
+        "writing",
+        "confidentiality"
+      ]
+    },
+    {
+      "id": "t092",
+      "sector": "Legal & compliance",
+      "title": "Compliance Intern",
+      "description": "Support compliance monitoring through structured records, checklists and issue tracking under supervision.",
+      "responsibilities": "Maintain compliance trackers; document exceptions; prepare reports.",
+      "suggestedSkills": [
+        "Compliance basics",
+        "attention to detail",
+        "documentation"
+      ]
+    },
+    {
+      "id": "t093",
+      "sector": "Customer service & retail",
+      "title": "Customer Support Intern",
+      "description": "Assist with customer enquiries, issue categorization and service quality reporting using agreed escalation procedures.",
+      "responsibilities": "Respond to approved enquiries; update tickets; summarize feedback.",
+      "suggestedSkills": [
+        "Communication",
+        "problem solving",
+        "ticketing"
+      ]
+    },
+    {
+      "id": "t094",
+      "sector": "Customer service & retail",
+      "title": "Retail Operations Intern",
+      "description": "Support inventory checks, merchandising records and sales performance tracking.",
+      "responsibilities": "Maintain stock reports; review merchandising; compile sales observations.",
+      "suggestedSkills": [
+        "Retail basics",
+        "spreadsheets",
+        "communication"
+      ]
+    },
+    {
+      "id": "custom",
+      "sector": "Other",
+      "title": "Other / custom role",
+      "description": "",
+      "responsibilities": "",
+      "suggestedSkills": []
+    }
+  ]
+};
+
+// V56 | validation, jobs, candidate profiles and applications, staff operations.
+// All writes enter through the existing script lock. No duplicate doGet/doPost.
+const I56_EDUCATION_=['Class 12','Diploma','Undergraduate','Graduate','Postgraduate','Professional qualification','Other'];
+const I56_TRANSITIONS_={'Submitted':['Under review','Shortlisted','Not selected'],'Under review':['Shortlisted','Interview proposed','Not selected'],'Shortlisted':['Interview proposed','Selected','Not selected'],'Interview proposed':['Selected','Not selected'],'Selected':[],'Not selected':[],'Withdrawn':[]};
+function i56JobId_(id){return typeof id==='string'&&/^j[0-9a-f]{32}$/.test(id);}
+function i56Day_(){return new Date(Date.now()+19800000).toISOString().slice(0,10);}
+function i56Date_(v,required=false){if(typeof v!=='string'||(required&&!v))throw Error('Enter a valid date');return date_(v);}
+function i56Phone_(v){const p=txt_(v,25,true),digits=p.replace(/\D/g,'');if(!/^\+?[\d ()-]{7,25}$/.test(p)||digits.length<7||digits.length>15)throw Error('Enter a valid mobile number');return p;}
+function i56Fields_(d,fields){return Object.fromEntries(fields.map(([key,max,required])=>[key,txt_(d[key]??'',max,required)]));}
+function i56Post_(id){if(!i56JobId_(id))authError_('JOB_UNAVAILABLE','This internship is no longer available.');return lookupRows_('InternshipPosts','id',id)[0]||null;}
+function i56Active_(p){return !!p&&p.status==='Published'&&(!p.deadline||p.deadline>=i56Day_());}
+function i56PostPublic_(p){const keys=['id','sector','title','description','responsibilities','eligibility','location','mode','duration','compensation','deadline','revision','published','updated'];return Object.fromEntries(keys.map(k=>[k,p[k]]));}
+function i56PostAdmin_(p){return {...clean_(p),displayStatus:p.status==='Published'&&!i56Active_(p)?'Expired':p.status};}
+function i56Jobs_(){return rows_('InternshipPosts').filter(i56Active_).sort((a,b)=>b.updated.localeCompare(a.updated)).map(i56PostPublic_);}
+function i56Job_(c){const p=i56Post_(c.query.id);if(!i56Active_(p))authError_('JOB_UNAVAILABLE','This internship is no longer open.');return i56PostPublic_(p);}
+function i56AdminJobs_(){return rows_('InternshipPosts').sort((a,b)=>b.updated.localeCompare(a.updated)).map(i56PostAdmin_);}
+function i56SaveJob_(c){
+ const d=c.d,id=d.id;
+ if(!i56JobId_(id)||!Number.isSafeInteger(d.expectedRevision)||d.expectedRevision<0)throw Error('Invalid post reference');
+ const template=INTERNSHIP_CATALOGUE_.roles.find(r=>r.id===d.roleId),sector=one_(d.sector,INTERNSHIP_CATALOGUE_.sectors);
+ if(!template||template.id!=='custom'&&template.sector!==sector)throw Error('Select a valid role template for the sector');
+ const v=i56Fields_(d,[['title',120,true],['description',4000,true],['responsibilities',4000,true],['eligibility',2500,false],['location',150,false],['duration',120,false],['compensation',150,false]]);
+ const mode=one_(d.mode,['','On-site','Remote','Hybrid','To be confirmed']),deadline=i56Date_(d.deadline),status=one_(d.status,['Draft','Published','Closed']);
+ if(status==='Published'&&(d.confirmed!==true||!v.location||!mode||!v.duration||!v.eligibility||!v.compensation||deadline&&deadline<i56Day_()))throw Error('Confirm approval and complete location, mode, duration, eligibility and compensation. Check the deadline.');
+ const old=i56Post_(id);
+ if((old?.revision||0)!==d.expectedRevision)authError_('CONFLICT','This post has changed. Reload before saving.');
+ if(old&&(old.roleId!==template.id||old.sector!==sector))throw Error('Role and sector cannot change on an existing post');
+ if(!old&&status==='Closed')throw Error('Create the job before closing it');
+ const at=now_(),row={...old,id,roleId:template.id,sector,...v,mode,deadline,status,revision:(old?.revision||0)+1,created:old?.created||at,updated:at,published:status==='Published'?(old?.status==='Published'?old.published:at):(old?.published||'')};
+ write_('InternshipPosts',row);
+ try{audit_(c.u.email,'internship job '+status.toLowerCase()+': '+id);}catch(_){}
+ return i56PostAdmin_(row);
+}
+function i56Profile_(uid){return lookupRows_('InternshipProfiles','uid',uid)[0]?.profile||{};}
+function i56PublicUser_(u,profile){return {id:u.id,email:u.email,role:u.role,created:u.created_at,profile:profile||{}};}
+function i56Me_(c){return i56PublicUser_(c.u,i56Profile_(c.uid));}
+function i56Ready_(p){return ['name','phone','city','education','institution','specialization','graduationYear','availability','mode','skills'].every(k=>typeof p[k]==='string'&&p[k].trim());}
+function i56SaveProfile_(c){
+ const d=c.d,p=i56Fields_(d,[['name',100,true],['city',120,true],['institution',150,true],['specialization',100,true],['graduationYear',4,true],['skills',600,true],['experience',1000,false]]);
+ p.phone=i56Phone_(d.phone);p.education=one_(d.education,I56_EDUCATION_);p.availability=i56Date_(d.availability,true);p.mode=one_(d.mode,['Any','On-site','Remote','Hybrid']);
+ if(!/^(19\d\d|20\d\d)$/.test(p.graduationYear))throw Error('Enter a valid graduation year');
+ const old=lookupRows_('InternshipProfiles','uid',c.uid)[0],row={...old,uid:c.uid,profile:p,updated_at:now_()};
+ if(old)write_('InternshipProfiles',row);else add_('InternshipProfiles',row);
+ return i56PublicUser_(c.u,p);
+}
+function i56AppView_(r,candidate){
+ const result={id:r.id,userId:r.uid,jobId:r.jobId,jobTitle:r.jobTitle,jobRevision:r.jobRevision,role:{title:r.jobTitle,sector:r.jobSector},motivation:r.motivation,availability:r.availability,status:r.status,created:r.created,updated:r.updated,history:r.history||[],nextStatuses:I56_TRANSITIONS_[r.status]||[]};
+ if(candidate)result.candidate=candidate;
+ return result;
+}
+function i56Applications_(c){return lookupRows_('InternshipApplications','uid',c.uid).sort((a,b)=>b.created.localeCompare(a.created)).map(r=>i56AppView_(r));}
+function i56CandidateBootstrap_(c){return {me:i56Me_(c),applications:i56Applications_(c),jobs:i56Jobs_(),catalogue:{sectors:INTERNSHIP_CATALOGUE_.sectors}};}
+function i56Apply_(c){
+ const d=c.d;if(!i56Ready_(i56Profile_(c.uid)))authError_('PROFILE_REQUIRED','Complete your candidate profile first.');
+ const motivation=txt_(d.motivation,1500,true),availability=i56Date_(d.availability,true);
+ if(motivation.length<20||d.consent!==true)throw Error('Enter at least 20 characters and provide consent.');
+ const p=i56Post_(d.jobId);if(!i56Active_(p))authError_('JOB_UNAVAILABLE','This job has closed or expired.');
+ if(d.jobRevision!==p.revision)authError_('CONFLICT','This post has changed. Open the latest posting before applying.');
+ const old=lookupRows_('InternshipApplications','uid',c.uid).find(x=>x.jobId===p.id);
+ if(old)return {duplicate:true,application:i56AppView_(old)};
+ const t=now_(),r=add_('InternshipApplications',{uid:c.uid,jobId:p.id,jobTitle:p.title,jobSector:p.sector,jobRevision:p.revision,availability,motivation,status:'Submitted',created:t,updated:t,history:[{status:'Submitted',note:'Application received for review.',at:t,actor:'Candidate'}]});
+ return {duplicate:false,application:i56AppView_(r)};
+}
+function i56UpdateApp_(r,status,note,actor){const t=now_();return write_('InternshipApplications',{...r,status,updated:t,history:[...(r.history||[]),{status,note,at:t,actor}]});}
+function i56Withdraw_(c){const r=lookupRows_('InternshipApplications','id',Number(c.d.id)).find(x=>x.uid===c.uid);if(!r)throw Error('Application not found');if(r.status==='Withdrawn')return i56AppView_(r);if(!['Submitted','Under review','Shortlisted','Interview proposed'].includes(r.status))throw Error('This application cannot be withdrawn');return i56AppView_(i56UpdateApp_(r,'Withdrawn','Withdrawn by candidate.','Candidate'));}
+function i56AdminStatus_(c){const d=c.d,r=lookupRows_('InternshipApplications','id',Number(d.id))[0];if(!r)throw Error('Application not found');if(r.status!==d.expectedStatus)authError_('CONFLICT','Status changed. Reload before saving.');const status=one_(d.status,I56_TRANSITIONS_[r.status]||[]),note=txt_(d.note??'',1000,false);return i56AppView_(i56UpdateApp_(r,status,note,'Administrator'));}
+function i56AdminCandidates_(){const profiles=new Map(rows_('InternshipProfiles').map(r=>[r.uid,r.profile]));return rows_('Users').filter(u=>u.role==='candidate').map(u=>i56PublicUser_(u,profiles.get(u.id)));}
+function i56AdminApplications_(){const byId=new Map(i56AdminCandidates_().map(c=>[c.id,c]));return rows_('InternshipApplications').sort((a,b)=>b.updated.localeCompare(a.updated)).map(r=>i56AppView_(r,byId.get(r.uid)||{id:r.uid,email:'',profile:{}}));}
+function i56Enquiry_(c){
+ const d=c.d;if(d.consent!==true||d.website_trap||!authId_(d.requestId))throw Error('Consent and a valid request reference are required.');
+ const rec={requestId:d.requestId,email:email_(d.email),phone:i56Phone_(d.phone),name:txt_(d.name,100,true),education:one_(d.education,I56_EDUCATION_),industry:one_(d.industry,['Any',...INTERNSHIP_CATALOGUE_.sectors]),message:txt_(d.message,1000,true)};
+ const prior=lookupRows_('InternshipEnquiries','requestId',rec.requestId)[0];if(prior){if(Object.keys(rec).some(k=>rec[k]!==prior[k]))authError_('CONFLICT','Request reference already used.');return {ok:true,reference:prior.requestId,duplicate:true};}
+ const now=Date.now(),all=rows_('InternshipEnquiries'),recent=all.filter(r=>Date.parse(r.created)>now-3600000);
+ if(recent.length>=60||all.filter(r=>Date.parse(r.created)>now-86400000).length>=300||recent.filter(r=>r.email===rec.email||r.phone.replace(/\D/g,'')===rec.phone.replace(/\D/g,'')).length>=5)throw Error('Enquiry limit reached. Try again later.');
+ add_('InternshipEnquiries',{...rec,status:'New',created:now_(),updated:now_()});return {ok:true,reference:rec.requestId};
+}
+function i56AdminEnquiries_(){return rows_('InternshipEnquiries').sort((a,b)=>b.created.localeCompare(a.created)).map(clean_);}
+function i56AdminEnquiryStatus_(c){const d=c.d,r=lookupRows_('InternshipEnquiries','id',Number(d.id))[0];if(!r)throw Error('Enquiry not found');if(r.status!==d.expectedStatus)authError_('CONFLICT','Status changed. Reload before saving.');write_('InternshipEnquiries',{...r,status:one_(d.status,['New','Contacted','Closed']),updated:now_()});return {ok:true};}
+function i56AdminBootstrap_(c){return {me:i56PublicUser_(c.u,{}),catalogue:INTERNSHIP_CATALOGUE_,candidates:i56AdminCandidates_(),applications:i56AdminApplications_(),enquiries:i56AdminEnquiries_(),jobs:i56Jobs_()};}
+function upgradeV56(){return upgradeV45();}
+function checkInternshipsV56(){return reportCheck_('Internship readiness',()=>{const tables=tableCheck_(readConfig_(),['InternshipProfiles','InternshipPosts','InternshipApplications','InternshipEnquiries']);const routes=Object.keys(routeRegistry_()).filter(k=>k.includes('/api/internships/'));return {ok:Object.values(tables).every(Boolean)&&routes.length===19,internshipRelease:INTERNSHIP_RELEASE,tables,routes:routes.length,roleTemplates:INTERNSHIP_CATALOGUE_.roles.length-1};});}

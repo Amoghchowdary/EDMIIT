@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {verifyPublished,localRequest} from './verify-published.mjs';
 const request=localRequest();
 const actual=await verifyPublished(request);
-console.log('PASS: actual V47 build satisfies the production publication contract');
+console.log('PASS: actual V56 build satisfies the production publication contract');
 
 function withChanges(changes){
  return async asset=>{

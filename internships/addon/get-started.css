@@ -1,0 +1,20 @@
+*{box-sizing:border-box}
+body{margin:0;background:#f8f9fc}
+.entry52 .auth22-brand{background:#102c51}
+.entry52 .auth22-brand:after{background:radial-gradient(ellipse at 90% 85%,#355d79 0,transparent 51%);opacity:.7}
+.entry52 .auth22-brand-copy{margin-top:auto;margin-bottom:auto;padding:32px 0}
+.entry52 .auth22-brand-foot{margin-top:0;padding-top:25px}
+.entry52 .auth22-panel{max-width:540px}
+.entry52-options{display:grid;gap:13px;margin:26px 0}
+.entry52-option{display:flex;align-items:center;gap:15px;padding:20px;background:white;border:1px solid #dbe3eb;border-radius:15px;color:#102c51;text-decoration:none;min-width:0;transition:transform .18s ease,box-shadow .18s ease,border-color .18s}
+.entry52-option:hover,.entry52-option:focus-visible{border-color:#ef7900;box-shadow:0 9px 26px #102c5110;transform:translateY(-2px)}
+.entry52-option:focus-visible{outline:3px solid #ff7900;outline-offset:3px}
+.entry52-icon{width:49px;height:49px;flex-shrink:0;display:grid;place-items:center;border-radius:12px;font-size:26px;font-weight:700}
+.student-icon{background:#dce7d2;color:#345743}
+.internship-icon{background:#ffe3c4;color:#984200}
+.entry52-copy{display:grid;gap:5px;flex:1;min-width:0}
+.entry52-copy strong{font-size:19px;line-height:1.18}
+.entry52-copy>span{font-size:13px;color:#52647a;line-height:1.45}
+.entry52-arrow{flex:none;font-size:24px;color:#102c51}
+@media(max-width:430px){.entry52-option{padding:14px 12px;gap:10px}.entry52-icon{width:40px;height:40px;font-size:22px}.entry52-copy strong{font-size:17px}.entry52-arrow{font-size:19px}}
+@media(prefers-reduced-motion:reduce){.entry52-option:hover,.entry52-option:focus-visible{transform:none}}

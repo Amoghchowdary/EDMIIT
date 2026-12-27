@@ -1,4 +1,4 @@
-name: EDMIIT V47 Workspace & SEO Pages
+name: EDMIIT V56 Unified Portals & SEO Pages
 on:
   push:
     branches: [main]
@@ -26,6 +26,7 @@ jobs:
       - run: npm run test:student
       - run: npm run test:admin
       - run: npm run test:pages
+      - run: npm run test:internships
       - run: npm run test:seo
       - run: npm run test:ocr:assets
       - run: npm run test:gate
@@ -37,7 +38,9 @@ jobs:
         run: npm run assets
       - name: Verify live Apps Script before public deployment
         if: github.event_name != 'pull_request'
-        run: npm run verify:apps
+        run: |
+          npm run verify:apps
+          npm run verify:internships
       - name: Install browser for live API acceptance
         if: github.event_name != 'pull_request'
         run: |
@@ -46,6 +49,9 @@ jobs:
       - name: Test login recovery in Chromium
         if: github.event_name != 'pull_request'
         run: npm run test:auth:browser
+      - name: Test internship workflow in Chromium
+        if: github.event_name != 'pull_request'
+        run: npm run test:internships:browser
       - name: Test university asset decoding in browser
         if: github.event_name != 'pull_request'
         run: npm run test:media:browser

@@ -5,7 +5,7 @@ class Sheet{constructor(){this.rows=[]}getLastRow(){return this.rows.length}setF
 const ss={getId:()=> 'mock-sheet',getUrl:()=> 'https://example.test/sheet',getSheetByName:n=>tables.get(n),getSheets:()=>[...tables.values()],insertSheet:n=>{let s=new Sheet;s.getName=()=>n;tables.set(n,s);return s}};
 let driveSharing="PRIVATE";
 const mock={console,CacheService:{getScriptCache:()=>({get:k=>cache.get(k)||null,remove:k=>cache.delete(k),getAll:keys=>Object.fromEntries(keys.map(k=>[k,cache.get(k)||null])),put:(k,v)=>cache.set(k,String(v))})},ContentService:{MimeType:{JSON:"JSON"},createTextOutput:s=>({getContent:()=>s,setMimeType(){return this}})},PropertiesService:{getScriptProperties:()=>({getProperties:()=>Object.fromEntries(props),getProperty:k=>props.get(k)||null,setProperty:(k,v)=>props.set(k,String(v))})},Session:{getActiveUser:()=>({getEmail:()=>adminEditor?'edmiit.ind@gmail.com':'student@example.test'})},LockService:{getScriptLock:()=>{lockServiceCalls++;return {tryLock:()=>{lockCalls++;if(lockFailure)return false;locks++;return true},waitLock:()=>{locks++;lockCalls++},hasLock:()=>locks>0,releaseLock:()=>{locks--}}}},SpreadsheetApp:{openById:()=>ss,create:()=>ss,flush:()=>{}},Utilities:{getUuid:()=>crypto.randomUUID(),computeHmacSha256Signature:(s,k)=>[...crypto.createHmac('sha256',k).update(s).digest()],base64EncodeWebSafe:b=>Buffer.from(b).toString('base64url'),base64Decode:b=>[...Buffer.from(b,'base64')],base64Encode:b=>Buffer.from(b).toString('base64'),newBlob:(b,m,n)=>({getBytes:()=>b,m,n})},DriveApp:{Access:{PRIVATE:'PRIVATE'},createFolder:()=>({getId:()=> 'folder'}),getFolderById:()=>({getSharingAccess:()=>driveSharing,createFile:b=>{let id=crypto.randomUUID();files.set(id,b);return {getId:()=>id}}}),getFileById:id=>({getBlob:()=>files.get(id),setTrashed:()=>files.delete(id)})},MailApp:{getRemainingDailyQuota:()=>mailQuota,sendEmail:m=>{assert.equal(locks,0,'Mail dispatch must never hold the shared lock');if(mailFailure)throw Error('Simulated MailApp failure');sent.push(m)}}};
-const ctx=vm.createContext(mock);vm.runInContext(loadGasSource(),ctx);ctx.setupEdmiit_();ctx.setupEdmiit_();assert.equal(tables.size,19);for(const [name,n] of Object.entries({Sessions:5,Applications:5,Plans:5,Fees:6,Intake:22,Documents:9}))tables.get(name).rows[0].splice(n);tables.delete('FeeReceipts');ctx.setupEdmiit_();assert.equal(tables.size,19);assert.equal(tables.get('Applications').rows[0].at(-1),'history');assert.equal(tables.get('Fees').rows[0].at(-1),'scholarship_minor');
+const ctx=vm.createContext(mock);vm.runInContext(loadGasSource(),ctx);ctx.setupEdmiit_();ctx.setupEdmiit_();assert.equal(tables.size,23);for(const [name,n] of Object.entries({Sessions:5,Applications:5,Plans:5,Fees:6,Intake:22,Documents:9}))tables.get(name).rows[0].splice(n);tables.delete('FeeReceipts');ctx.setupEdmiit_();assert.equal(tables.size,23);assert.equal(tables.get('Applications').rows[0].at(-1),'history');assert.equal(tables.get('Fees').rows[0].at(-1),'scholarship_minor');
 const call=(p,m='GET',d={},t='')=>JSON.parse(ctx.doPost({postData:{contents:JSON.stringify({protocol:16,path:p,method:m,data:d,token:t})}}).getContent());assert.equal(JSON.parse(ctx.doGet({}).getContent()).protocol,16);assert.equal(JSON.parse(ctx.doPost({postData:{contents:'bad'}}).getContent()).ok,false);assert.equal(call('/api/health').data.ok,true);assert.equal(call('/api/health').data.accountModes,18);const missing=tables.get('Tasks');tables.delete('Tasks');assert.equal(JSON.parse(ctx.doGet({}).getContent()).ok,false);tables.set('Tasks',missing);const ok=(r)=>{assert.equal(r.ok,true,JSON.stringify(r));return r.data};const no=(r)=>assert.equal(r.ok,false,JSON.stringify(r));
 const begin=(e,p)=>ok(call('/api/otp/start','POST',{email:e,purpose:p}));const verify=(e,p,c,code)=>call('/api/otp/verify','POST',{email:e,purpose:p,challenge:c,code});function auth(e,p){const c=begin(e,p),code=sent.at(-1).body.match(/\b\d{6}\b/)[0];const token=ok(verify(e,p,c.challenge,code)).token;no(verify(e,p,c.challenge,code));return token;}
 no(call('/api/admin'));no(call('/api/otp/start','POST',{email:'evil@example.test',purpose:'admin'}));no(call('/api/otp/start','POST',{email:'edmiit.ind@gmail.com',purpose:'student'}));
@@ -48,7 +48,7 @@ console.log('PASS: V20 dependent academic catalogue parity, all four levels, cus
 let limited=false;for(let i=0;i<15;i++){const x=call('/api/account/check','POST',{email:'limit-test@example.test',purpose:'student-register'});if(!x.ok){assert(x.error.includes('Too many account checks'));limited=true;break;}}assert(limited);console.log('PASS: account check throttling fixture');
 
 // V21: authenticated bootstrap and scoped reads must not lock or reread Sheets tables.
-assert.equal(call('/api/health').data.performanceRelease,47);assert.equal(call('/api/health').data.universityCount,132);no(call('/api/workspace/bootstrap'));
+assert.equal(call('/api/health').data.performanceRelease,56);assert.equal(call('/api/health').data.universityCount,132);no(call('/api/workspace/bootstrap'));
 let boot=ok(call('/api/workspace/bootstrap','GET',{},created));assert.equal(boot.workspace,null);assert.equal(boot.user.email,newEmail);
 readCalls=0;lockCalls=0;boot=ok(call('/api/workspace/bootstrap','GET',{},s2));assert(boot.intake.onboarding_completed_at);assert(boot.workspace);assert.equal(boot.user.email,'second@example.test');assert.equal(lockCalls,0);const bootstrapReads=readCalls;assert(bootstrapReads<=14); // retained Documents table now contributes one read
 readCalls=0;const overview=ok(call('/api/admin?scope=overview','GET',{},a));assert(overview.students.length>=3);assert(overview.leads.length>0);assert.equal(overview.requests.length,0);assert.equal(lockCalls,0);const adminReads=readCalls;assert(adminReads<=3);
@@ -86,11 +86,11 @@ console.log('PASS: V22 challenge reservation, mail outside lock, two table reads
 
 // V25: exact method/role registry, independently runnable private checks and cheap liveness.
 const registry=vm.runInContext('routeRegistry_()',ctx);
-assert.equal(Object.keys(registry).length,49);
-assert.equal(call('/api/health').data.moduleRelease,47);
+assert.equal(Object.keys(registry).length,68);
+assert.equal(call('/api/health').data.moduleRelease,56);
 const beforePingRead=readCalls,beforeLockService=lockServiceCalls,beforePingMail=sent.length;
 const ping=JSON.parse(ctx.doGet({parameter:{ping:'1'}}).getContent());
-assert.equal(ping.mode,'ping');assert.equal(ping.ok,true);assert.equal(ping.moduleRelease,47);assert.equal(ping.documentPolicy,'one-time-per-type-v1');
+assert.equal(ping.mode,'ping');assert.equal(ping.ok,true);assert.equal(ping.moduleRelease,56);assert.equal(ping.documentPolicy,'one-time-per-type-v1');
 assert.equal(call('/api/ping').data.mode,'ping');
 assert.equal(readCalls,beforePingRead);assert.equal(lockServiceCalls,beforeLockService);assert.equal(sent.length,beforePingMail);
 assert.equal(call('/api/health').data.mode,'deep');
@@ -104,7 +104,7 @@ no(call('/api/admin/status','POST',{id:1,status:'Closed'},s2));
 no(call('/api/student/checklist','GET',{},s2));
 no(call('/api/otp/start?x=1','POST',{email:'test@example.test',purpose:'student-register'}));
 no(call('/api/unknown','POST',{},a));
-console.log('PASS: 49 exact routes, role/method isolation, 8 read-only editor checks, admin-only execution, zero-Sheets ping');
+console.log('PASS: 68 exact routes, role/method isolation, 8 read-only editor checks, admin-only execution, zero-Sheets ping');
 
 const userTable=tables.get('Users'),sessionTable=tables.get('Sessions'),otpTable=tables.get('OTP');
 const encode=(keys,values)=>keys.map(k=>JSON.stringify(values[k]??''));
@@ -172,6 +172,8 @@ console.log('PASS: V25 1/3/5 server limits, assessment correction and approval, 
 for(let i=0;i<60;i++)otpTable.appendRow(encode(schema.OTP,{id:'limit-probe-'+i,created_at:Date.now(),used:true,expires:0,attempts:0,digest:'test'}));
 const capped=ctx.checkOTP();assert.equal(capped.ok,false);assert(capped.reservedLast24h>=60);assert.equal(capped.applicationDailyLimit,60);assert.equal(capped.sendsEmail,false);
 console.log('PASS: editor OTP check detects exhausted application daily reservation cap');
+// Remove only synthetic quota probes so subsequent integration tests can authenticate.
+for(let i=otpTable.rows.length-1;i>=1;i--)if(String(JSON.parse(otpTable.rows[i][0])).startsWith('limit-probe-'))otpTable.rows.splice(i,1);
 
 // V28 student-owned corrections, admin correction access, and staff inbox routing.
 const correction={first_name:'Corrected',middle_name:'',last_name:'Student',mobile_number:'1234567890',nationality:'Indian',date_of_birth:'2000-01-01',passport_status:'Not yet available'};
@@ -360,7 +362,7 @@ const multi=ctx.parseAcademicText_(fs.readFileSync('qa/ocr-multipage-text.txt','
  const intakeSheet=tables.get('Intake'),messagesSheet=tables.get('Messages');
  intakeSheet.rows=intakeSheet.rows.map(r=>r.slice(0,23));messagesSheet.rows=messagesSheet.rows.map(r=>r.slice(0,5));
  const beforeIntake=JSON.stringify(intakeSheet.rows.slice(1)),beforeMessages=JSON.stringify(messagesSheet.rows.slice(1));
- const upgrade=ctx.upgradeV47();assert.equal(upgrade.ok,true);assert.equal(upgrade.moduleRelease,47);assert.equal(upgrade.performanceRelease,47);assert.equal(upgrade.documentPolicy,"one-time-per-type-v1");assert.equal(upgrade.readyToDeploy,true);assert.equal(upgrade.schemaChanged,true);assert.equal(ctx.upgradeV47().schemaChanged,false);assert.equal(JSON.stringify(intakeSheet.rows.slice(1)),beforeIntake);assert.equal(JSON.stringify(messagesSheet.rows.slice(1)),beforeMessages);
+ const upgrade=ctx.upgradeV47();assert.equal(upgrade.ok,true);assert.equal(upgrade.moduleRelease,56);assert.equal(upgrade.performanceRelease,56);assert.equal(upgrade.documentPolicy,"one-time-per-type-v1");assert.equal(upgrade.readyToDeploy,true);assert.equal(upgrade.schemaChanged,true);assert.equal(ctx.upgradeV47().schemaChanged,false);assert.equal(JSON.stringify(intakeSheet.rows.slice(1)),beforeIntake);assert.equal(JSON.stringify(messagesSheet.rows.slice(1)),beforeMessages);
  assert.equal(intakeSheet.rows[0].at(-1),'profile_photo');assert.equal(messagesSheet.rows[0].at(-1),'client_request_id');
  const old=ok(call('/api/intake','GET',{},v25s)).intake;
  const profile={profile_degree:{highest:'Bachelor’s degree',gap:'2',years:'6',type:'BTech',specialisation:'Civil engineering',scheme:'CGPA',grades:'6.75',graduation_year:'2026',backlogs:'No',backlog_count:'2',accreditation:'A+',university:'Fictional University'},profile_ssc:{grades:'9.8',scheme:'CGPA',graduation_year:'2018'},profile_inter:{stream:'Science',board:'Andhra Pradesh Board',grades:'8.69'},profile_test:{exam:'IELTS',score:'7.5'},profile_work:{organisation:'Fictional Organisation',joining:'2023-01-01',exit:'2024-03-01',experience_years:'1',experience_months:'2',designation:'Engineer'}};
@@ -459,4 +461,56 @@ const multi=ctx.parseAcademicText_(fs.readFileSync('qa/ocr-multipage-text.txt','
  tables.delete('StudentOps');tables.delete('Counsellors');assert.equal(ctx.upgradeV47().schemaChanged,true);assert.equal(tables.get('StudentOps').rows[0].at(-1),'updated_at');assert.equal(tables.get('Counsellors').rows[0].at(-1),'updated_at');assert.equal(JSON.stringify([...tables.entries()].filter(([k])=>!['StudentOps','Counsellors'].includes(k)).map(([k,v])=>[k,v.rows])),originalTables);
  assert.equal(ctx.upgradeV47().schemaChanged,false);
  console.log('PASS: V47 all dashboard drilldowns reconcile, IST period boundaries, per-student/university/document filters, pagination, unique IDs, admin-only routes, counsellor allocation, preserved student plan, audit timestamps, additive migration.');
+}
+
+// V56 candidate + administrator + public website integration using the actual single-file backend.
+{
+ const newSheets=['InternshipProfiles','InternshipPosts','InternshipApplications','InternshipEnquiries'];
+ const beforeMigration=JSON.stringify([...tables.entries()].filter(([k])=>!newSheets.includes(k)).map(([k,v])=>[k,v.rows]));
+ for(const name of newSheets)tables.delete(name);
+ assert.equal(ctx.checkInternshipsV56().ok,false);
+ assert.equal(ctx.upgradeV56().schemaChanged,true);
+ assert.equal(JSON.stringify([...tables.entries()].filter(([k])=>!newSheets.includes(k)).map(([k,v])=>[k,v.rows])),beforeMigration);
+ const p='/api/internships/',admin=(path,method='GET',data={})=>call(p+'admin/'+path,method,data,a);
+ assert.equal(ctx.checkInternshipsV56().ok,true);
+ assert.equal(call('/api/health').data.internshipsReady,true);
+ const legacyId=ok(call('/api/me','GET',{},created)).id;
+ ageOtp(newEmail);
+ const candidate=ok(complete(newEmail,'candidate-register')).token;
+ const uid=ok(call(p+'me','GET',{},candidate)).id;
+ assert.notEqual(uid,legacyId);
+ assert.equal(ok(call('/api/me','GET',{},created)).role,'student');
+ no(call('/api/workspace/bootstrap','GET',{},candidate));no(call('/api/admin','GET',{},candidate));no(call(p+'me','GET',{},created));no(call(p+'admin/templates','GET',{},candidate));no(call(p+'admin/jobs'));
+ const cat=ok(admin('templates'));assert(cat.roles.length>90);assert.deepEqual(Object.keys(ok(call(p+'catalogue'))),['sectors']);
+ const tpl=cat.roles.find(r=>r.id!=='custom'),id='j'+crypto.randomUUID().replaceAll('-','');
+ const fields={id,expectedRevision:0,roleId:tpl.id,sector:tpl.sector,title:'Fictional QA internship',description:'Training and supervised practice',responsibilities:'Test and document results',eligibility:'Current students',location:'India',mode:'Remote',duration:'8 weeks',compensation:'As agreed',deadline:'',status:'Draft'};
+ assert.equal(ok(admin('jobs','POST',fields)).revision,1);assert.equal(ok(call(p+'jobs')).length,0);no(call(p+'job?id='+id));
+ no(admin('jobs','POST',{...fields,expectedRevision:1,status:'Published'}));
+ const pub=ok(admin('jobs','POST',{...fields,expectedRevision:1,status:'Published',confirmed:true}));assert.equal(pub.revision,2);
+ assert.equal(ok(call(p+'jobs'))[0].id,id);const detail=ok(call(p+'job?id='+id));assert.equal(detail.title,fields.title);assert(!('roleId' in detail));
+ no(admin('jobs','POST',{...fields,expectedRevision:1,status:'Published',confirmed:true}));
+ const profile={name:'Fictional Candidate',phone:'+91 9999999999',city:'Test City',education:'Undergraduate',institution:'Test Institution',specialization:'Computing',graduationYear:'2027',availability:'2027-01-01',mode:'Any',skills:'Testing and documentation',experience:''};
+ const req={jobId:id,jobRevision:2,motivation:'I want supervised experience and practice.',availability:'2027-01-01',consent:true};
+ no(call(p+'applications','POST',req,candidate));assert.equal(ok(call(p+'profile','POST',profile,candidate)).profile.name,profile.name);
+ const first=ok(call(p+'applications','POST',req,candidate));assert.equal(first.duplicate,false);const application=first.application;
+ const again=ok(call(p+'applications','POST',req,candidate));assert.equal(again.duplicate,true);assert.equal(again.application.id,application.id);
+ const all=ok(admin('applications'));assert.equal(all[0].candidate.id,uid);assert.equal(all[0].candidate.profile.name,profile.name);
+ no(call(p+'admin/status','POST',{id:application.id,expectedStatus:'Submitted',status:'Under review'},candidate));
+ const changed=ok(admin('status','POST',{id:application.id,expectedStatus:'Submitted',status:'Under review',note:'In review'}));assert.equal(changed.status,'Under review');
+ assert.equal(ok(call(p+'bootstrap','GET',{},candidate)).applications[0].status,'Under review');
+ no(admin('status','POST',{id:application.id,expectedStatus:'Submitted',status:'Shortlisted'}));
+ ageOtp('other-candidate@example.test');const other=ok(complete('other-candidate@example.test','candidate-register')).token;
+ assert.equal(ok(call(p+'applications','GET',{},other)).length,0);no(call(p+'withdraw','POST',{id:application.id},other));
+ const second='j'+crypto.randomUUID().replaceAll('-','');ok(admin('jobs','POST',{...fields,id:second,status:'Published',confirmed:true}));
+ assert.equal(ok(call(p+'jobs')).length,2);
+ ok(admin('jobs','POST',{...fields,expectedRevision:2,status:'Published',confirmed:true,title:'Updated fictional title'}));
+ assert.equal(ok(call(p+'job?id='+id)).title,'Updated fictional title');no(call(p+'applications','POST',req,other));
+ ok(admin('jobs','POST',{...fields,expectedRevision:3,status:'Closed'}));no(call(p+'job?id='+id));assert.equal(ok(call(p+'jobs')).length,1);no(call(p+'applications','POST',{...req,jobRevision:4},other));
+ assert.equal(ok(call(p+'applications','GET',{},candidate))[0].jobTitle,fields.title);
+ const lead={requestId:crypto.randomUUID(),name:'Fictional enquiry',email:'int-enquiry@example.test',phone:'+91 9999999998',education:'Undergraduate',industry:'Any',message:'Internship guidance requested.',consent:true};
+ no(call(p+'enquiry','POST',{...lead,consent:false}));ok(call(p+'enquiry','POST',lead));assert.equal(ok(call(p+'enquiry','POST',lead)).duplicate,true);
+ const leads=ok(admin('enquiries'));assert.equal(leads.length,1);ok(admin('enquiry-status','POST',{id:leads[0].id,expectedStatus:'New',status:'Contacted'}));assert.equal(ok(admin('enquiries'))[0].status,'Contacted');
+ const boot=ok(admin('bootstrap'));assert(boot.candidates.some(c=>c.id===uid));assert.equal(boot.jobs.length,1);
+ assert.equal(ctx.upgradeV56().schemaChanged,false);
+ console.log('PASS: V56 shared OTP and distinct identities, admin-only role templates, draft/public/edit/close propagation, revision guard, profile, duplicate-safe candidate applications, cross-user isolation, status history, enquiry idempotency, additive readiness.');
 }

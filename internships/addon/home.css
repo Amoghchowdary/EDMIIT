@@ -1,0 +1,70 @@
+/* V51: original V47 hero, logo and CTA styles; single-page navigation. */
+.vivo-account{display:flex;gap:8px;align-items:center;flex-shrink:0}
+.vivo-header nav a{white-space:nowrap}
+.vivo-header nav a[aria-current=page]{background:#ffffff24}
+@media(max-width:1200px) and (min-width:701px){.vivo-header nav{gap:0;padding:5px}.vivo-header nav a{font-size:11px;padding:8px 8px}.vivo-cta{font-size:11px;padding:11px}.vivo-logo .logo{width:92px}}
+@media(max-width:970px) and (min-width:701px){.vivo-header{flex-wrap:wrap;gap:8px}.vivo-header nav{order:3;flex:1 1 100%;max-width:max-content;margin:0 auto}.vivo-account{margin-left:auto}}
+@media(max-width:700px){.vivo-header{flex-wrap:wrap;gap:9px}.vivo-header nav{display:flex;order:3;flex:1 1 100%;max-width:100%;overflow:auto;scrollbar-width:none;gap:1px;padding:5px 6px}.vivo-header nav::-webkit-scrollbar{display:none}.vivo-header nav a{padding:9px 11px;font-size:11px;white-space:nowrap}.vivo-account{gap:4px;margin-left:auto}.vivo-account .vivo-cta{font-size:10px;padding:10px 9px}.vivo-logo{padding:7px 8px}.vivo-logo .logo{width:77px}}
+/* The inline catalogue is deliberately scoped so V47's original sections and portals
+   keep their color, typography, layouts and behaviors. */
+#internship-pathways{scroll-margin-top:20px;color:#102c51;background:#f4f5ef;padding:clamp(36px,6vw,86px) clamp(16px,5vw,76px);margin:0;box-sizing:border-box}
+.v51-internships *{box-sizing:border-box}
+.v51-internships .il-inner{width:100%;max-width:1300px;margin:0 auto;min-width:0}
+.v51-internships .il-banner{background:#dce6d1;border-radius:26px;padding:clamp(24px,5vw,58px);display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:center;gap:22px}
+.v51-internships .il-kicker{font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:750;color:#315343;margin:0 0 12px}
+.v51-internships .il-banner h2{font-family:Georgia,'Times New Roman',serif;font-size:clamp(39px,5vw,76px);font-weight:500;line-height:1.04;letter-spacing:-.05em;margin:0 0 18px;max-width:760px}
+.v51-internships .il-banner h2 em{color:#ba5004;font-weight:500}
+.v51-internships p{margin:8px 0;line-height:1.55;overflow-wrap:anywhere}
+.v51-internships .il-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.v51-internships .il-primary,.v51-internships .il-secondary{display:inline-flex;justify-content:center;align-items:center;min-height:44px;padding:12px 20px;text-decoration:none;font-weight:650;font-size:14px;border-radius:100px;transition:transform .16s ease,background .16s ease}
+.v51-internships .il-primary{background:#ff7a00;color:#102c51}
+.v51-internships .il-secondary{background:#fff;color:#102c51;border:1px solid #d3dcc8}
+.v51-internships a:hover,.v51-internships button:not(:disabled):hover{transform:translateY(-2px)}
+.v51-internships :focus-visible{outline:2px solid #194c71;outline-offset:3px}
+.v51-internships .il-metrics{display:grid;gap:9px}
+.v51-internships .il-metrics div{background:#fff9;border:1px solid #fff;border-radius:15px;padding:14px 18px;display:flex;align-items:center;gap:15px}
+.v51-internships .il-metrics strong{font-size:30px;min-width:48px;letter-spacing:-.04em}
+.v51-internships .il-metrics span{font-size:13px;font-weight:650}
+.v51-internships .il-heading{font-size:clamp(25px,3vw,37px);letter-spacing:-.035em;margin:35px 0 18px}
+.v51-internships .il-filters{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:14px}
+.v51-internships .il-filters label{display:grid;gap:6px;font-size:12px;font-weight:700;min-width:0}
+.v51-internships .il-filters input,.v51-internships .il-filters select{font:inherit;min-height:46px;font-weight:500;width:100%;min-width:0;padding:10px 12px;border:1px solid #cbd3c4;border-radius:11px;background:#fff;color:#102c51}
+.v51-internships .il-count{font-size:13px;color:#4d655e;margin:18px 0 10px}
+.v51-internships .il-grid,.v51-internships .il-levels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.v51-internships .il-card{background:#fff;border:1px solid #dce2d7;border-radius:18px;padding:20px;min-height:174px;display:flex;flex-direction:column;min-width:0;transition:box-shadow .2s,transform .2s}
+.v51-internships .il-card:hover{transform:translateY(-3px);box-shadow:0 10px 28px #102c5112}
+.v51-internships .il-industry{font-size:11px;font-weight:700;align-self:start;color:#315343;background:#e6eddf;border-radius:8px;padding:5px 9px}
+.v51-internships .il-card h3{font-size:19px;line-height:1.25;margin:12px 0 3px;overflow-wrap:anywhere}
+.v51-internships .il-card p{font-size:13px;color:#536475;margin:3px 0 16px}
+.v51-internships button{font:inherit;cursor:pointer;color:#102c51;background:#fff;border:1px solid #cbd3c4;border-radius:10px;padding:11px 14px;transition:transform .15s ease}
+.v51-internships .il-role{margin-top:auto;display:flex;justify-content:space-between;align-items:center;background:#f4f5ed;border:0;font-size:13px;font-weight:700}
+.v51-internships .il-pages{display:flex;align-items:center;justify-content:center;gap:12px;margin:20px 0 0;font-size:13px}
+.v51-internships button:disabled{opacity:.45;cursor:not-allowed}
+.v51-internships .il-empty{grid-column:1/-1;padding:22px;text-align:center}
+.v51-internships .il-guidance{margin-top:32px}
+.v51-internships .il-guidance h3{font-size:23px;margin:0 0 14px;letter-spacing:-.03em}
+.v51-internships .il-levels article{background:#e7ecdf;padding:15px;border-radius:13px;min-width:0}
+.v51-internships .il-levels p,.v51-internships .il-note,.v51-internships details{font-size:13px}
+.v51-internships details{margin:14px 0 0;padding:13px 0;border-top:1px solid #d2dace}
+.v51-internships details summary{cursor:pointer;font-weight:650}
+.v51-internships details .il-levels{margin-top:10px}
+.v51-internships .il-note{color:#55667a}
+.v51-internships #il-detail{color:#102c51;background:#fff;border:1px solid #d4dfdf;border-radius:20px;overflow:hidden;margin:18px 0 24px;box-shadow:0 12px 32px #102c5112;scroll-margin-top:110px}
+.v51-internships [hidden]{display:none!important}
+.v51-internships .il-dialog-head{background:#102c51;color:white;display:flex;align-items:start;justify-content:space-between;gap:14px;padding:20px 24px}
+.v51-internships .il-dialog-head h2{font-size:clamp(23px,3vw,32px);line-height:1.15;color:#fff;margin:8px 0}
+.v51-internships .il-dialog-head p{font-size:13px;color:#fff}
+.v51-internships .il-dialog-head button{padding:6px 12px;background:#ffffff20;color:#fff;border-color:#ffffff50;font-size:14px}
+.v51-internships .il-dialog-body{padding:22px}
+.v51-internships .il-dialog-body h3{margin:16px 0 10px;font-size:19px}
+@media(max-width:850px){.v51-internships .il-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.v51-internships .il-banner{grid-template-columns:1fr}.v51-internships .il-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.v51-internships .il-metrics div{display:grid;gap:2px;padding:11px}.v51-internships .il-metrics strong{min-width:0}}
+@media(max-width:580px){.v51-internships .il-filters,.v51-internships .il-grid,.v51-internships .il-levels{grid-template-columns:1fr}.v51-internships .il-metrics div{padding:8px}.v51-internships .il-metrics strong{font-size:24px}.v51-internships .il-metrics span{font-size:11px}.v51-internships .il-banner{border-radius:18px;padding:20px}.v51-internships .il-card{min-height:150px}}
+@media(prefers-reduced-motion:reduce){.v51-internships *{transition:none!important;scroll-behavior:auto!important}.v51-internships a:hover,.v51-internships button:hover,.v51-internships .il-card:hover{transform:none!important}}
+
+.v51-internships .il-share-role{font-size:12px;font-weight:650;margin-top:9px;color:#315343;text-decoration:underline}.v51-internships #published-jobs-list .il-grid{margin:12px 0}
+
+/* V55 sector navigation: informational filters, never vacancy tiles. */
+.v51-internships .il-sector-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr));gap:10px;margin:0 0 24px}
+.v51-internships .il-sector{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;padding:14px 15px;border-radius:12px;border:1px solid #dce4e4;background:#fff;color:#102c51;font-weight:650;cursor:pointer}
+.v51-internships .il-sector:hover,.v51-internships .il-sector:focus-visible{background:#102c51;color:white}
+.v51-internships .job-preserve{white-space:pre-wrap}

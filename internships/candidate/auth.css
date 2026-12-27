@@ -1,0 +1,38 @@
+/* Reuse V47's login design; no changes to candidate API or account separation. */
+#candidate-header[hidden],#candidate-footer[hidden]{display:none!important}
+.candidate-auth .auth25-motion{position:relative;margin-top:24px;width:100%;z-index:0;min-height:130px}
+.candidate-auth .auth25-motion .academic-stage{width:100%;height:auto;min-height:180px;max-height:300px;border-radius:18px;overflow:hidden;background:transparent;position:relative}
+.candidate-auth .auth25-motion .academic-video{display:block;width:100%;height:100%;max-height:300px;object-fit:cover;border-radius:18px}
+.candidate-auth .auth22-brand-copy{margin-top:clamp(30px,5vh,62px)}
+.candidate-auth .auth22-brand-foot{padding-top:25px}
+.candidate-auth .auth22-panel{max-width:490px}
+.candidate-auth .auth22-primary{transition:transform .2s ease,box-shadow .2s ease,background-color .2s ease}
+.candidate-auth .auth22-primary:not(:disabled):hover{transform:translateY(-2px);box-shadow:0 9px 21px #173c6d28}
+.candidate-auth .auth22-form .error:empty{display:none}
+.candidate-auth .auth22-form .error:not(:empty){display:block;margin:12px 0}
+.candidate-auth .auth22-form .auth22-primary{margin-top:18px}
+.candidate-auth .v50-code-heading{font-size:20px;letter-spacing:-.03em;margin:0 0 10px}
+@media(prefers-reduced-motion:reduce){.candidate-auth .auth22-primary{transition:none}}
+/* Shared public nav on internship explorer / workspace, matching the V47 capsules. */
+#candidate-header{background:#dce6d1;height:auto;min-height:78px;padding:16px 24px;position:relative;gap:12px;flex-wrap:wrap}
+#candidate-header .brand{background:#fff;border-radius:100px;padding:8px 13px}
+#candidate-header .brand img{width:115px;height:auto}
+#candidate-header nav{display:flex;gap:4px;padding:5px 9px;background:#111a22e8;border-radius:100px;max-width:100%;overflow:auto;scrollbar-width:none}
+#candidate-header nav a{color:white;font-size:12px;padding:9px 13px;border-radius:99px;white-space:nowrap;text-decoration:none}
+#candidate-header nav a:hover,#candidate-header nav a.active{background:#ffffff24}
+.v50-candidate-actions{display:flex;gap:8px;align-items:center;flex-shrink:0;margin-left:auto}
+.v50-candidate-cta{padding:12px 17px;border-radius:99px;background:#fff;color:#102b4d;font-size:12px;font-weight:700;text-decoration:none;white-space:nowrap}
+@media(max-width:970px){#candidate-header nav{order:3;flex:1 0 100%;max-width:100%;width:max-content;margin:auto}#candidate-header .brand img{width:92px}.v50-candidate-cta{font-size:11px;padding:11px}}
+@media(max-width:700px){#candidate-header{padding:12px;gap:7px}#candidate-header .brand{padding:7px 8px}#candidate-header .brand img{width:77px}#candidate-header nav{gap:0;padding:5px}#candidate-header nav a{font-size:11px;padding:9px 11px}.v50-candidate-actions{gap:4px}.v50-candidate-cta{font-size:10px;padding:10px 9px}}
+
+/* Workspace branding lives inside the existing sidebar, not a public top bar. */
+.sidebar .workspace52-logo{display:flex;align-items:center;justify-content:center;background:#fff;border-radius:12px;padding:10px 12px;margin:0 6px 20px;max-width:155px}
+.sidebar .workspace52-logo:hover{background:#fff}
+.sidebar .workspace52-logo img{max-width:100%;width:108px;height:auto;display:block}
+.sidebar .workspace52-local{display:block;color:#c0d2e9;font-size:10px;margin:12px 10px 2px}
+.workspace{min-height:100svh}
+.sidebar{top:20px}
+@media(max-width:650px){.sidebar .workspace52-logo{max-width:110px;margin:3px 5px;padding:8px}.sidebar .workspace52-local{flex:1 0 100%;margin:4px 7px}}
+
+/* Job operations inside the original workspace. */
+.job-admin-top{margin-bottom:15px}.job-admin-top .stats{margin-bottom:12px}.job-row{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap}.job-row h3{overflow-wrap:anywhere}.job-admin-list{margin-bottom:18px}.job-row .actions{flex-wrap:wrap}.job-admin-list .filters{grid-template-columns:minmax(0,1fr) minmax(0,180px)}#job-editor textarea{min-height:100px}#job-editor .form-grid{min-width:0}.role-card>.links{display:block;margin-top:8px;font-size:12px}@media(max-width:650px){.job-admin-list .filters{grid-template-columns:1fr}.job-row{align-items:stretch}.job-row .actions{width:100%}}

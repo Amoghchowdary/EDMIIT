@@ -5,7 +5,7 @@ import {fileURLToPath} from 'node:url';
 import {readFileSync} from 'node:fs';
 
 const config=JSON.parse(readFileSync(new URL('./deployment.json',import.meta.url)));
-const release=47;
+const release=56;
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 
 function requireMarkers(body,asset,markers){
@@ -15,9 +15,9 @@ function requireMarkers(body,asset,markers){
 export async function verifyPublished(request,{site=config.siteUrl,expected=process.env.GITHUB_SHA||''}={}){
  const text=async asset=>(await request(asset)).text();
  const r=await (await request('release.json')).json();
- if(r.release!==release||r.authRelease!==25||r.moduleRelease!==47||r.adminOperationsRelease!==47||r.journeyRelease!==46||r.documentPolicy!=="one-time-per-type-v1"||r.universityCount!==132||r.site!==site||(expected&&r.commit!==expected))throw Error('Production still serves an older or different Pages artifact');
+ if(r.release!==release||r.authRelease!==25||r.moduleRelease!==56||r.internshipRelease!==56||r.adminOperationsRelease!==47||r.journeyRelease!==46||r.documentPolicy!=="one-time-per-type-v1"||r.universityCount!==132||r.site!==site||(expected&&r.commit!==expected))throw Error('Production still serves an older or different Pages artifact');
  const [home,student,signIn,register]=await Promise.all(['','student/','student/sign-in/','student/register/'].map(text));
- requireMarkers(home,'Homepage',['name="mobile_number"','/student/register/']);
+ requireMarkers(home,'Homepage',['name="mobile_number"','/get-started/','id="internship-pathways"']);
  requireMarkers(student,'Student Portal',['Student Portal | EDMIIT','/static/v42-ui.js?v=46','/static/v42.css?v=46']);
  requireMarkers(signIn,'Student Sign In',['Student Sign In | EDMIIT','/static/v42-ui.js?v=46']);
  requireMarkers(register,'Student registration',['Create Student Account | EDMIIT','/static/v42-ui.js?v=46']);
@@ -32,10 +32,15 @@ export async function verifyPublished(request,{site=config.siteUrl,expected=proc
  requireMarkers(profileCSS,'static/v42.css',['.v42-collapsed','.v42-profile-layout','.v42-attachment','.v43-vault','.v43-university-placeholder']);
  requireMarkers(await text('static/v36-workspace.js'),'static/v36-workspace.js',['v46Journey','v46AdminJourney','v46JourneyTime']);
  const operations=await text('workspace/operations/');
- requireMarkers(operations,'Operations portal',['v47-admin.js?v=47','v47-admin.css?v=47','Private Operations | EDMIIT']);
+ requireMarkers(operations,'Operations portal',['v47-admin.js?v=47','v47-admin.css?v=47','Private Operations | EDMIIT','internship-workspace.js?v=56']);
  for(const page of [home,student,signIn,register])if(page.includes('v47-admin.js')||page.includes('v47-admin.css'))throw Error('Admin assets leaked into public or student page');
  requireMarkers(await text('static/v47-admin.js'),'static/v47-admin.js',['v47AdminPortal','data-v47-drill','v47Filters','v47Detail','/api/admin/student-id','/api/admin/allocation','/api/admin/operations','v47Activity']);
  requireMarkers(await text('static/v47-admin.css'),'static/v47-admin.css',['.v47-metric','.v47-sidebar','.v47-filters']);
+ requireMarkers(await text('internships/'),'Candidate portal',['internship-workspace.js?v=56','noindex']);
+ requireMarkers(await text('get-started/'),'Account chooser',['/internships/','/student/']);
+ requireMarkers(await text('internships/jobs/'),'Public job share',['jobs-public.js?v=56']);
+ requireMarkers(await text('static/internship-workspace.js'),'Internship module',['candidate-register','admin/templates','jobRevision','openEdmiitInternshipAdmin']);
+ requireMarkers(await text('static/internship-rpc.js'),'Internship API',['protocol:16','text/plain']);
  const mediaJS=await text('static/university-media.js');
  const media=JSON.parse(mediaJS.replace(/^const universityMedia=/,'').replace(/;\s*$/,''));
  if(!media||typeof media!=='object'||Array.isArray(media))throw Error('Invalid published university media mapping');
@@ -68,7 +73,7 @@ export function localRequest(root=new URL('./dist/',import.meta.url),site=config
 }
 
 function report({r,assets},label){
- console.log('PASS: '+label+' V47 ('+(r.commit||'commit unspecified')+'), same-site routes, current workspace assets, '+r.localLogos+'/132 logos and '+r.localPhotos+'/132 photos respond with WebP.');
+ console.log('PASS: '+label+' V56 ('+(r.commit||'commit unspecified')+'), same-site routes, current workspace assets, '+r.localLogos+'/132 logos and '+r.localPhotos+'/132 photos respond with WebP.');
  if(assets<264)console.warn('MEDIA INCOMPLETE: missing institution assets still require retrieval and review.');
 }
 async function main(){

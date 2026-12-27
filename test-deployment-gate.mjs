@@ -3,7 +3,7 @@ import {spawnSync} from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-const base={ok:true,service:'EDMIIT V16 JSON OTP Sheets',protocol:16,accountModes:18,publicEnquiries:19,studentWorkspace:20,performanceRelease:47,authRelease:25,moduleRelease:47,journeyRelease:46,adminOperationsRelease:47,documentPolicy:'one-time-per-type-v1',universityCount:132,uploadsReady:true,ocrReady:true,ocrEnabled:false,ocrProbePassed:false};
+const base={ok:true,service:'EDMIIT V16 JSON OTP Sheets',protocol:16,accountModes:18,publicEnquiries:19,studentWorkspace:20,performanceRelease:56,authRelease:25,moduleRelease:56,journeyRelease:46,adminOperationsRelease:47,internshipRelease:56,internshipsReady:true,documentPolicy:'one-time-per-type-v1',universityCount:132,uploadsReady:true,ocrReady:true,ocrEnabled:false,ocrProbePassed:false};
 const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'edmiit-v47-gate-')),config=path.join(tmp,'deployment.json');
 const old='https://script.google.com/macros/s/fixture-old/exec',next='https://script.google.com/macros/s/fixture-new/exec';
 fs.copyFileSync('verify-live.mjs',path.join(tmp,'verify-live.mjs'));
@@ -14,11 +14,13 @@ function run(patch={},strict=false,{getPatch={},postPatch={},args=[],expectedURL
  return spawnSync(process.execPath,['--import','data:text/javascript,'+encodeURIComponent(mock),path.join(tmp,'verify-live.mjs'),...(strict?['--require-ocr']:[]),...args],{encoding:'utf8'});
 }
 try{
- const paused=run();assert.equal(paused.status,0,paused.stderr);assert.match(paused.stderr,/optional Google cloud OCR paused/i);assert.match(paused.stdout,/performanceRelease=47, moduleRelease=47/);
+ const paused=run();assert.equal(paused.status,0,paused.stderr);assert.match(paused.stderr,/optional Google cloud OCR paused/i);assert.match(paused.stdout,/performanceRelease=56, moduleRelease=56/);
  assert.equal(run({},true).status,1);
  const enabled=run({ocrEnabled:true,ocrProbePassed:true},true);assert.equal(enabled.status,0,enabled.stderr);
  assert.equal(run({ocrEnabled:true,ocrProbePassed:false}).status,1);
  assert.equal(run({uploadsReady:false}).status,1);
+ assert.equal(run({internshipsReady:false}).status,1);
+ assert.equal(run({internshipRelease:undefined}).status,1);
  assert.equal(run({performanceRelease:34}).status,1);
  const stale=run({performanceRelease:42,moduleRelease:42,documentPolicy:undefined});assert.equal(stale.status,1);assert.match(stale.stderr,/serving release 42, module 42/);assert.match(stale.stderr,/New version/);
  assert.equal(run({performanceRelease:44,moduleRelease:44}).status,1);
