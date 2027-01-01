@@ -4,15 +4,15 @@ import {execFileSync} from 'node:child_process';
 import {seoRoutes,DESTINATIONS,destinationRoute} from './seo-content.mjs';
 const canonical='https://www.edmiit.in/';
 const publicRoutes=['','about-edmiit/','study-abroad-counselling/','education-loan-guidance/','application-checklist/',...seoRoutes];
-const privateRoutes=['student/','student/sign-in/','student/register/','workspace/operations/','privacy/'];
+const privateRoutes=['student/','student/sign-in/','student/register/','workspace/operations/','privacy/','get-started/','internships/','internships/sign-in/','internships/register/','internships/jobs/','workspace/operations/internships/','education-loan-enquiry/','internship-enquiry/'];
 const html=r=>fs.readFileSync('dist/'+r+'index.html','utf8');
-const build=(site,allow='true')=>execFileSync(process.execPath,['build-live.mjs'],{env:{...process.env,EDMIIT_PAGES_URL:site,EDMIIT_ALLOW_INDEXING:allow},stdio:'ignore'});
+const build=(site,allow='true',token='')=>execFileSync(process.execPath,['build-live.mjs'],{env:{...process.env,EDMIIT_PAGES_URL:site,EDMIIT_ALLOW_INDEXING:allow,EDMIIT_GSC_VERIFICATION:token},stdio:'ignore'});
 const tags=s=>[...s.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(m=>JSON.parse(m[1]));
 const links=s=>[...s.matchAll(/<a\b[^>]*href="([^"]+)"/gi)].map(m=>m[1]);
 build(canonical);
 const urls=[...fs.readFileSync('dist/sitemap.xml','utf8').matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]);
 assert.deepEqual(urls,publicRoutes.map(r=>canonical+r));
-assert.equal(new Set(urls).size,17);
+assert.equal(new Set(urls).size,18);
 const titles=new Set(),descriptions=new Set(),seen=new Set(),visit=[''];
 for(const route of publicRoutes){
  const s=html(route),title=s.match(/<title>([^<]+)<\/title>/)[1],desc=s.match(/<meta name="description" content="([^"]+)"/)[1];
@@ -44,11 +44,12 @@ assert.equal(seen.size,publicRoutes.length,'All sitemap pages must be discoverab
 for(const route of privateRoutes){assert(html(route).includes('noindex,nofollow'),route);assert(!urls.includes(canonical+route))}
 assert(fs.readFileSync('dist/robots.txt','utf8').includes('Sitemap: '+canonical+'sitemap.xml'));
 assert(!fs.readFileSync('dist/robots.txt','utf8').includes('Disallow: /'));
-build('https://amoghchowdary.github.io/EDMIIT/');
+build(canonical,'true','test-gsc-token-fixture');assert(html('').includes('name="google-site-verification" content="test-gsc-token-fixture"'));for(const route of privateRoutes)assert(!html(route).includes('google-site-verification'));
+build('https://amoghchowdary.github.io/EDMIIT/','true','test-gsc-token-fixture');assert(!html('').includes('google-site-verification'));
 for(const route of publicRoutes){assert(html(route).includes('noindex,nofollow'),route);assert(html(route).includes(`rel="canonical" href="${canonical+route}"`),route)}
 assert(html('').includes('href="/EDMIIT/study-destinations/"'));
 assert(html('study-destinations/').includes('href="/EDMIIT/study-destinations/uk/"'));
 assert(!fs.readFileSync('dist/sitemap.xml','utf8').includes('<loc>'));
 build(canonical,'false');assert(html('').includes('noindex,nofollow'));assert(!fs.readFileSync('dist/sitemap.xml','utf8').includes('<loc>'));
 build(canonical);
-console.log('PASS: 17 canonical crawlable pages, distinct metadata, 132 official institution links, validated schema, private routes excluded, preview noindex, intentional indexing opt-out.');
+console.log('PASS: 18 canonical crawlable pages, distinct metadata, 132 official institution links, validated schema, private routes excluded, preview noindex, intentional indexing opt-out.');

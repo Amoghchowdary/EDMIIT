@@ -12,7 +12,7 @@ export function integrateInternships({base,siteUrl,gas,directory,canonical}){
  const nav='<a href="#internship-pathways">Explore internships</a>';
  const entry=s=>s.replace(/href="[^"]*\/student\/(?:register\/)?(\?university=\$\{u\.id\})?">(?:Get Started|Create your student account|Create account|Student portal ↗|Student login ↗|Student portal)<\/a>/g,(_,q)=>'href="'+base+'get-started/'+(q||'')+'">Get Started</a>');
  const header=s=>entry(once(s,'<a href="#education-loans">Education loans</a></nav>','<a href="#education-loans">Education loans</a>'+nav+'</nav>'));
- const footer=s=>entry(s.replace('<a href="'+base+'education-loan-guidance/">Education loan guidance</a>','<a href="'+base+'education-loan-guidance/">Education loan guidance</a><a href="'+base+'#internship-pathways">Explore internships</a>').replace('<a href="'+base+'student/">Student sign in</a><a href="'+base+'student/register/">Create account</a>',''));
+ const footer=s=>entry(s.replace('<a href="'+base+'education-loan-guidance/">Education loan guidance</a>','<a href="'+base+'education-loan-guidance/">Education loan guidance</a><a href="'+base+'#internship-pathways">Explore internships</a><a href="'+base+'internship-guidance/">Internship guidance</a>').replace('<a href="'+base+'student/">Student sign in</a><a href="'+base+'student/register/">Create account</a>',''));
  const anchor='</form></section></main><dialog id="profile">';
  edit('static/vivo.js',header);edit('static/v8.js',footer);for(const f of ['static/v3.js','static/v6.js'])edit(f,entry);
  edit('static/app.js',s=>entry(once(s,anchor,'</form></section>'+section.replace(/[\\`]/g,'\\$&').replace(/\$\{/g,'\\${')+'</main><dialog id="profile">')));

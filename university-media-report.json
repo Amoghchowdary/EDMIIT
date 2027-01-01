@@ -121,9 +121,7 @@
     "photoSource": "",
     "logoStatus": "not retrieved",
     "photoStatus": "not retrieved",
-    "errors": [
-      "https://london.sunderland.ac.uk/: fetch failed"
-    ]
+    "errors": []
   },
   {
     "id": 10,
@@ -165,9 +163,7 @@
     "photoSource": "",
     "logoStatus": "cached source candidate; identity and reuse review pending",
     "photoStatus": "not retrieved",
-    "errors": [
-      "https://www.staffs.ac.uk/: fetch failed"
-    ]
+    "errors": []
   },
   {
     "id": 13,
@@ -391,9 +387,7 @@
     "photoSource": "",
     "logoStatus": "cached source candidate; identity and reuse review pending",
     "photoStatus": "not retrieved",
-    "errors": [
-      "https://www.hope.ac.uk/: fetch failed"
-    ]
+    "errors": []
   },
   {
     "id": 29,
@@ -821,9 +815,7 @@
     "photoSource": "https://www.unb.ca/admissions/meet-unb/",
     "logoStatus": "not retrieved",
     "photoStatus": "cached source candidate; identity and reuse review pending",
-    "errors": [
-      "https://www.unb.ca/: fetch failed"
-    ]
+    "errors": []
   },
   {
     "id": 61,

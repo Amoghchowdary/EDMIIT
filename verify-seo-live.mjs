@@ -12,12 +12,18 @@ const request=async r=>{
 };
 try{
  const manifest=JSON.parse((await request('release.json')).body);
- assert.equal(manifest.release,47,'V47 is not live yet');
- assert.equal(manifest.moduleRelease,47,'V47 backend compatibility');
+ assert.equal(manifest.release,57,'V57 frontend is not live yet');
+ assert.equal(manifest.studentPresentationRelease,57,'V57 student presentation');
+ assert.equal(manifest.moduleRelease,56,'V56 backend compatibility');
  const sitemap=(await request('sitemap.xml')).body;
  const actual=[...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]);
  assert.deepEqual(actual,paths.map(p=>new URL(p,root).href));
- assert((await request('robots.txt')).body.includes('Sitemap: '+root+'sitemap.xml'));
+ const robots=(await request('robots.txt')).body;
+ assert(robots.includes('Sitemap: '+root+'sitemap.xml'));
+ assert(!/^\s*Disallow:\s*\/\s*$/im.test(robots),'Root must not be blocked');
+ const apex=await fetch('https://edmiit.in/',{redirect:'follow',signal:AbortSignal.timeout(30000)});
+ assert.equal(apex.url,root,'Non-www should resolve to canonical homepage');
+ assert(apex.ok,'Canonical homepage is not reachable');
  for(const p of paths){
   const {body,response,url}=await request(p);
   assert.equal(response.url,url.href,p+' canonical response');
@@ -26,8 +32,8 @@ try{
   assert(body.includes(`rel="canonical" href="${url.href}"`),p+' canonical');
   console.log('PASS:',url.href);
  }
- for(const p of ['student/','student/sign-in/','student/register/']){
+ for(const p of ['student/','student/sign-in/','student/register/','workspace/operations/','get-started/','internships/','internships/sign-in/','internships/register/','internships/jobs/','workspace/operations/internships/']){
   assert((await request(p)).body.includes('noindex,nofollow'),p+' private noindex');
  }
- console.log('PASS: V47 public crawlability and sitemap. This does not establish Google indexing.');
+ console.log('PASS: V57 public crawlability and sitemap. This does not establish Google indexing.');
 }catch(e){console.error('BLOCKED: '+e.message);process.exitCode=1;}

@@ -1,0 +1,17 @@
+/* V57 uses the identical Overview tile tokens; selectors are scoped to revised views. */
+.student-shell .v57-action-charts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:16px;margin-bottom:20px;align-items:start}
+.student-shell .v57-action-charts .panel{min-width:0;margin:0}
+.student-shell .v57-guidance{grid-template-columns:minmax(0,1fr)}
+.v57-chart-legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;margin:12px 0;color:#263e36}
+.v57-chart-legend span{display:flex;align-items:center;gap:6px}.v57-chart-legend i{height:12px;width:12px;background:#132b53;border-radius:3px}.v57-chart-legend span+span i{background:#db8e69}
+.v57-activity-graph{display:grid;gap:13px}.v57-activity-row{display:grid;grid-template-columns:80px minmax(0,1fr) 25px;gap:10px;align-items:start;font-size:12px}.v57-activity-row time{font-weight:600}.v57-bar{height:15px;background:#e8e1d6;border-radius:5px;display:flex;overflow:hidden}.v57-bar i{display:block;background:#132b53}.v57-bar i+i{background:#db8e69}.v57-activity-row small{display:block;margin-top:4px;overflow-wrap:anywhere;color:#526478}
+.student-shell .v57-record-tile{min-width:0}.student-shell .v57-record-tile strong{font-size:clamp(19px,2vw,27px);overflow-wrap:anywhere;line-height:1.2}.student-shell .v57-record-tile small{font-size:12px;color:inherit;margin-top:8px}.student-shell .v57-record-tile i svg,.student-shell .v57-vault-summary i svg{width:18px;height:18px}
+.student-shell .v57-vault{max-width:none}.student-shell .v57-vault .v43-vault-picker{max-width:640px}.student-shell .v57-vault-summary{grid-template-columns:repeat(2,minmax(0,1fr));max-width:640px}
+.student-shell .v57-vault .v25-vault-grid{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:18px;align-items:stretch}
+.student-shell .v57-vault .v40-document:not(.v57-saved-document){grid-column:1/-1;order:-1;max-width:640px;background:#fff;color:#132b53;border:1px solid #d5dceb}
+.student-shell .v57-vault .v57-saved-document{background:var(--tile-bg,#132b53);color:var(--tile-ink,#fff4df);border:1px solid #132b5322;box-shadow:0 4px 13px #203e6c0d;--doc-ink:var(--tile-ink,#fff4df);--doc-bg:var(--tile-bg,#132b53)}
+.student-shell .v57-vault .v57-saved-document h4,.student-shell .v57-vault .v57-saved-document p,.student-shell .v57-vault .v57-saved-document .v46-doc-count,.student-shell .v57-vault .v57-saved-document .v44-document-locked{color:inherit}
+.student-shell .v57-vault .v57-saved-document .v12-tag{background:#ffffff38;color:inherit;border:1px solid currentColor}
+.student-shell .v57-vault .v57-saved-document .v44-document-locked{background:#ffffff24;border-color:currentColor}
+@media(max-width:1000px){.student-shell .v57-action-charts{grid-template-columns:minmax(0,1fr)}.student-shell .v57-vault .v25-vault-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:580px){.student-shell .v57-vault .v25-vault-grid,.student-shell .v57-vault-summary{grid-template-columns:minmax(0,1fr)}.v57-activity-row{grid-template-columns:68px minmax(0,1fr) 20px;gap:6px}.student-shell .v57-record-tile strong{font-size:23px}}

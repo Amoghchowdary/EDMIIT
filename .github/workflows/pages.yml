@@ -1,4 +1,4 @@
-name: EDMIIT V56 Unified Portals & SEO Pages
+name: EDMIIT V57 Student Presentation & SEO Pages
 on:
   push:
     branches: [main]
